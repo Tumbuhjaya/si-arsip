@@ -1,0 +1,550 @@
+<%- include('../../partials/header') %>
+<%- include('../../partials/navbar') %>
+<%- include('../../partials/sidebar') %>
+
+<link rel="stylesheet" href="/vendor/tom-select/css/tom-select.bootstrap4.min.css">
+<script src="/vendor/tom-select/js/tom-select.complete.min.js"></script>
+
+<div class="content-wrapper">
+    <section class="content-header">
+        <div class="container-fluid">
+            <div class="row mb-2">
+                <div class="col-sm-6">
+                    <h1><%= cv ? 'Edit' : 'Tambah' %> CV Pekerjaan</h1>
+                </div>
+                <div class="col-sm-6">
+                    <ol class="breadcrumb float-sm-right">
+                        <li class="breadcrumb-item"><a href="/">Home</a></li>
+                        <li class="breadcrumb-item"><a href="/cv">CV Pekerjaan</a></li>
+                        <li class="breadcrumb-item active"><%= cv ? 'Edit' : 'Tambah' %></li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="content">
+        <div class="container-fluid">
+            <% if (error) { %>
+            <div class="alert alert-danger"><%= error %></div>
+            <% } %>
+
+            <form action="<%= cv ? '/cv/edit/' + cv.id : '/cv/tambah' %>" method="POST">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Data CV Pekerjaan</h3>
+                    </div>
+                    <div class="card-body">
+                        <ul class="nav nav-tabs" id="custom-tabs-cv" role="tablist">
+                            <li class="nav-item">
+                                <a class="nav-link active" id="tab-data-tab" data-toggle="pill" href="#tab-data" role="tab" aria-controls="tab-data" aria-selected="true">
+                                    <i class="fas fa-briefcase"></i> Data CV
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" id="tab-personil-tab" data-toggle="pill" href="#tab-personil" role="tab" aria-controls="tab-personil" aria-selected="false">
+                                    <i class="fas fa-users"></i> Personil
+                                </a>
+                            </li>
+                        </ul>
+
+                        <div class="tab-content mt-3" id="custom-tabs-cv-content">
+                            <!-- Tab: Data CV (combined: Data CV, Sub Klasifikasi, Lokasi) -->
+                            <div class="tab-pane fade show active" id="tab-data" role="tabpanel" aria-labelledby="tab-data-tab">
+                                <div class="row">
+                                    <div class="col-12">
+                                        <div class="form-group">
+                                            <label for="nama_pekerjaan">Nama Pekerjaan <span class="text-danger">*</span></label>
+                                            <textarea class="form-control" id="nama_pekerjaan" name="nama_pekerjaan" rows="3" required><%= cv ? cv.nama_pekerjaan : '' %></textarea>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label for="id_dinas">Dinas <span class="text-danger">*</span></label>
+                                            <div class="input-group">
+                                                <select class="form-control form-control-select2" id="id_dinas" name="id_dinas" required data-tomselect-initialized="true">
+                                                    <option value="">-- Pilih Dinas --</option>
+                                                    <% dinas.forEach(function(d) { %>
+                                                    <option value="<%= d.id %>" <%= (cv && cv.id_dinas == d.id) ? 'selected' : '' %>><%= d.nama %></option>
+                                                    <% }); %>
+                                                </select>
+                                                <div class="input-group-append">
+                                                    <button type="button" class="btn btn-outline-success" data-toggle="modal" data-target="#modalTambahDinas" title="Tambah Dinas Baru"><i class="fas fa-plus"></i></button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label for="id_perusahaan">Perusahaan <span class="text-danger">*</span></label>
+                                            <div class="input-group">
+                                                <select class="form-control form-control-select2" id="id_perusahaan" name="id_perusahaan" required data-tomselect-initialized="true">
+                                                    <option value="">-- Pilih Perusahaan --</option>
+                                                    <% perusahaan.forEach(function(p) { %>
+                                                    <option value="<%= p.id %>" <%= (cv && cv.id_perusahaan == p.id) ? 'selected' : '' %>><%= p.nama %></option>
+                                                    <% }); %>
+                                                </select>
+                                                <div class="input-group-append">
+                                                    <button type="button" class="btn btn-outline-success" data-toggle="modal" data-target="#modalTambahPerusahaan" title="Tambah Perusahaan Baru"><i class="fas fa-plus"></i></button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Sub Klasifikasi Section -->
+                                <div class="row">
+                                    <div class="col-12">
+                                        <div class="form-group">
+                                            <label for="sub_klasifikasi">Ijin Usaha <small class="text-muted">(bisa pilih lebih dari satu)</small></label>
+                                            <select id="sub_klasifikasi" name="sub_klasifikasi[]" multiple placeholder="Pilih Ijin Usaha">
+                                                <% var selSet = (typeof selectedSubKlasifikasi !== 'undefined' && selectedSubKlasifikasi) ? selectedSubKlasifikasi.map(function(v){ return String(v); }) : []; %>
+                                                <% var skOpts = (typeof subKlasifikasiOptionsObj !== 'undefined' && subKlasifikasiOptionsObj) ? subKlasifikasiOptionsObj : { master: [], nib: [], klbi: [], sbu_konstruksi: [], sbu_non_konstruksi: [] }; %>
+                                                <% var masterSubKlasifikasi = (typeof subKlasifikasi !== 'undefined' && subKlasifikasi && subKlasifikasi.length > 0) ? subKlasifikasi : ((skOpts.master && skOpts.master.length > 0) ? skOpts.master : []); %>
+                                                <% if (masterSubKlasifikasi.length > 0) { %>
+                                                <% var currentKlasifikasi = null; %>
+                                                <% masterSubKlasifikasi.forEach(function(sk) { %>
+                                                    <% var klName = sk.nama_klasifikasi || 'Klasifikasi'; %>
+                                                    <% if (klName !== currentKlasifikasi) { %>
+                                                        <% if (currentKlasifikasi !== null) { %></optgroup><% } %>
+                                                        <% currentKlasifikasi = klName; %>
+                                                        <optgroup label="<%= klName %>">
+                                                    <% } %>
+                                                    <option value="master:<%= sk.id %>" <%= selSet.indexOf('master:' + sk.id) !== -1 ? 'selected' : '' %>><%= sk.nama %><%= sk.kode ? ' (' + sk.kode + ')' : '' %></option>
+                                                <% }); %>
+                                                </optgroup>
+                                                <% } %>
+                                                <% if (skOpts.nib && skOpts.nib.length > 0) { %>
+                                                <optgroup label="NIB (KBLI)">
+                                                    <% skOpts.nib.forEach(function(n) { %>
+                                                    <option value="nib:<%= n.id %>" <%= selSet.indexOf('nib:' + n.id) !== -1 ? 'selected' : '' %>>KBLI.<%= n.kode_kbli %> - <%= n.judul_kbli %> (<%= n.nama_perusahaan %>)</option>
+                                                    <% }); %>
+                                                </optgroup>
+                                                <% } %>
+                                                <% if (skOpts.klbi && skOpts.klbi.length > 0) { %>
+                                                <optgroup label="KLBI (Klasifikasi Baku)">
+                                                    <% skOpts.klbi.forEach(function(k) { %>
+                                                    <option value="klbi:<%= k.id %>" <%= selSet.indexOf('klbi:' + k.id) !== -1 ? 'selected' : '' %>>KBLI.<%= k.kode %> - <%= k.judul %></option>
+                                                    <% }); %>
+                                                </optgroup>
+                                                <% } %>
+                                                <% if (skOpts.sbu_konstruksi && skOpts.sbu_konstruksi.length > 0) { %>
+                                                <optgroup label="SBU Konstruksi">
+                                                    <% skOpts.sbu_konstruksi.forEach(function(sk) { %>
+                                                    <option value="sbu_konstruksi:<%= sk.id %>" <%= selSet.indexOf('sbu_konstruksi:' + sk.id) !== -1 ? 'selected' : '' %>><%= sk.nama %><%= sk.kode ? ' (' + sk.kode + ')' : '' %></option>
+                                                    <% }); %>
+                                                </optgroup>
+                                                <% } %>
+                                                <% if (skOpts.sbu_non_konstruksi && skOpts.sbu_non_konstruksi.length > 0) { %>
+                                                <optgroup label="SBU Non Konstruksi">
+                                                    <% skOpts.sbu_non_konstruksi.forEach(function(s) { %>
+                                                    <option value="sbu_non_konstruksi:<%= s.id %>" <%= selSet.indexOf('sbu_non_konstruksi:' + s.id) !== -1 ? 'selected' : '' %>><%= s.sub_layanan %><%= s.kode_sub_layanan ? ' (' + s.kode_sub_layanan + ')' : '' %></option>
+                                                    <% }); %>
+                                                </optgroup>
+                                                <% } %>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                 <!-- Lokasi Section -->
+                                 <div class="row">
+                                     <div class="col-12">
+                                         <div class="form-group">
+                                             <label>Lokasi <small class="text-muted">(bisa pilih lebih dari satu)</small></label>
+                                             <select id="lokasi" name="lokasi[]" multiple placeholder="Pilih Lokasi...">
+                                                <% var selIds = (typeof selectedLokasiIds !== 'undefined' && selectedLokasiIds) ? selectedLokasiIds.map(function(v){ return String(v); }) : []; %>
+                                                <% var rows = (typeof lokasiRows !== 'undefined' && lokasiRows) ? lokasiRows : []; %>
+                                                <option value="nasional" <%= selIds.indexOf('nasional') !== -1 ? 'selected' : '' %>>Republik Indonesia</option>
+                                                <% var grouped = {}; rows.forEach(function(r) { if (!grouped[r.provinsi]) grouped[r.provinsi] = []; grouped[r.provinsi].push(r); }); %>
+                                                <% Object.keys(grouped).forEach(function(prov) { %>
+                                                <optgroup label="Provinsi <%= prov %>">
+                                                    <option value="<%= prov %>" <%= selIds.indexOf(prov) !== -1 ? 'selected' : '' %>>Provinsi <%= prov %></option>
+                                                    <% grouped[prov].forEach(function(r) { %>
+                                                    <option value="<%= r.id %>" <%= selIds.indexOf(String(r.id)) !== -1 ? 'selected' : '' %>><%= r.kabupaten_kota %> (<%= r.provinsi %>)</option>
+                                                    <% }); %>
+                                                </optgroup>
+                                                <% }); %>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Link LPSE -->
+                                <div class="row">
+                                    <div class="col-12">
+                                        <div class="form-group">
+                                            <label for="link_lpse">Link LPSE</label>
+                                            <input type="url" class="form-control" id="link_lpse" name="link_lpse" value="<%= cv ? cv.link_lpse : '' %>" placeholder="https://lpse.example.com">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div><!-- /tab-data -->
+
+                            <!-- Tab: Personil -->
+                            <div class="tab-pane fade" id="tab-personil" role="tabpanel" aria-labelledby="tab-personil-tab">
+                                <div class="text-right mb-2">
+                                    <% if (cv) { %>
+                                    <a href="/cv/<%= cv.id %>/personil/tambah" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> Tambah Personil</a>
+                                    <% } else { %>
+                                    <button type="button" class="btn btn-primary btn-sm" disabled title="Simpan CV terlebih dahulu"><i class="fas fa-plus"></i> Tambah Personil</button>
+                                    <% } %>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="table table-bordered table-striped" id="tabelPersonilCV">
+                                        <thead>
+                                            <tr>
+                                                <th>Personil</th>
+                                                <th>Posisi</th>
+                                                <th width="1" class="text-center">Aksi</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                    <div class="card-footer">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> Simpan
+                        </button>
+                        <a href="/cv" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left"></i> Kembali
+                        </a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </section>
+</div>
+
+<!-- Modal Tambah Dinas Baru -->
+<div class="modal fade" id="modalTambahDinas" tabindex="-1" role="dialog" style="z-index: 1060;">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="fas fa-building"></i> Tambah Dinas Baru</h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close"><span>&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <div id="alertDinas" class="alert alert-danger d-none"></div>
+                <div class="form-group">
+                    <label for="dinasBaruNama">Nama Dinas <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="dinasBaruNama" placeholder="Nama dinas">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
+                <button type="button" class="btn btn-primary" id="btnSimpanDinasBaru"><i class="fas fa-save"></i> Simpan</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Tambah Perusahaan Baru -->
+<div class="modal fade" id="modalTambahPerusahaan" tabindex="-1" role="dialog" style="z-index: 1060;">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="fas fa-industry"></i> Tambah Perusahaan Baru</h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close"><span>&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <div id="alertPerusahaan" class="alert alert-danger d-none"></div>
+                <div class="form-group">
+                    <label for="perusahaanBaruNama">Nama Perusahaan <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="perusahaanBaruNama" placeholder="Nama perusahaan">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
+                <button type="button" class="btn btn-primary" id="btnSimpanPerusahaanBaru"><i class="fas fa-save"></i> Simpan</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<%- include('../../partials/footer') %>
+
+<script>
+    $(function() {
+        var personilData = <%- JSON.stringify(personil || []) %>;
+        var cvId = <%- JSON.stringify(cv ? cv.id : '') %>;
+
+        // Initialize TomSelect for sub klasifikasi (Ijin Usaha)
+        var subKlasifikasiEl = document.getElementById('sub_klasifikasi');
+        if (subKlasifikasiEl && typeof TomSelect !== 'undefined') {
+            new TomSelect(subKlasifikasiEl, {
+                plugins: ['remove_button'],
+                allowEmptyOption: true,
+                placeholder: 'Pilih Ijin Usaha',
+                maxOptions: 200
+            });
+        }
+
+        // Initialize TomSelect for Lokasi
+        var lokasiEl = document.getElementById('lokasi');
+        if (lokasiEl && typeof TomSelect !== 'undefined') {
+            var tsLokasi = new TomSelect(lokasiEl, {
+                plugins: ['remove_button'],
+                allowEmptyOption: true,
+                placeholder: 'Pilih Lokasi...'
+            });
+            tsLokasi.refreshOptions(false);
+        }
+
+        // Initialize TomSelect for dinas (free-text create)
+        var dinasEl = document.getElementById('id_dinas');
+        if (dinasEl && typeof TomSelect !== 'undefined') {
+            if (dinasEl.tomselect) dinasEl.tomselect.destroy();
+            new TomSelect(dinasEl, {
+                placeholder: '-- Pilih Dinas --',
+                allowEmptyOption: false,
+                plugins: { clear_button: {} },
+                create: true,
+                createOnBlur: true,
+                render: {
+                    option_create: function(data, escape) {
+                        return '<div class="create">Tambah "' + escape(data.input) + '"</div>';
+                    }
+                }
+            });
+        }
+
+        // Initialize TomSelect for perusahaan (free-text create)
+        var perusahaanEl = document.getElementById('id_perusahaan');
+        if (perusahaanEl && typeof TomSelect !== 'undefined') {
+            if (perusahaanEl.tomselect) perusahaanEl.tomselect.destroy();
+            new TomSelect(perusahaanEl, {
+                placeholder: '-- Pilih Perusahaan --',
+                allowEmptyOption: false,
+                plugins: { clear_button: {} },
+                create: true,
+                createOnBlur: true,
+                render: {
+                    option_create: function(data, escape) {
+                        return '<div class="create">Tambah "' + escape(data.input) + '"</div>';
+                    }
+                }
+            });
+        }
+
+        // Tambah Dinas baru
+        $('#btnSimpanDinasBaru').on('click', function() {
+            var $btn = $(this);
+            var $alert = $('#alertDinas');
+            var nama = $('#dinasBaruNama').val().trim();
+
+            if (!nama) {
+                $alert.removeClass('d-none').text('Nama dinas wajib diisi!');
+                return;
+            }
+
+            $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Menyimpan...');
+
+            $.ajax({
+                url: '/dinas/tambah',
+                method: 'POST',
+                headers: { 'Accept': 'application/json' },
+                data: { nama: nama }
+            })
+            .done(function(resp) {
+                if (resp.success && resp.dinas) {
+                    var $select = $('#id_dinas')[0].tomselect;
+                    $select.addOption({ value: resp.dinas.id, text: resp.dinas.nama });
+                    $select.addItem(resp.dinas.id);
+                    $('#modalTambahDinas').modal('hide');
+                    $('#dinasBaruNama').val('');
+                } else {
+                    $alert.removeClass('d-none').text(resp.error || 'Gagal menambah dinas');
+                }
+            })
+            .fail(function(xhr) {
+                $alert.removeClass('d-none').text('Gagal: ' + (xhr.responseJSON?.error || xhr.statusText));
+            })
+            .always(function() {
+                $btn.prop('disabled', false).html('<i class="fas fa-save"></i> Simpan');
+            });
+        });
+
+        // Tambah Perusahaan baru
+        $('#btnSimpanPerusahaanBaru').on('click', function() {
+            var $btn = $(this);
+            var $alert = $('#alertPerusahaan');
+            var nama = $('#perusahaanBaruNama').val().trim();
+
+            if (!nama) {
+                $alert.removeClass('d-none').text('Nama perusahaan wajib diisi!');
+                return;
+            }
+
+            $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Menyimpan...');
+
+            $.ajax({
+                url: '/perusahaan/tambah',
+                method: 'POST',
+                headers: { 'Accept': 'application/json' },
+                data: { nama: nama }
+            })
+            .done(function(resp) {
+                if (resp.success && resp.perusahaan) {
+                    var $select = $('#id_perusahaan')[0].tomselect;
+                    $select.addOption({ value: resp.perusahaan.id, text: resp.perusahaan.nama });
+                    $select.addItem(resp.perusahaan.id);
+                    $('#modalTambahPerusahaan').modal('hide');
+                    $('#perusahaanBaruNama').val('');
+                } else {
+                    $alert.removeClass('d-none').text(resp.error || 'Gagal menambah perusahaan');
+                }
+            })
+            .fail(function(xhr) {
+                $alert.removeClass('d-none').text('Gagal: ' + (xhr.responseJSON?.error || xhr.statusText));
+            })
+            .always(function() {
+                $btn.prop('disabled', false).html('<i class="fas fa-save"></i> Simpan');
+            });
+        });
+
+        function addPersonilRow(data) {
+            var existingId = data && data.id ? data.id : '';
+            var personilId = data && data.id_personil ? data.id_personil : '';
+            var namaPersonil = data && data.nama_personil ? data.nama_personil : '';
+            var posisi = data && data.posisi ? data.posisi : '';
+            var referensi = data && data.referensi ? data.referensi : '';
+            var keterangan = data && data.keterangan ? data.keterangan : '';
+
+            // If nama_personil is empty but personilId is set, lookup
+            if (!namaPersonil && personilId) {
+                var found = personilData.find(function(p) { return p.id == personilId; });
+                if (found) namaPersonil = found.nama;
+            }
+
+            var editUrl = cvId ? '/cv/' + cvId + '/personil/edit/' + existingId : '';
+            var hapusUrl = cvId ? '/cv/' + cvId + '/personil/hapus/' + existingId : '';
+
+            var row = '<tr>' +
+                '<td>' +
+                    '<input type="hidden" name="personil_existing_id[]" value="' + existingId + '">' +
+                    '<input type="hidden" name="personil_id[]" value="' + personilId + '">' +
+                    '<input type="hidden" name="personil_posisi[]" value="' + posisi + '">' +
+                    '<input type="hidden" name="personil_keterangan[]" value="' + keterangan + '">' +
+                    '<input type="hidden" name="personil_referensi[]" value="">' +
+                    '<input type="hidden" name="personil_referensi_remove" value="0">' +
+                    '<span class="personil-nama-text">' + (namaPersonil || '-') + '</span>' +
+                '</td>' +
+                '<td>' +
+                    '<span class="personil-posisi-text">' + (posisi || '-') + '</span>' +
+                '</td>' +
+                '<td class="table-actions text-center">' +
+                    '<a href="' + editUrl + '" class="btn btn-warning btn-sm" title="Edit"><i class="fas fa-edit"></i></a> ' +
+                    '<a href="' + hapusUrl + '" class="btn btn-danger btn-sm" title="Hapus" onclick="return confirm(\'Hapus personil ini?\')"><i class="fas fa-trash"></i></a> ' +
+                    (cvId && existingId
+                        ? '<button type="button" class="btn btn-info btn-sm btn-generate-word-cv" data-personil-id="' + existingId + '" title="Buat Word CV"><i class="fas fa-file-word"></i></button> ' +
+                          '<button type="button" class="btn btn-danger btn-sm btn-generate-ref-pdf" data-personil-id="' + existingId + '" title="Gabungan REF PDF"><i class="fas fa-file-pdf"></i></button>'
+                        : '<button type="button" class="btn btn-info btn-sm" disabled title="Simpan CV terlebih dahulu"><i class="fas fa-file-word"></i></button> ' +
+                          '<button type="button" class="btn btn-danger btn-sm" disabled title="Simpan CV terlebih dahulu"><i class="fas fa-file-pdf"></i></button>'
+                    ) +
+                '</td>' +
+            '</tr>';
+            $('#tabelPersonilCV tbody').append(row);
+        }
+
+        // Generate Word CV per baris personil (mengikuti seleksi tersimpan di tab Resume)
+        $(document).on('click', '.btn-generate-word-cv', function() {
+            var $btn = $(this);
+            var personilId = $btn.data('personil-id');
+            if (!cvId || !personilId) return;
+
+            var originalHtml = $btn.html();
+            $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i>');
+            $.ajax({
+                url: '/cv/' + cvId + '/personil/generate-word-cv/' + personilId,
+                method: 'POST',
+                headers: { 'Accept': 'application/json' },
+                contentType: 'application/json',
+                data: JSON.stringify({})
+            })
+            .done(function(resp) {
+                if (resp.success) {
+                    var url = resp.file_word ? ('/uploads/' + resp.file_word) : null;
+                    Swal.fire({
+                        title: 'Berhasil',
+                        text: 'Word CV berhasil dibuat.',
+                        icon: 'success',
+                        confirmButtonText: url ? 'Download' : 'OK',
+                        showCancelButton: !!url,
+                        cancelButtonText: 'Tutup'
+                    }).then(function(result) {
+                        if (url && result.isConfirmed) window.open(url, '_blank');
+                    });
+                } else {
+                    Swal.fire('Gagal', resp.error || 'Gagal membuat Word CV', 'error');
+                }
+            })
+            .fail(function(xhr) {
+                Swal.fire('Error', (xhr.responseJSON && xhr.responseJSON.error) || 'Gagal membuat Word CV', 'error');
+            })
+            .always(function() {
+                $btn.prop('disabled', false).html(originalHtml);
+            });
+        });
+
+        // Generate Gabungan REF PDF per baris personil (mengikuti seleksi tersimpan di tab Resume)
+        $(document).on('click', '.btn-generate-ref-pdf', function() {
+            var $btn = $(this);
+            var personilId = $btn.data('personil-id');
+            if (!cvId || !personilId) return;
+
+            var originalHtml = $btn.html();
+            $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i>');
+            $.ajax({
+                url: '/cv/' + cvId + '/personil/generate-ref-pdf/' + personilId,
+                method: 'POST',
+                headers: { 'Accept': 'application/json' },
+                contentType: 'application/json',
+                data: JSON.stringify({})
+            })
+            .done(function(resp) {
+                if (resp.success) {
+                    var url = resp.pdf_word ? ('/uploads/' + resp.pdf_word) : null;
+                    Swal.fire({
+                        title: 'Berhasil',
+                        text: 'Gabungan REF PDF berhasil dibuat.',
+                        icon: 'success',
+                        confirmButtonText: url ? 'Download' : 'OK',
+                        showCancelButton: !!url,
+                        cancelButtonText: 'Tutup'
+                    }).then(function(result) {
+                        if (url && result.isConfirmed) window.open(url, '_blank');
+                    });
+                } else {
+                    Swal.fire('Gagal', resp.error || 'Gagal membuat Gabungan REF PDF', 'error');
+                }
+            })
+            .fail(function(xhr) {
+                Swal.fire('Error', (xhr.responseJSON && xhr.responseJSON.error) || 'Gagal membuat Gabungan REF PDF', 'error');
+            })
+            .always(function() {
+                $btn.prop('disabled', false).html(originalHtml);
+            });
+        });
+
+        // Initialize existing personil rows
+        <% if (typeof selectedPersonil !== 'undefined' && selectedPersonil && selectedPersonil.length > 0) { %>
+            <% selectedPersonil.forEach(function(p) { %>
+                addPersonilRow(<%- JSON.stringify(p) %>);
+            <% }); %>
+        <% } %>
+
+        // Hapus personil row (hanya untuk baris yang ditambahkan lokal sebelum simpan CV)
+        $(document).on('click', '.btn-hapus-personil', function() {
+            if (confirm('Hapus personil ini?')) {
+                $(this).closest('tr').remove();
+            }
+        });
+    });
+</script>
+

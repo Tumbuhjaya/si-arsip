@@ -1,0 +1,7 @@
+{
+  "env": {
+    "ANTHROPIC_BASE_URL": "http://127.0.0.1:31415",
+    "ANTHROPIC_AUTH_TOKEN": "freellmapi-12a472e25bf9ebc0519dab0cf5c7bf5cdecc602bc7185ff2",
+    "ANTHROPIC_MODEL": "mapi"
+  }
+}

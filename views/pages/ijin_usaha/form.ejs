@@ -1,0 +1,55 @@
+<%- include('../../partials/header') %>
+<%- include('../../partials/navbar') %>
+<%- include('../../partials/sidebar') %>
+
+    <div class="content-wrapper">
+        <section class="content-header">
+            <div class="container-fluid">
+                <div class="row mb-2">
+                    <div class="col-sm-6">
+                        <h1><%= ijinUsaha ? 'Edit' : 'Tambah' %> Ijin Usaha</h1>
+                    </div>
+                    <div class="col-sm-6">
+                        <ol class="breadcrumb float-sm-right">
+                            <li class="breadcrumb-item"><a href="/">Home</a></li>
+                            <li class="breadcrumb-item"><a href="/ijin-usaha">Ijin Usaha</a></li>
+                            <li class="breadcrumb-item active"><%= ijinUsaha ? 'Edit' : 'Tambah' %></li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="content">
+            <div class="container-fluid">
+                <% if (typeof error !== 'undefined' && error) { %>
+                <div class="alert alert-danger"><%= error %></div>
+                <% } %>
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Form Ijin Usaha</h3>
+                    </div>
+                    <form action="<%= ijinUsaha ? '/ijin-usaha/edit/' + ijinUsaha.id : '/ijin-usaha/tambah' %>" method="post">
+                        <div class="card-body">
+                            <div class="form-group">
+                                <label for="jenis">Jenis Ijin Usaha <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="jenis" name="jenis"
+                                       value="<%= ijinUsaha ? ijinUsaha.jenis : '' %>" required
+                                       placeholder="Masukkan jenis ijin usaha">
+                            </div>
+                        </div>
+                        <div class="card-footer">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save"></i> Simpan
+                            </button>
+                            <a href="/ijin-usaha" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left"></i> Kembali
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </div>
+
+<%- include('../../partials/footer') %>

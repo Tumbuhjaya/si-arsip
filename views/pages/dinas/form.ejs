@@ -1,0 +1,69 @@
+<%- include('../../partials/header') %>
+<%- include('../../partials/navbar') %>
+<%- include('../../partials/sidebar') %>
+
+    <div class="content-wrapper">
+        <section class="content-header">
+            <div class="container-fluid">
+                <div class="row mb-2">
+                    <div class="col-sm-6">
+                        <h1><%= isDuplicate ? 'Duplikat' : (dinas ? 'Edit' : 'Tambah') %> Dinas</h1>
+                    </div>
+                    <div class="col-sm-6">
+                        <ol class="breadcrumb float-sm-right">
+                            <li class="breadcrumb-item"><a href="/">Home</a></li>
+                            <li class="breadcrumb-item"><a href="/dinas">Dinas</a></li>
+                            <li class="breadcrumb-item active"><%= isDuplicate ? 'Duplikat' : (dinas ? 'Edit' : 'Tambah') %></li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="content">
+            <div class="container-fluid">
+                <% if (typeof error !== 'undefined' && error) { %>
+                <div class="alert alert-danger"><%= error %></div>
+                <% } %>
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Form Dinas</h3>
+                    </div>
+                    <form action="<%= isDuplicate ? '/dinas/tambah' : (dinas ? '/dinas/edit/' + dinas.id : '/dinas/tambah') %>" method="post">
+                        <div class="card-body">
+                            <div class="form-group">
+                                <label for="nama">Nama Dinas <span class="text-danger">*</span></label>
+                                <textarea class="form-control" id="nama" name="nama" rows="3" required><%= dinas ? dinas.nama : '' %></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label for="alamat">Alamat</label>
+                                <textarea class="form-control" id="alamat" name="alamat" rows="3"><%= dinas ? dinas.alamat || '' : '' %></textarea>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label for="no_telp">No Telepon</label>
+                                        <input type="text" class="form-control" id="no_telp" name="no_telp"
+                                               value="<%= dinas ? dinas.no_telp || '' : '' %>">
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label for="no_fax">No Fax</label>
+                                        <input type="text" class="form-control" id="no_fax" name="no_fax"
+                                               value="<%= dinas ? dinas.no_fax || '' : '' %>">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-footer">
+                            <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Simpan</button>
+                            <a href="/dinas" class="btn btn-secondary"><i class="fas fa-arrow-left"></i> Kembali</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </div>
+
+<%- include('../../partials/footer') %>

@@ -1,0 +1,1810 @@
+<%- include('../../partials/header') %>
+<%- include('../../partials/navbar') %>
+<%- include('../../partials/sidebar') %>
+
+<link rel="stylesheet" href="/vendor/tom-select/css/tom-select.bootstrap4.min.css">
+<link rel="stylesheet" href="/vendor/summernote/summernote-bs4.min.css">
+<script src="/vendor/tom-select/js/tom-select.complete.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+<style>
+    .ts-wrapper, .ts-control { width: 100% !important; }
+    /* Dropdown + tombol "create new" tetap sejajar dalam satu baris (grid horizontal) */
+    .input-group { display: flex; flex-wrap: nowrap; }
+    .input-group > .ts-wrapper,
+    .input-group > .form-control,
+    .input-group > select {
+        flex: 1 1 auto;
+        width: 1% !important;
+        min-width: 0;
+    }
+    .input-group > .ts-wrapper > .ts-control {
+        border-top-right-radius: 0;
+        border-bottom-right-radius: 0;
+        height: 100%;
+    }
+    .input-group > .input-group-append { flex: 0 0 auto; }
+    .input-group > .input-group-append > .btn { height: 100%; }
+    @media (max-width: 767.98px) {
+        .input-group { flex-wrap: nowrap; }
+    }
+    /* Summernote (Uraian): pastikan marker daftar tampil */
+    .note-editor .note-editable ul { list-style-type: disc; margin-left: 1.5rem; padding-left: 0; }
+    .note-editor .note-editable ol { list-style-type: decimal; margin-left: 1.5rem; padding-left: 0; }
+    .note-editor .note-editable ul ul { list-style-type: circle; }
+</style>
+
+<%
+// Format tanggal dari DB (objek Date mysql2 / string) menjadi YYYY-MM-DD untuk input type="date".
+// Memakai komponen waktu LOKAL agar tanggal tidak bergeser satu hari akibat perbedaan zona waktu
+// (mis. nilai 2024-01-15 00:00 WIB jika dikonversi via toISOString() menjadi 2024-01-14 UTC).
+function fmtDateInput(val) {
+    if (!val) return '';
+    var d = val instanceof Date ? val : new Date(val);
+    if (isNaN(d.getTime())) return '';
+    var mm = String(d.getMonth() + 1).padStart(2, '0');
+    var dd = String(d.getDate()).padStart(2, '0');
+    return d.getFullYear() + '-' + mm + '-' + dd;
+}
+%>
+
+    <div class="content-wrapper">
+        <section class="content-header">
+            <div class="container-fluid">
+                <div class="row mb-2">
+                    <div class="col-sm-6">
+                        <h1><%= pekerjaan ? 'Edit' : 'Tambah' %> Pekerjaan</h1>
+                    </div>
+                    <div class="col-sm-6">
+                        <ol class="breadcrumb float-sm-right">
+                            <li class="breadcrumb-item"><a href="/">Home</a></li>
+                            <li class="breadcrumb-item"><a href="/pekerjaan">Pekerjaan</a></li>
+                            <li class="breadcrumb-item active"><%= pekerjaan ? 'Edit' : 'Tambah' %></li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="content">
+            <div class="container-fluid">
+                <% if (typeof error !== 'undefined' && error) { %>
+                <div class="alert alert-danger"><%= error %></div>
+                <% } %>
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Form Pekerjaan</h3>
+                    </div>
+                    <form action="<%= pekerjaan ? '/pekerjaan/edit/' + pekerjaan.id : '/pekerjaan/tambah' %>" method="post" enctype="multipart/form-data">
+                        <div class="card-body">
+                            <ul class="nav nav-tabs" id="custom-tabs-pekerjaan" role="tablist">
+                                <li class="nav-item">
+                                    <a class="nav-link active" id="tab-data-tab" data-toggle="pill" href="#tab-data" role="tab" aria-controls="tab-data" aria-selected="true">
+                                        <i class="fas fa-briefcase"></i> Data Pekerjaan
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" id="tab-personil-tab" data-toggle="pill" href="#tab-personil" role="tab" aria-controls="tab-personil" aria-selected="false">
+                                        <i class="fas fa-users"></i> Personil
+                                    </a>
+                                </li>
+                                <% if (role === 'administrator') { %>
+                                <li class="nav-item d-flex align-items-center ml-3">
+                                    <div class="custom-control custom-switch mb-0" title="Sudah dicek oleh Administrator">
+                                        <input type="checkbox" class="custom-control-input" id="is_checked_admin" name="is_checked_admin" value="1" <%= (pekerjaan && pekerjaan.is_checked_admin == 1) ? 'checked' : '' %>>
+                                        <label class="custom-control-label" for="is_checked_admin">Sudah dicek Admin</label>
+                                    </div>
+                                </li>
+                                <% } %>
+                            </ul>
+                            <div class="tab-content pt-3" id="custom-tabs-pekerjaan-content">
+
+                                <!-- Tab: Data Pekerjaan -->
+                                <div class="tab-pane fade show active" id="tab-data" role="tabpanel" aria-labelledby="tab-data-tab">
+                                    <div class="row">
+                                        <div class="col-12">
+                                            <div class="form-group">
+                                                <label for="nama">Nama Pekerjaan <span class="text-danger">*</span></label>
+                                                <textarea class="form-control" id="nama" name="nama" rows="3" required><%= pekerjaan ? pekerjaan.nama : '' %></textarea>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <div class="form-group">
+                                        <label for="id_dinas">Dinas</label>
+                                        <div class="input-group">
+                                            <select class="form-control form-control-select2" id="id_dinas" name="id_dinas" data-tomselect-initialized="true">
+                                                <option value="">-- Pilih Dinas --</option>
+                                                <% dinas.forEach(function(d) { %>
+                                                <option value="<%= d.id %>" <%= pekerjaan && pekerjaan.id_dinas == d.id ? 'selected' : '' %>><%= d.nama %></option>
+                                                <% }); %>
+                                            </select>
+                                            <div class="input-group-append">
+                                                <button type="button" class="btn btn-outline-success" data-toggle="modal" data-target="#modalDinasBaru" title="Tambah Dinas Baru"><i class="fas fa-plus"></i></button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="form-group">
+                                        <label for="id_pejabat">Pejabat</label>
+                                        <div class="input-group">
+                                            <select class="form-control form-control-select2" id="id_pejabat" name="id_pejabat" data-tomselect-initialized="true">
+                                                <option value="">-- Pilih Pejabat --</option>
+                                                <% if (typeof pejabat !== 'undefined' && pejabat) { %>
+                                                <% pejabat.forEach(function(p) { %>
+                                                <option value="<%= p.id %>" <%= pekerjaan && pekerjaan.id_pejabat == p.id ? 'selected' : '' %>><%= p.nama %></option>
+                                                <% }); %>
+                                                <% } %>
+                                            </select>
+                                            <div class="input-group-append">
+                                                <button type="button" class="btn btn-outline-success" data-toggle="modal" data-target="#modalPejabatBaru" title="Tambah Pejabat Baru"><i class="fas fa-plus"></i></button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="form-group">
+                                        <label for="id_perusahaan">Perusahaan</label>
+                                        <div class="input-group">
+                                            <select class="form-control form-control-select2" id="id_perusahaan" name="id_perusahaan" data-tomselect-initialized="true">
+                                                <option value="">-- Pilih Perusahaan --</option>
+                                                <% perusahaan.forEach(function(p) { %>
+                                                <option value="<%= p.id %>" <%= pekerjaan && pekerjaan.id_perusahaan == p.id ? 'selected' : '' %>><%= p.nama %></option>
+                                                <% }); %>
+                                            </select>
+                                            <div class="input-group-append">
+                                                <button type="button" class="btn btn-outline-success" data-toggle="modal" data-target="#modalPerusahaanBaru" title="Tambah Perusahaan Baru"><i class="fas fa-plus"></i></button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-12">
+                                    <div class="form-group">
+                                        <label for="mitra_kerja">Mitra Kerja <small class="text-muted">(bisa pilih lebih dari satu)</small></label>
+                                        <select id="mitra_kerja" name="mitra_kerja[]" multiple placeholder="Pilih Mitra Kerja" style="width: 100% !important;">
+                                            <% var selMitra = (typeof selectedMitraIds !== 'undefined' && selectedMitraIds) ? selectedMitraIds.map(function(v){ return String(v); }) : []; %>
+                                            <% perusahaan.forEach(function(p) { %>
+                                            <option value="<%= p.id %>" <%= selMitra.indexOf(String(p.id)) !== -1 ? 'selected' : '' %>><%= p.nama %></option>
+                                            <% }); %>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-12">
+                                    <div class="form-group">
+                                        <label for="sub_klasifikasi">Ijin Usaha <small class="text-muted">(bisa pilih lebih dari satu)</small></label>
+                                        <select id="sub_klasifikasi" name="sub_klasifikasi[]" multiple placeholder="Pilih Ijin Usaha">
+                                            <% var selSet = (typeof selectedSubKlasifikasi !== 'undefined' && selectedSubKlasifikasi) ? selectedSubKlasifikasi.map(function(v){ return String(v); }) : []; %>
+                                            <% var skOpts = (typeof subKlasifikasiOptions !== 'undefined' && subKlasifikasiOptions) ? subKlasifikasiOptions : { master: [], nib: [], klbi: [], sbu_konstruksi: [], sbu_non_konstruksi: [] }; %>
+                                            <% if (skOpts.master && skOpts.master.length > 0) { %>
+                                            <% var currentKlasifikasi = null; %>
+                                            <% skOpts.master.forEach(function(sk) { %>
+                                                <% var klName = sk.nama_klasifikasi || 'Klasifikasi'; %>
+                                                <% if (klName !== currentKlasifikasi) { %>
+                                                    <% if (currentKlasifikasi !== null) { %></optgroup><% } %>
+                                                    <% currentKlasifikasi = klName; %>
+                                                    <optgroup label="<%= klName %>">
+                                                <% } %>
+                                                <option value="master:<%= sk.id %>" <%= selSet.indexOf('master:' + sk.id) !== -1 ? 'selected' : '' %>><%= sk.nama %><%= sk.kode ? ' (' + sk.kode + ')' : '' %></option>
+                                            <% }); %>
+                                            </optgroup>
+                                            <% } %>
+                                            <% if (skOpts.nib && skOpts.nib.length > 0) { %>
+                                            <optgroup label="NIB (KBLI)">
+                                                <% skOpts.nib.forEach(function(n) { %>
+                                                <option value="nib:<%= n.id %>" <%= selSet.indexOf('nib:' + n.id) !== -1 ? 'selected' : '' %>>KBLI.<%= n.kode_kbli %> - <%= n.judul_kbli %> (<%= n.nama_perusahaan %>)</option>
+                                                <% }); %>
+                                            </optgroup>
+                                            <% } %>
+                                            <% if (skOpts.klbi && skOpts.klbi.length > 0) { %>
+                                            <optgroup label="KLBI (Klasifikasi Baku)">
+                                                <% skOpts.klbi.forEach(function(k) { %>
+                                                <option value="klbi:<%= k.id %>" <%= selSet.indexOf('klbi:' + k.id) !== -1 ? 'selected' : '' %>>KBLI.<%= k.kode %> - <%= k.judul %></option>
+                                                <% }); %>
+                                            </optgroup>
+                                            <% } %>
+                                            <% if (skOpts.sbu_konstruksi && skOpts.sbu_konstruksi.length > 0) { %>
+                                            <optgroup label="SBU Konstruksi">
+                                                <% skOpts.sbu_konstruksi.forEach(function(sk) { %>
+                                                <option value="sbu_konstruksi:<%= sk.id %>" <%= selSet.indexOf('sbu_konstruksi:' + sk.id) !== -1 ? 'selected' : '' %>><%= sk.nama %><%= sk.kode ? ' (' + sk.kode + ')' : '' %></option>
+                                                <% }); %>
+                                            </optgroup>
+                                            <% } %>
+                                            <% if (skOpts.sbu_non_konstruksi && skOpts.sbu_non_konstruksi.length > 0) { %>
+                                            <optgroup label="SBU Non Konstruksi">
+                                                <% skOpts.sbu_non_konstruksi.forEach(function(s) { %>
+                                                <option value="sbu_non_konstruksi:<%= s.id %>" <%= selSet.indexOf('sbu_non_konstruksi:' + s.id) !== -1 ? 'selected' : '' %>><%= s.sub_layanan %><%= s.kode_sub_layanan ? ' (' + s.kode_sub_layanan + ')' : '' %></option>
+                                                <% }); %>
+                                            </optgroup>
+                                            <% } %>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-12">
+                                    <div class="form-group">
+                                        <label>Lokasi <small class="text-muted">(bisa pilih lebih dari satu)</small></label>
+                                        <select id="lokasi" name="lokasi[]" multiple placeholder="Pilih Lokasi...">
+                                            <% var selIds = (typeof selectedLokasiIds !== 'undefined' && selectedLokasiIds) ? selectedLokasiIds.map(function(v){ return String(v); }) : []; %>
+                                            <% var rows = (typeof lokasiRows !== 'undefined' && lokasiRows) ? lokasiRows : []; %>
+                                            <option value="nasional" <%= selIds.indexOf('nasional') !== -1 ? 'selected' : '' %>>Republik Indonesia</option>
+                                            <% var grouped = {}; rows.forEach(function(r) { if (!grouped[r.provinsi]) grouped[r.provinsi] = []; grouped[r.provinsi].push(r); }); %>
+                                            <% Object.keys(grouped).forEach(function(prov) { %>
+                                            <optgroup label="Provinsi <%= prov %>">
+                                                <option value="<%= prov %>" <%= selIds.indexOf(prov) !== -1 ? 'selected' : '' %>>Provinsi <%= prov %></option>
+                                                <% grouped[prov].forEach(function(r) { %>
+                                                <option value="<%= r.id %>" <%= selIds.indexOf(String(r.id)) !== -1 ? 'selected' : '' %>><%= r.kabupaten_kota %> (<%= r.provinsi %>)</option>
+                                                <% }); %>
+                                            </optgroup>
+                                            <% }); %>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-3">
+                                    <div class="form-group">
+                                        <label for="nilai">Nilai Kontrak (Rp)</label>
+                                        <input type="number" step="0.01" min="0" class="form-control" id="nilai" name="nilai"
+                                               value="<%= pekerjaan && pekerjaan.nilai ? pekerjaan.nilai : '' %>">
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="form-group">
+                                        <label for="no_kontrak">No. Kontrak</label>
+                                        <input type="text" class="form-control" id="no_kontrak" name="no_kontrak"
+                                               value="<%= pekerjaan && pekerjaan.no_kontrak ? pekerjaan.no_kontrak : '' %>">
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="form-group">
+                                        <label for="tgl_kontrak">Tanggal Kontrak</label>
+                                        <input type="date" class="form-control" id="tgl_kontrak" name="tgl_kontrak"
+                                               value="<%= fmtDateInput(pekerjaan && pekerjaan.tgl_kontrak) %>">
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="form-group">
+                                        <label for="tgl_selesai">Tanggal Selesai</label>
+                                        <input type="date" class="form-control" id="tgl_selesai" name="tgl_selesai"
+                                               value="<%= fmtDateInput(pekerjaan && pekerjaan.tgl_selesai) %>">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label for="sumber_dana">Sumber Dana</label>
+                                        <div class="input-group">
+                                            <select class="form-control" id="sumber_dana" name="sumber_dana">
+                                                <option value="">-- Pilih Sumber Dana --</option>
+                                                <% sumberDana.forEach(function(sd) { %>
+                                                <option value="<%= sd.nama %>" <%= (pekerjaan ? pekerjaan.sumber_dana === sd.nama : String(sd.nama).trim().toUpperCase() === 'APBD') ? 'selected' : '' %>><%= sd.nama %></option>
+                                                <% }); %>
+                                            </select>
+                                            <div class="input-group-append">
+                                                <button type="button" class="btn btn-outline-success" data-toggle="modal" data-target="#modalSumberDanaBaru" title="Tambah Sumber Dana Baru"><i class="fas fa-plus"></i></button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label for="no_buku">No. Buku <small class="text-muted">(Tahun Tgl. Kontrak / No Urut)</small></label>
+                                        <div class="input-group">
+                                            <input type="text" class="form-control" id="no_buku" name="no_buku" placeholder="Otomatis jika kosong"
+                                                   value="<%= pekerjaan && pekerjaan.no_buku ? pekerjaan.no_buku : '' %>">
+                                            <div class="input-group-append">
+                                                <button type="button" class="btn btn-outline-secondary" id="btnIsiNoBuku" title="Isi Otomatis">
+                                                    <i class="fas fa-magic"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="uraian">Uraian</label>
+                                <textarea class="form-control" id="uraian" name="uraian" rows="3"><%= pekerjaan && pekerjaan.uraian ? pekerjaan.uraian : '' %></textarea>
+                                <small class="text-muted">Gunakan toolbar untuk bullets, numbering, indentasi.</small>
+                            </div>
+
+                            <div class="card mt-3">
+                                <div class="card-header bg-light">
+                                        <h6 class="mb-0"><i class="fas fa-paperclip"></i> Berkas / Dokumen</h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="form-group">
+                                                <label for="kontrak">Kontrak</label>
+                                                <div class="custom-file">
+                                                        <input type="file" class="custom-file-input" id="kontrak" name="kontrak" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+                                                        <label class="custom-file-label" for="kontrak">Pilih file</label>
+                                                </div>
+                                                <% if (pekerjaan && pekerjaan.kontrak) { %>
+                                                        <div class="mt-2 btn-group">
+                                                            <a href="/pekerjaan/download/<%= pekerjaan.id %>/kontrak" class="btn btn-info btn-sm"><i class="fas fa-download"></i> Unduh</a>
+                                                            <button type="button" class="btn btn-danger btn-sm btn-delete-file" data-id="<%= pekerjaan.id %>" data-field="kontrak"><i class="fas fa-trash"></i> Hapus</button>
+                                                        </div>
+                                                <% } %>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="form-group">
+                                                <label for="referensi_perusahaan">Referensi Perusahaan</label>
+                                                <div class="custom-file">
+                                                        <input type="file" class="custom-file-input" id="referensi_perusahaan" name="referensi_perusahaan" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+                                                        <label class="custom-file-label" for="referensi_perusahaan">Pilih file</label>
+                                                </div>
+                                                <% if (pekerjaan && pekerjaan.referensi_perusahaan) { %>
+                                                        <div class="mt-2 btn-group">
+                                                            <a href="/pekerjaan/download/<%= pekerjaan.id %>/referensi_perusahaan" class="btn btn-info btn-sm"><i class="fas fa-download"></i> Unduh</a>
+                                                            <button type="button" class="btn btn-danger btn-sm btn-delete-file" data-id="<%= pekerjaan.id %>" data-field="referensi_perusahaan"><i class="fas fa-trash"></i> Hapus</button>
+                                                        </div>
+                                                <% } %>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="form-group">
+                                                <label for="bast">BAST</label>
+                                                <div class="custom-file">
+                                                        <input type="file" class="custom-file-input" id="bast" name="bast" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+                                                        <label class="custom-file-label" for="bast">Pilih file</label>
+                                                </div>
+                                                <% if (pekerjaan && pekerjaan.bast) { %>
+                                                        <div class="mt-2 btn-group">
+                                                            <a href="/pekerjaan/download/<%= pekerjaan.id %>/bast" class="btn btn-info btn-sm"><i class="fas fa-download"></i> Unduh</a>
+                                                            <button type="button" class="btn btn-danger btn-sm btn-delete-file" data-id="<%= pekerjaan.id %>" data-field="bast"><i class="fas fa-trash"></i> Hapus</button>
+                                                        </div>
+                                                <% } %>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="form-group">
+                                                <label for="setor_pajak">Setor Pajak</label>
+                                                <div class="custom-file">
+                                                        <input type="file" class="custom-file-input" id="setor_pajak" name="setor_pajak" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+                                                        <label class="custom-file-label" for="setor_pajak">Pilih file</label>
+                                                </div>
+                                                <% if (pekerjaan && pekerjaan.setor_pajak) { %>
+                                                        <div class="mt-2 btn-group">
+                                                            <a href="/pekerjaan/download/<%= pekerjaan.id %>/setor_pajak" class="btn btn-info btn-sm"><i class="fas fa-download"></i> Unduh</a>
+                                                            <button type="button" class="btn btn-danger btn-sm btn-delete-file" data-id="<%= pekerjaan.id %>" data-field="setor_pajak"><i class="fas fa-trash"></i> Hapus</button>
+                                                        </div>
+                                                <% } %>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="form-group">
+                                                <label for="bukti_potong">Bukti Potong</label>
+                                                <div class="custom-file">
+                                                        <input type="file" class="custom-file-input" id="bukti_potong" name="bukti_potong" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+                                                        <label class="custom-file-label" for="bukti_potong">Pilih file</label>
+                                                </div>
+                                                <% if (pekerjaan && pekerjaan.bukti_potong) { %>
+                                                        <div class="mt-2 btn-group">
+                                                            <a href="/pekerjaan/download/<%= pekerjaan.id %>/bukti_potong" class="btn btn-info btn-sm"><i class="fas fa-download"></i> Unduh</a>
+                                                            <button type="button" class="btn btn-danger btn-sm btn-delete-file" data-id="<%= pekerjaan.id %>" data-field="bukti_potong"><i class="fas fa-trash"></i> Hapus</button>
+                                                        </div>
+                                                <% } %>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="form-group">
+                                                <label for="ijin_usaha">Ijin Usaha</label>
+                                                <div class="custom-file">
+                                                        <input type="file" class="custom-file-input" id="ijin_usaha" name="ijin_usaha" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+                                                        <label class="custom-file-label" for="ijin_usaha">Pilih file</label>
+                                                </div>
+                                                <% if (pekerjaan && pekerjaan.ijin_usaha) { %>
+                                                        <div class="mt-2 btn-group">
+                                                            <a href="/pekerjaan/download/<%= pekerjaan.id %>/ijin_usaha" class="btn btn-info btn-sm"><i class="fas fa-download"></i> Unduh</a>
+                                                            <button type="button" class="btn btn-danger btn-sm btn-delete-file" data-id="<%= pekerjaan.id %>" data-field="ijin_usaha"><i class="fas fa-trash"></i> Hapus</button>
+                                                        </div>
+                                                <% } %>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            </div><!-- /tab-data -->
+
+                                <!-- Tab: Personil -->
+                                <div class="tab-pane fade" id="tab-personil" role="tabpanel" aria-labelledby="tab-personil-tab">
+                                    <div class="text-right mb-2">
+                                        <button type="button" class="btn btn-success btn-sm" id="btnTambahPersonil"><i class="fas fa-plus"></i> Tambah Personil</button>
+                                    </div>
+                                    <div class="table-responsive">
+                                        <table class="table table-bordered table-striped" id="tabelPersonil">
+                                            <thead>
+                                                <tr>
+                                                    <th width="30" class="text-center" style="width:30px;white-space:nowrap;"></th>
+                                                    <th width="150">Personil</th>
+                                                    <th width="120">Posisi</th>
+                                                    <th width="120">Keahlian</th>
+                                                    <th width="100">Jenis</th>
+                                                    <th width="100">Jml OB</th>
+                                                    <th width="100">Keterangan</th>
+                                                    <th width="80" class="text-center">Aksi</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="tabelPersonilBody">
+                                                <% if (typeof selectedPersonil !== 'undefined' && selectedPersonil && selectedPersonil.length > 0) { %>
+                                                <% selectedPersonil.forEach(function(p) { %>
+                                                <tr>
+                                                    <td class="text-center" style="width:30px;white-space:nowrap;">
+                                                        <i class="fas fa-ellipsis-v text-muted" style="cursor: move;"></i>
+                                                    </td>
+                                                    <td>
+                                                        <input type="hidden" name="personil_existing_id[]" value="<%= p.id %>">
+                                                        <input type="hidden" name="personil_id[]" value="<%= p.id_personil %>">
+                                                        <span class="personil-nama-text"><%= p.nama_personil %></span>
+                                                    </td>
+                                                    <td>
+                                                        <input type="hidden" name="personil_posisi[]" value="<%= p.posisi || '' %>">
+                                                        <span class="personil-posisi-text"><%= p.posisi || '-' %></span>
+                                                    </td>
+                                                    <td>
+                                                        <input type="hidden" name="personil_keahlian[]" value="<%= p.keahlian || '' %>">
+                                                        <span class="personil-keahlian-text"><%= p.keahlian || '-' %></span>
+                                                    </td>
+                                                    <td>
+                                                        <input type="hidden" name="personil_jenis[]" value="<%= p.jenis || 'ahli' %>">
+                                                        <span class="personil-jenis-text"><%= p.jenis === 'pendukung' ? 'Pendukung' : 'Ahli' %></span>
+                                                    </td>
+                                                    <td>
+                                                        <input type="hidden" name="personil_jumlah_orang_bulan[]" value="<%= p.jumlah_orang_bulan || 0 %>">
+                                                        <span class="personil-jumlah-orang-bulan-text"><%= p.jumlah_orang_bulan || 0 %></span>
+                                                    </td>
+                                                    <td>
+                                                        <% var kt = p.keterangan || 'asli'; %>
+                                                        <% var ktLabel = kt === 'super' ? 'Super' : (kt === 'kw' ? 'KW' : (kt === 'dc' ? 'DC' : 'Asli')); %>
+                                                        <% var ktBadge = kt === 'super' ? 'badge-warning' : (kt === 'kw' ? 'badge-secondary' : (kt === 'dc' ? 'badge-danger' : 'badge-info')); %>
+                                                        <input type="hidden" name="personil_keterangan[]" value="<%= kt %>">
+                                                        <% if (p.referensi) { %>
+                                                            <% if (role === 'administrator') { %>
+                                                        <a href="/pekerjaan/view-personil/<%= p.id %>" target="_blank" class="badge <%= ktBadge %> personil-keterangan-badge" style="text-decoration:none;cursor:pointer;font-size:11px;padding:2px 6px;" title="Lihat file referensi"><i class="fas fa-eye"></i> <%= ktLabel %></a>
+                                                            <% } else if (role === 'editor') { %>
+                                                        <button type="button" class="badge <%= ktBadge %> personil-keterangan-badge" style="cursor:pointer;border:none;font-size:11px;padding:2px 6px;" title="Lihat referensi (hanya tampil)" onclick="viewReferensiPersonil(<%= p.id %>)"><i class="fas fa-eye"></i> <%= ktLabel %></button>
+                                                            <% } else { %>
+                                                        <span class="badge <%= ktBadge %> personil-keterangan-badge" style="font-size:11px;padding:2px 6px;"><%= ktLabel %></span>
+                                                            <% } %>
+                                                        <% } else { %>
+                                                        <span class="badge <%= ktBadge %> personil-keterangan-badge" style="font-size:11px;padding:2px 6px;"><%= ktLabel %></span>
+                                                        <% } %>
+                                                        <input type="hidden" name="personil_referensi_marker[]" value="0">
+                                                        <input type="hidden" name="personil_referensi_existing[]" value="<%= p.referensi || '' %>">
+                                                        <input type="hidden" name="personil_referensi_remove[]" value="0">
+                                                    </td>
+                                                    <td class="text-center">
+                                                        <button type="button" class="btn btn-warning btn-sm btn-edit-personil" title="Edit"><i class="fas fa-edit"></i></button>
+                                                        <button type="button" class="btn btn-danger btn-sm btn-hapus-personil" title="Hapus"><i class="fas fa-trash"></i></button>
+                                                    </td>
+                                                </tr>
+                                                <% }); %>
+                                                <% } %>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+
+                            </div> <!-- /tab-content -->
+                        </div> <!-- /card-body -->
+                        <div class="card-footer">
+                            <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Simpan</button>
+                            <a href="/pekerjaan" class="btn btn-secondary"><i class="fas fa-arrow-left"></i> Kembali</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </div>
+
+<!-- Modal Tambah Dinas Baru -->
+<div class="modal fade" id="modalDinasBaru" tabindex="-1" role="dialog" style="z-index: 1060;">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="fas fa-building"></i> Tambah Dinas Baru</h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close"><span>&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <div id="alertDinasBaru" class="alert alert-danger d-none"></div>
+                <div class="form-group">
+                    <label for="namaDinasBaru">Nama Dinas <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="namaDinasBaru" placeholder="Nama dinas">
+                </div>
+                <div class="form-group">
+                    <label for="alamatDinasBaru">Alamat</label>
+                    <textarea class="form-control" id="alamatDinasBaru" rows="3" placeholder="Alamat dinas"></textarea>
+                </div>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="noTelpDinasBaru">No Telepon</label>
+                            <input type="text" class="form-control" id="noTelpDinasBaru" placeholder="No telepon">
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="noFaxDinasBaru">No Fax</label>
+                            <input type="text" class="form-control" id="noFaxDinasBaru" placeholder="No fax">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
+                <button type="button" class="btn btn-primary" id="btnSimpanDinasBaru"><i class="fas fa-save"></i> Simpan</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Tambah Pejabat Baru -->
+<div class="modal fade" id="modalPejabatBaru" tabindex="-1" role="dialog" style="z-index: 1060;">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="fas fa-user-tie"></i> Tambah Pejabat Baru</h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close"><span>&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <div id="alertPejabatBaru" class="alert alert-danger d-none"></div>
+                <div class="form-group">
+                    <label for="namaPejabatBaru">Nama <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="namaPejabatBaru" placeholder="Nama pejabat">
+                </div>
+                <div class="form-group">
+                    <label for="nipPejabatBaru">NIP</label>
+                    <input type="text" class="form-control" id="nipPejabatBaru">
+                </div>
+                <div class="form-group">
+                    <label for="ttdPejabatBaru">Tanda Tangan</label>
+                    <div class="custom-file">
+                        <input type="file" class="custom-file-input" id="ttdPejabatBaru" name="tanda_tangan" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+                        <label class="custom-file-label" for="ttdPejabatBaru">Pilih file</label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Atau Paste Gambar dari Clipboard</label>
+                    <div id="pasteAreaPejabatBaru" style="border: 2px dashed #ccc; padding: 20px; text-align: center; cursor: pointer; border-radius: 4px; background: #f9f9f9;">
+                        <p class="mb-0 text-muted">Klik di sini lalu tekan Ctrl+V untuk paste gambar</p>
+                    </div>
+                    <div id="pastePreviewPejabatBaru" class="mt-2" style="display: none;">
+                        <img id="pasteImgPejabatBaru" style="max-width: 300px; max-height: 200px; border: 1px solid #ddd; border-radius: 4px;">
+                        <br>
+                        <button type="button" class="btn btn-sm btn-danger mt-2" id="clearPastePejabatBaru">
+                            <i class="fas fa-times"></i> Hapus
+                        </button>
+                    </div>
+                    <input type="hidden" id="pastedImagePejabatBaru" name="pasted_image">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
+                <button type="button" class="btn btn-primary" id="btnSimpanPejabatBaru"><i class="fas fa-save"></i> Simpan</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Tambah Perusahaan Baru -->
+<div class="modal fade" id="modalPerusahaanBaru" tabindex="-1" role="dialog" style="z-index: 1060;">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="fas fa-building"></i> Tambah Perusahaan Baru</h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close"><span>&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <div id="alertPerusahaanBaru" class="alert alert-danger d-none"></div>
+                <div class="form-group">
+                    <label for="namaPerusahaanBaru">Nama Perusahaan <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="namaPerusahaanBaru" placeholder="Nama perusahaan">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
+                <button type="button" class="btn btn-primary" id="btnSimpanPerusahaanBaru"><i class="fas fa-save"></i> Simpan</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Tambah Sumber Dana Baru -->
+<div class="modal fade" id="modalSumberDanaBaru" tabindex="-1" role="dialog" style="z-index: 1060;">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="fas fa-hand-holding-usd"></i> Tambah Sumber Dana Baru</h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close"><span>&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <div id="alertSumberDanaBaru" class="alert alert-danger d-none"></div>
+                <div class="form-group">
+                    <label for="namaSumberDanaBaru">Nama Sumber Dana <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="namaSumberDanaBaru" placeholder="Contoh: APBN, APBD, Swasta, dll">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
+                <button type="button" class="btn btn-primary" id="btnSimpanSumberDanaBaru"><i class="fas fa-save"></i> Simpan</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Tambah Personil -->
+<div class="modal fade" id="modalPersonilBaru" tabindex="-1" role="dialog" style="z-index: 1060;">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="modalPersonilBaruLabel"><i class="fas fa-user"></i> <span id="modalPersonilBaruTitleText">Tambah Personil</span></h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close"><span>&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <div id="alertPersonilBaru" class="alert alert-danger d-none"></div>
+                <div class="form-group">
+                    <label>Jenis</label>
+                    <div class="d-flex">
+                        <div class="custom-control custom-radio mr-3">
+                            <input class="custom-control-input" type="radio" name="personilBaruJenis" value="ahli" id="personilBaruJenis_ahli" checked>
+                            <label class="custom-control-label" for="personilBaruJenis_ahli">Ahli</label>
+                        </div>
+                        <div class="custom-control custom-radio">
+                            <input class="custom-control-input" type="radio" name="personilBaruJenis" value="pendukung" id="personilBaruJenis_pendukung">
+                            <label class="custom-control-label" for="personilBaruJenis_pendukung">Pendukung</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Personil <span class="text-danger">*</span></label>
+                    <div class="input-group">
+                        <select class="form-control" id="personilBaruSelect">
+                            <option value="">-- Pilih Personil --</option>
+                            <% if (typeof personil !== 'undefined' && personil) { %>
+                            <% personil.forEach(function(p) { %>
+                            <option value="<%= p.id %>"><%= p.nama %></option>
+                            <% }); %>
+                            <% } %>
+                        </select>
+                        <div class="input-group-append">
+                            <button type="button" class="btn btn-outline-success" id="btnPersonilCreateBaru" title="Tambah Personil Baru"><i class="fas fa-plus"></i></button>
+                        </div>
+                    </div>
+                    <small class="text-muted">Personil belum ada? Klik tombol + untuk membuat baru.</small>
+                </div>
+                <div class="form-group">
+                    <label for="personilBaruPosisi">Posisi</label>
+                    <input type="text" class="form-control" id="personilBaruPosisi" placeholder="Posisi">
+                </div>
+                <div class="form-group" id="wrapPersonilBaruKeahlian">
+                    <label for="personilBaruKeahlian">Keahlian</label>
+                    <input type="text" class="form-control" id="personilBaruKeahlian" placeholder="Keahlian">
+                </div>
+                <div class="form-group" id="wrapPersonilBaruJumlahOrangBulan">
+                    <label for="personilBaruJumlahOrangBulan">Jumlah Orang Bulan</label>
+                    <input type="number" step="0.01" min="0" class="form-control" id="personilBaruJumlahOrangBulan" placeholder="0">
+                </div>
+                <div class="form-group">
+                    <label>Referensi</label>
+                    <div id="personilBaruReferensiWrap">
+                        <div class="custom-file">
+                            <input type="file" class="custom-file-input" id="personilBaruReferensi" name="personil_referensi" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+                            <label class="custom-file-label" for="personilBaruReferensi">Pilih file</label>
+                        </div>
+                        <div id="personilBaruReferensiExisting" class="mt-2 d-none">
+                            <small class="text-muted">File saat ini: </small>
+                            <% if (role === 'administrator') { %><a href="#" id="personilBaruReferensiDownloadLink" class="btn btn-info btn-sm" target="_blank"><i class="fas fa-download"></i> Unduh file saat ini</a><% } %>
+                            <button type="button" class="btn btn-danger btn-sm ml-2" id="personilBaruReferensiRemoveBtn"><i class="fas fa-trash"></i> Hapus</button>
+                            <input type="hidden" name="personil_referensi_remove" id="personilBaruReferensiRemove" value="0">
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Keterangan</label>
+                    <div class="d-flex">
+                        <div class="custom-control custom-radio mr-2">
+                            <input class="custom-control-input" type="radio" name="personilBaruKeterangan" value="asli" id="personilBaruKeterangan_asli">
+                            <label class="custom-control-label" for="personilBaruKeterangan_asli">Asli</label>
+                        </div>
+                        <div class="custom-control custom-radio mr-2">
+                            <input class="custom-control-input" type="radio" name="personilBaruKeterangan" value="super" id="personilBaruKeterangan_super" checked>
+                            <label class="custom-control-label" for="personilBaruKeterangan_super">Super</label>
+                        </div>
+                        <div class="custom-control custom-radio mr-2">
+                            <input class="custom-control-input" type="radio" name="personilBaruKeterangan" value="kw" id="personilBaruKeterangan_kw">
+                            <label class="custom-control-label" for="personilBaruKeterangan_kw">KW</label>
+                        </div>
+                        <div class="custom-control custom-radio">
+                            <input class="custom-control-input" type="radio" name="personilBaruKeterangan" value="dc" id="personilBaruKeterangan_dc">
+                            <label class="custom-control-label" for="personilBaruKeterangan_dc">DC</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
+                <button type="button" class="btn btn-primary" id="btnSimpanPersonilBaru"><i class="fas fa-save"></i> Simpan</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Buat Personil Baru -->
+<div class="modal fade" id="modalPersonilCreateBaru" tabindex="-1" role="dialog" style="z-index: 1070;">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title"><i class="fas fa-user-plus"></i> Tambah Personil Baru</h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close"><span>&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <div id="alertPersonilCreateBaru" class="alert alert-danger d-none"></div>
+                <div class="form-group">
+                    <label for="namaPersonilCreate">Nama Lengkap <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="namaPersonilCreate" placeholder="Nama lengkap">
+                </div>
+                <div class="form-group">
+                    <label for="alamatPersonilCreate">Alamat</label>
+                    <textarea class="form-control" id="alamatPersonilCreate" rows="3" placeholder="Alamat"></textarea>
+                </div>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="tempatLahirCreate">Tempat Lahir</label>
+                            <select id="tempatLahirCreate" class="form-control form-control-select2" placeholder="Pilih Tempat Lahir...">
+                                <option value="">-- Pilih Lokasi --</option>
+                                <option value="nasional">Republik Indonesia</option>
+                                <% var grouped = {}; (lokasiRows || []).forEach(function(r) { if (!grouped[r.provinsi]) grouped[r.provinsi] = []; grouped[r.provinsi].push(r); }); %>
+                                <% Object.keys(grouped).forEach(function(prov) { %>
+                                <optgroup label="Provinsi <%= prov %>">
+                                    <option value="<%= prov %>">Provinsi <%= prov %></option>
+                                    <% grouped[prov].forEach(function(r) { %>
+                                    <option value="<%= r.id %>"><%= r.kabupaten_kota %> (<%= r.provinsi %>)</option>
+                                    <% }); %>
+                                </optgroup>
+                                <% }); %>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="tanggalLahirCreate">Tanggal Lahir</label>
+                            <input type="date" class="form-control" id="tanggalLahirCreate">
+                        </div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label for="berkasKtpCreate">Dokumen KTP</label>
+                            <div class="custom-file">
+                                <input type="file" class="custom-file-input" id="berkasKtpCreate" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+                                <label class="custom-file-label" for="berkasKtpCreate">Upload KTP</label>
+                            </div>
+                            <small class="text-muted d-block mt-1">Format: PDF, DOC, DOCX, JPG, PNG. Maks 50MB.</small>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label for="berkasNpwpCreate">Dokumen NPWP</label>
+                            <div class="custom-file">
+                                <input type="file" class="custom-file-input" id="berkasNpwpCreate" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+                                <label class="custom-file-label" for="berkasNpwpCreate">Upload NPWP</label>
+                            </div>
+                            <small class="text-muted d-block mt-1">Format: PDF, DOC, DOCX, JPG, PNG. Maks 50MB.</small>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label>Status Personil <span class="text-danger">*</span></label>
+                            <div class="d-flex flex-wrap">
+                                <div class="custom-control custom-radio mr-3">
+                                    <input class="custom-control-input" type="radio" id="statusUtamaCreate" name="statusPersonilCreate" value="utama" checked>
+                                    <label for="statusUtamaCreate" class="custom-control-label">Utama</label>
+                                </div>
+                                <div class="custom-control custom-radio mr-3">
+                                    <input class="custom-control-input" type="radio" id="statusCadanganCreate" name="statusPersonilCreate" value="cadangan">
+                                    <label for="statusCadanganCreate" class="custom-control-label">Cadangan</label>
+                                </div>
+                                <div class="custom-control custom-radio">
+                                    <input class="custom-control-input" type="radio" id="statusPendukungCreate" name="statusPersonilCreate" value="pendukung">
+                                    <label for="statusPendukungCreate" class="custom-control-label">Pendukung</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="ttdFilesCreate">Tanda Tangan (TTD)</label>
+                    <div class="custom-file">
+                        <input type="file" class="custom-file-input" id="ttdFilesCreate" accept="image/jpeg,image/png,image/webp,image/gif" multiple>
+                        <label class="custom-file-label" for="ttdFilesCreate">Pilih gambar TTD (bisa lebih dari satu)</label>
+                    </div>
+                    <small class="text-muted d-block mt-1">Format: JPG, PNG, WEBP, GIF. Bisa lebih dari satu.</small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
+                <button type="button" class="btn btn-success" id="btnSimpanPersonilCreateBaru"><i class="fas fa-save"></i> Simpan</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal View Referensi (khusus editor: tampil di modal, tanpa download) -->
+<div class="modal fade" id="modalViewReferensi" tabindex="-1" role="dialog" aria-hidden="true" style="z-index: 1060;">
+    <div class="modal-dialog modal-lg modal-dialog-centered" role="document" style="max-width: 900px;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-eye"></i> Lihat Referensi Personil</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <div class="modal-body p-0" style="height: 70vh;">
+                <iframe id="iframeViewReferensi" src="" style="width:100%;height:100%;border:0;" frameborder="0"></iframe>
+            </div>
+        </div>
+    </div>
+</div>
+
+<%- include('../../partials/footer') %>
+<script src="/vendor/summernote/summernote-bs4.min.js"></script>
+
+<script>
+    $(function() {
+        var $perusahaan = $('#id_perusahaan');
+        var $sumberDanaGroup = $('#sumber_dana').closest('.col-md-6');
+        var $noBukuGroup = $('#no_buku').closest('.col-md-6');
+        var $sumberDanaRow = $sumberDanaGroup.closest('.row');
+
+        function updateVisibility() {
+            var val = $perusahaan.find('option:selected').text().trim().toLowerCase();
+            var isTumbuhJaya = val.includes('tumbuh jaya');
+            var isHrv = val.includes('hrv planner consultant');
+
+            if (isTumbuhJaya || isHrv) {
+                $sumberDanaRow.show();
+                $sumberDanaGroup.show();
+                $noBukuGroup.show();
+            } else {
+                $sumberDanaGroup.hide();
+                $noBukuGroup.hide();
+                $sumberDanaRow.hide();
+            }
+        }
+
+        $perusahaan.on('change', updateVisibility);
+        updateVisibility();
+    });
+</script>
+<script>
+    $(function() {
+        // WYSIWYG Uraian: Summernote (bullets, numbering, indent, outdent, source code)
+        var $input = $('#uraian');
+
+        function escHtml(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+        function plainToParagraphs(text) {
+            return text.split(/\r?\n/).filter(function (l) { return l.trim(); })
+                .map(function (l) { return '<p>' + escHtml(l.trim()) + '</p>'; }).join('');
+        }
+
+        // Data lama berupa teks biasa (tanpa tag HTML): satu baris = satu paragraf
+        var initial = $input.val() || '';
+        if (initial.trim() && !/<\/?[a-z][\s\S]*>/i.test(initial)) {
+            $input.val(plainToParagraphs(initial));
+        }
+
+        $input.summernote({
+            height: 180,
+            minHeight: 120,
+            disableDragAndDrop: true,
+            // Toolbar lengkap bawaan Summernote
+            toolbar: [
+                ['style', ['style']],
+                ['font', ['bold', 'underline', 'clear']],
+                ['fontname', ['fontname']],
+                ['color', ['color']],
+                ['para', ['ul', 'ol', 'paragraph']],   // dropdown paragraph berisi rata teks + outdent/indent
+                ['table', ['table']],
+                ['insert', ['link', 'picture', 'video']],
+                ['view', ['fullscreen', 'codeview', 'help']]
+            ],
+            // Ikon dialihkan ke Font Awesome agar tidak bergantung pada file font Summernote
+            icons: {
+                align: 'fas fa-align-left', alignCenter: 'fas fa-align-center', alignJustify: 'fas fa-align-justify',
+                alignLeft: 'fas fa-align-left', alignRight: 'fas fa-align-right',
+                indent: 'fas fa-indent', outdent: 'fas fa-outdent',
+                arrowsAlt: 'fas fa-expand-arrows-alt', bold: 'fas fa-bold', italic: 'fas fa-italic',
+                underline: 'fas fa-underline', strikethrough: 'fas fa-strikethrough',
+                subscript: 'fas fa-subscript', superscript: 'fas fa-superscript',
+                caret: 'fas fa-caret-down', circle: 'fas fa-circle', close: 'fas fa-times',
+                code: 'fas fa-code', eraser: 'fas fa-eraser', font: 'fas fa-font', magic: 'fas fa-magic',
+                link: 'fas fa-link', unlink: 'fas fa-unlink', picture: 'far fa-image', video: 'fas fa-video',
+                menuCheck: 'fas fa-check', minus: 'fas fa-minus', pencil: 'fas fa-pencil-alt',
+                question: 'fas fa-question', redo: 'fas fa-redo', undo: 'fas fa-undo', rollback: 'fas fa-undo-alt',
+                square: 'far fa-square', table: 'fas fa-table', textHeight: 'fas fa-text-height',
+                trash: 'fas fa-trash', orderedlist: 'fas fa-list-ol', unorderedlist: 'fas fa-list-ul',
+                rowAbove: 'fas fa-arrow-up', rowBelow: 'fas fa-arrow-down', rowRemove: 'fas fa-minus-circle',
+                colBefore: 'fas fa-arrow-left', colAfter: 'fas fa-arrow-right', colRemove: 'fas fa-minus-circle',
+                floatLeft: 'fas fa-align-left', floatRight: 'fas fa-align-right', frame: 'far fa-square'
+            },
+            callbacks: {
+                // Paste sebagai teks biasa: satu baris = satu paragraf (buang format sampah dari Word/web)
+                onPaste: function (e) {
+                    var cd = (e.originalEvent || e).clipboardData;
+                    if (!cd) return;
+                    e.preventDefault();
+                    var text = cd.getData('text/plain') || '';
+                    if (text.trim()) $input.summernote('pasteHTML', plainToParagraphs(text));
+                }
+            }
+        });
+
+        // Sync ke textarea sebelum submit; kosong bila tidak ada isi
+        $input.closest('form').on('submit', function () {
+            if ($input.summernote('codeview.isActivated')) $input.summernote('codeview.deactivate');
+            $input.val($input.summernote('isEmpty') ? '' : $input.summernote('code'));
+        });
+    });
+    // Aktifkan tab sesuai hash URL, mis. /pekerjaan/edit/714#tab-personil
+    (function() {
+        function activateTabFromHash() {
+            var hash = window.location.hash;
+            if (!hash || hash.length < 2) return;
+            var $tab = $('[data-toggle="pill"][href="' + hash + '"], [data-toggle="tab"][href="' + hash + '"]').first();
+            if ($tab.length) $tab.tab('show');
+        }
+        $(function() {
+            activateTabFromHash();
+            window.addEventListener('hashchange', activateTabFromHash);
+        });
+    })();
+
+    $(function() {
+        // Handle Auto Isi No Buku
+        $('#btnIsiNoBuku').on('click', async function() {
+            var tgl = $('#tgl_kontrak').val();
+            var idPerusahaan = $('#id_perusahaan').val();
+            
+            // Perlu fetch ke server untuk generate nomor urut
+            // Coba panggil route baru untuk generate no buku atau gunakan existing logic jika bisa
+            try {
+                // Tampilkan loading
+                $(this).prop('disabled', true).find('i').removeClass('fa-magic').addClass('fa-spinner fa-spin');
+                
+                // Gunakan jQuery AJAX atau fetch
+                const resp = await $.ajax({
+                    url: '/pekerjaan/api/generate-no-buku',
+                    method: 'GET',
+                    data: { tgl_kontrak: tgl, id_perusahaan: idPerusahaan }
+                });
+
+                if (resp.no_buku) {
+                    $('#no_buku').val(resp.no_buku);
+                } else {
+                    alert('Tidak dapat generate nomor buku untuk perusahaan ini.');
+                }
+            } catch(e) {
+                console.error(e);
+                alert('Gagal mengambil nomor buku.');
+            } finally {
+                $(this).prop('disabled', false).find('i').removeClass('fa-spinner fa-spin').addClass('fa-magic');
+            }
+        });
+
+        // Tampilkan nama file yang dipilih pada label custom-file
+        $('.custom-file-input').on('change', function() {
+            var fileName = $(this).val().split('\\').pop();
+            $(this).next('.custom-file-label').addClass('selected').text(fileName);
+        });
+
+        // Hapus file dokumen (Kontrak, BAST, Pajak, etc)
+        $('.btn-delete-file').on('click', function(e) {
+            e.preventDefault();
+            var $btn = $(this);
+            var id = $btn.data('id');
+            var field = $btn.data('field');
+            if (!confirm('Apakah Anda yakin ingin menghapus file ini?')) return;
+            
+            $.ajax({
+                url: '/pekerjaan/delete-file/' + id + '/' + field,
+                method: 'GET',
+                dataType: 'json'
+            }).done(function(resp) {
+                if (resp.success) {
+                    $btn.closest('.btn-group').remove();
+                } else {
+                    alert('Gagal menghapus file: ' + (resp.error || 'Terjadi kesalahan'));
+                }
+            }).fail(function(xhr) {
+                alert('Gagal menghapus file');
+            });
+        });
+
+        function appendOption($select, id, text) {
+            var el = $select[0];
+            if (el && el.tomselect) {
+                var ts = el.tomselect;
+                if (!ts.options[id]) {
+                    ts.addOption({ value: id, text: text });
+                }
+                ts.setValue(String(id));
+            } else {
+                if ($select.find('option[value="' + id + '"]').length === 0) {
+                    $select.append($('<option>', { value: id, text: text }));
+                }
+                $select.val(String(id)).trigger('change');
+            }
+        }
+
+        // Tambah Dinas Baru
+        $('#btnSimpanDinasBaru').on('click', function() {
+            var nama = $('#namaDinasBaru').val().trim();
+            var $btn = $(this);
+            var $alert = $('#alertDinasBaru');
+            $alert.addClass('d-none').text('');
+            if (!nama) { $alert.removeClass('d-none').text('Nama dinas wajib diisi!'); return; }
+            $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Menyimpan...');
+            $.ajax({ url: '/dinas/tambah', method: 'POST', data: {
+                nama: nama,
+                alamat: $('#alamatDinasBaru').val(),
+                no_telp: $('#noTelpDinasBaru').val(),
+                no_fax: $('#noFaxDinasBaru').val()
+            }, dataType: 'json', headers: { 'Accept': 'application/json' } })
+            .done(function(resp) {
+                appendOption($('#id_dinas'), resp.id, resp.nama);
+                $('#modalDinasBaru').modal('hide');
+                $('#namaDinasBaru').val('');
+            })
+            .fail(function(xhr) {
+                var msg = 'Gagal menyimpan data.';
+                if (xhr.responseJSON && xhr.responseJSON.error) msg = xhr.responseJSON.error;
+                $alert.removeClass('d-none').text(msg);
+            })
+            .always(function() { $btn.prop('disabled', false).html('<i class="fas fa-save"></i> Simpan'); });
+        });
+        $('#modalDinasBaru').on('shown.bs.modal', function() {
+            $('#namaDinasBaru').val('').focus();
+            $('#alamatDinasBaru').val('');
+            $('#noTelpDinasBaru').val('');
+            $('#noFaxDinasBaru').val('');
+            $('#alertDinasBaru').addClass('d-none').text('');
+        });
+
+        // Tambah Perusahaan Baru
+        $('#btnSimpanPerusahaanBaru').on('click', function() {
+            var nama = $('#namaPerusahaanBaru').val().trim();
+            var $btn = $(this);
+            var $alert = $('#alertPerusahaanBaru');
+            $alert.addClass('d-none').text('');
+            if (!nama) { $alert.removeClass('d-none').text('Nama perusahaan wajib diisi!'); return; }
+            $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Menyimpan...');
+            $.ajax({ url: '/perusahaan/tambah', method: 'POST', data: { nama: nama }, dataType: 'json', headers: { 'Accept': 'application/json' } })
+            .done(function(resp) {
+                appendOption($('#id_perusahaan'), resp.id, resp.nama);
+                $('#modalPerusahaanBaru').modal('hide');
+                $('#namaPerusahaanBaru').val('');
+            })
+            .fail(function(xhr) {
+                var msg = 'Gagal menyimpan data.';
+                if (xhr.responseJSON && xhr.responseJSON.error) msg = xhr.responseJSON.error;
+                $alert.removeClass('d-none').text(msg);
+            })
+            .always(function() { $btn.prop('disabled', false).html('<i class="fas fa-save"></i> Simpan'); });
+        });
+        $('#modalPerusahaanBaru').on('shown.bs.modal', function() { $('#namaPerusahaanBaru').val('').focus(); $('#alertPerusahaanBaru').addClass('d-none').text(''); });
+
+        // Tambah Pejabat Baru
+        $('#btnSimpanPejabatBaru').on('click', function() {
+            var nama = $('#namaPejabatBaru').val().trim();
+            var $btn = $(this);
+            var $alert = $('#alertPejabatBaru');
+            $alert.addClass('d-none').text('');
+            if (!nama) { $alert.removeClass('d-none').text('Nama pejabat wajib diisi!'); return; }
+            $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Menyimpan...');
+
+            var fd = new FormData();
+            fd.append('nama', nama);
+            fd.append('nip', $('#nipPejabatBaru').val());
+            fd.append('id_dinas', $('#id_dinas').val() || '');   // pejabat baru ikut dinas yang sedang dipilih
+            var file = $('#ttdPejabatBaru')[0].files[0];
+            if (file) fd.append('tanda_tangan', file);
+            var pastedImgVal = $('#pastedImagePejabatBaru').val();
+            if (pastedImgVal) fd.append('pasted_image', pastedImgVal);
+
+            $.ajax({ url: '/dinas/pejabat/tambah', method: 'POST', data: fd, processData: false, contentType: false, dataType: 'json', headers: { 'Accept': 'application/json' } })
+            .done(function(resp) {
+                appendOption($('#id_pejabat'), resp.id, resp.nama);
+                $('#modalPejabatBaru').modal('hide');
+                $('#namaPejabatBaru').val('');
+                $('#nipPejabatBaru').val('');
+                $('#ttdPejabatBaru').val('');
+                $('#ttdPejabatBaru').next('.custom-file-label').removeClass('selected').text('Pilih file');
+                $('#pasteImgPejabatBaru').attr('src', '');
+                $('#pastedImagePejabatBaru').val('');
+                $('#pastePreviewPejabatBaru').hide();
+                $('#pasteAreaPejabatBaru').find('p').text('Klik di sini lalu tekan Ctrl+V untuk paste gambar').removeClass('text-success').addClass('text-muted');
+            })
+            .fail(function(xhr) {
+                var msg = 'Gagal menyimpan data.';
+                if (xhr.responseJSON && xhr.responseJSON.error) msg = xhr.responseJSON.error;
+                $alert.removeClass('d-none').text(msg);
+            })
+            .always(function() { $btn.prop('disabled', false).html('<i class="fas fa-save"></i> Simpan'); });
+        });
+        $('#modalPejabatBaru').on('shown.bs.modal', function() {
+            $('#namaPejabatBaru').val('').focus();
+            $('#nipPejabatBaru').val('');
+            $('#ttdPejabatBaru').val('');
+            $('#ttdPejabatBaru').next('.custom-file-label').removeClass('selected').text('Pilih file');
+            $('#pasteImgPejabatBaru').attr('src', '');
+            $('#pastedImagePejabatBaru').val('');
+            $('#pastePreviewPejabatBaru').hide();
+            $('#pasteAreaPejabatBaru').find('p').text('Klik di sini lalu tekan Ctrl+V untuk paste gambar').removeClass('text-success').addClass('text-muted');
+            $('#alertPejabatBaru').addClass('d-none').text('');
+        });
+
+        // Paste image handler for modalPejabatBaru
+        var pasteAreaPJB = $('#pasteAreaPejabatBaru');
+        var pastePreviewPJB = $('#pastePreviewPejabatBaru');
+        var pasteImgPJB = $('#pasteImgPejabatBaru');
+        var pastedImageInputPJB = $('#pastedImagePejabatBaru');
+
+        function handleImageFilePJB(file) {
+            if (!file || file.type.indexOf('image') === -1) return;
+            var reader = new FileReader();
+            reader.onload = function(event) {
+                var img = new Image();
+                img.onload = function() {
+                    var canvas = document.createElement('canvas');
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+                    var ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0);
+                    var dataURL = canvas.toDataURL('image/jpeg', 0.9);
+                    
+                    pasteImgPJB.attr('src', dataURL);
+                    pastedImageInputPJB.val(dataURL);
+                    pastePreviewPJB.show();
+                    pasteAreaPJB.find('p').html('<i class="fas fa-check-circle text-success"></i> Gambar berhasil di-paste!').removeClass('text-muted').addClass('text-success');
+                };
+                img.src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        $(document).on('paste', function(e) {
+            if ($('#modalPejabatBaru').hasClass('show')) {
+                var clipboardData = (e.originalEvent || e).clipboardData;
+                if (!clipboardData || !clipboardData.items) return;
+                var items = clipboardData.items;
+                for (var i = 0; i < items.length; i++) {
+                    if (items[i].type.indexOf('image') !== -1) {
+                        var blob = items[i].getAsFile();
+                        handleImageFilePJB(blob);
+                        break;
+                    }
+                }
+            }
+        });
+
+        $('#clearPastePejabatBaru').on('click', function() {
+            pasteImgPJB.attr('src', '');
+            pastedImageInputPJB.val('');
+            pastePreviewPJB.hide();
+            pasteAreaPJB.find('p').text('Klik di sini lalu tekan Ctrl+V untuk paste gambar').removeClass('text-success').addClass('text-muted');
+        });
+
+        // Tambah Sumber Dana Baru
+        $('#btnSimpanSumberDanaBaru').on('click', function() {
+            var nama = $('#namaSumberDanaBaru').val().trim();
+            var $btn = $(this);
+            var $alert = $('#alertSumberDanaBaru');
+            $alert.addClass('d-none').text('');
+            if (!nama) { $alert.removeClass('d-none').text('Nama sumber dana wajib diisi!'); return; }
+            $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Menyimpan...');
+            $.ajax({ url: '/sumber-dana/tambah', method: 'POST', data: { nama: nama }, dataType: 'json', headers: { 'Accept': 'application/json' } })
+            .done(function(resp) {
+                appendOption($('#sumber_dana'), resp.nama, resp.nama);
+                $('#modalSumberDanaBaru').modal('hide');
+                $('#namaSumberDanaBaru').val('');
+            })
+            .fail(function(xhr) {
+                var msg = 'Gagal menyimpan data.';
+                if (xhr.responseJSON && xhr.responseJSON.error) msg = xhr.responseJSON.error;
+                $alert.removeClass('d-none').text(msg);
+            })
+            .always(function() { $btn.prop('disabled', false).html('<i class="fas fa-save"></i> Simpan'); });
+        });
+        $('#modalSumberDanaBaru').on('shown.bs.modal', function() {
+            $('#namaSumberDanaBaru').val('').focus();
+            $('#alertSumberDanaBaru').addClass('d-none').text('');
+        });
+    });
+
+    // Inisialisasi Tom Select untuk Sub Klasifikasi (multi-select)
+    // Init saat tab pertama aktif (sudah visible)
+    var subKlasifikasiEl = document.getElementById('sub_klasifikasi');
+    if (subKlasifikasiEl && typeof TomSelect !== 'undefined') {
+        new TomSelect(subKlasifikasiEl, {
+            plugins: ['remove_button'],
+            allowEmptyOption: true,
+            placeholder: 'Pilih Ijin Usaha',
+            maxOptions: 200
+        });
+    }
+
+    // Inisialisasi Tom Select untuk Lokasi (multi-select)
+    var lokasiEl = document.getElementById('lokasi');
+    if (lokasiEl && typeof TomSelect !== 'undefined') {
+        var tsLokasi = new TomSelect(lokasiEl, {
+            plugins: ['remove_button'],
+            allowEmptyOption: true,
+            placeholder: 'Pilih Lokasi...'
+        });
+        tsLokasi.refreshOptions(false);
+    }
+
+    // Inisialisasi Tom Select untuk select Personil di modal
+    var personilBaruSelectEl = document.getElementById('personilBaruSelect');
+    if (personilBaruSelectEl && typeof TomSelect !== 'undefined') {
+        new TomSelect(personilBaruSelectEl, {
+            placeholder: '-- Pilih Personil --',
+            allowEmptyOption: false
+        });
+    }
+
+    // Inisialisasi Tom Select untuk Mitra Kerja (multi-select)
+    var mitraKerjaEl = document.getElementById('mitra_kerja');
+    if (mitraKerjaEl && typeof TomSelect !== 'undefined') {
+        new TomSelect(mitraKerjaEl, {
+            plugins: ['remove_button'],
+            allowEmptyOption: true,
+            placeholder: 'Pilih Mitra Kerja',
+            maxOptions: 200,
+            controlInput: '<input type="text" style="width: 100%;">'
+        });
+    }
+
+    // Inisialisasi Tom Select untuk Perusahaan (free-text create)
+    var perusahaanEl = document.getElementById('id_perusahaan');
+    if (perusahaanEl && typeof TomSelect !== 'undefined') {
+        new TomSelect(perusahaanEl, {
+            placeholder: '-- Pilih Perusahaan --',
+            allowEmptyOption: false,
+            plugins: { clear_button: {} },
+            create: true,
+            createOnBlur: true,
+            render: {
+                option_create: function(data, escape) {
+                    return '<div class="create">Tambah "' + escape(data.input) + '"</div>';
+                }
+            }
+        });
+    }
+
+    // Inisialisasi Tom Select untuk Dinas & Pejabat (format sama dengan Perusahaan)
+    var dinasEl = document.getElementById('id_dinas');
+    if (dinasEl && typeof TomSelect !== 'undefined') {
+        if (dinasEl.tomselect) dinasEl.tomselect.destroy();
+        new TomSelect(dinasEl, {
+            placeholder: '-- Pilih Dinas --',
+            allowEmptyOption: false,
+            plugins: { clear_button: {} }
+        });
+    }
+    var pejabatEl = document.getElementById('id_pejabat');
+    if (pejabatEl && typeof TomSelect !== 'undefined') {
+        if (pejabatEl.tomselect) pejabatEl.tomselect.destroy();
+        new TomSelect(pejabatEl, {
+            placeholder: '-- Pilih Pejabat --',
+            allowEmptyOption: false,
+            plugins: { clear_button: {} }
+        });
+    }
+
+    $(function() {
+        // ===== CHAIN: Dinas -> Pejabat =====
+        var pejabatReqSeq = 0;
+        // keepPrev=true (load awal / edit): pejabat tersimpan tetap dipertahankan
+        // walau tidak terdaftar di dinas tsb, supaya tidak hilang diam-diam saat simpan.
+        function reloadPejabatOptions(dinasId, keepPrev) {
+            var $pejabat = $('#id_pejabat');
+            var seq = ++pejabatReqSeq;
+            $.get('/pekerjaan/pejabat/dinas', { dinas_id: dinasId || '' }, function(resp) {
+                if (seq !== pejabatReqSeq) return; // respons usang
+                var prev = $pejabat.val();
+                var prevText = $pejabat.find('option:selected').text();
+                // PENTING: destroy() TomSelect mengembalikan innerHTML asli <select>
+                // (berisi SEMUA pejabat) — jadi harus di-destroy SEBELUM opsi diubah,
+                // bukan sesudahnya, agar filter dinas tidak dibatalkan.
+                if ($pejabat[0].tomselect) {
+                    $pejabat[0].tomselect.destroy();
+                }
+                $pejabat.find('option:not(:first)').remove();
+                var foundPrev = false;
+                (resp.pejabat || []).forEach(function(p) {
+                    var opt = $('<option>').attr('value', p.id).text(p.nama);
+                    if (String(prev) === String(p.id)) {
+                        opt.prop('selected', true);
+                        foundPrev = true;
+                    }
+                    $pejabat.append(opt);
+                });
+                if (prev && !foundPrev && keepPrev) {
+                    $pejabat.append($('<option>').attr('value', prev).text(prevText).prop('selected', true));
+                }
+                $pejabat[0].tomselect = new TomSelect($pejabat[0], {
+                    placeholder: '-- Pilih Pejabat --',
+                    allowEmptyOption: false,
+                    plugins: { clear_button: {} }
+                });
+            }, 'json').fail(function(xhr) {
+                console.error('Gagal memuat pejabat per dinas:', xhr.status, xhr.responseText);
+            });
+        }
+
+        // Dinas diganti / dikosongkan (kosong = tampilkan semua pejabat)
+        $('#id_dinas').on('change', function() {
+            reloadPejabatOptions($(this).val(), false);
+        });
+
+        // Load awal (halaman edit): filter sesuai dinas tersimpan
+        var initialDinasId = $('#id_dinas').val();
+        if (initialDinasId) {
+            reloadPejabatOptions(initialDinasId, true);
+        }
+    });
+
+
+    // ===== PERSONIL =====
+    var personilCounter = 0;
+
+    // Daftar personil (dari server + yang baru dibuat lewat modal)
+    var PERSONIL_LIST = [];
+    <% if (typeof personil !== 'undefined' && personil) { %>
+    <% personil.forEach(function(p) { %>
+    PERSONIL_LIST.push(<%- JSON.stringify({ id: String(p.id), nama: p.nama }) %>);
+    <% }); %>
+    <% } %>
+
+    function personilRowHtml(idx, opts) {
+        opts = opts || {};
+        var rowId = 'personil_row_' + idx;
+        var nama = '';
+        if (opts.personilId) {
+            for (var i = 0; i < PERSONIL_LIST.length; i++) {
+                if (String(PERSONIL_LIST[i].id) === String(opts.personilId)) { nama = PERSONIL_LIST[i].nama; break; }
+            }
+        }
+        var keter = opts.keterangan || 'super';
+        var ktLabel = keter === 'super' ? 'Super' : (keter === 'kw' ? 'KW' : (keter === 'dc' ? 'DC' : 'Asli'));
+        var ktBadge = keter === 'super' ? 'badge-warning' : (keter === 'kw' ? 'badge-secondary' : (keter === 'dc' ? 'badge-danger' : 'badge-info'));
+        var posisi = (opts.posisi || '').replace(/"/g, '&quot;');
+        var posisiText = posisi || '-';
+        var keahlian = (opts.keahlian || '').replace(/"/g, '&quot;');
+        var keahlianText = keahlian || '-';
+        var jenis = opts.jenis || 'ahli';
+        var jenisText = jenis === 'pendukung' ? 'Pendukung' : 'Ahli';
+        var jumlahOrangBulan = opts.jumlahOrangBulan || '0';
+        return '<tr id="' + rowId + '">' +
+            '<td class="text-center" style="width:30px;white-space:nowrap;">' +
+                '<i class="fas fa-ellipsis-v text-muted" style="cursor: move;"></i>' +
+            '</td>' +
+            '<td>' +
+                '<input type="hidden" name="personil_existing_id[]" value="">' +
+                '<input type="hidden" name="personil_id[]" value="' + opts.personilId + '">' +
+                '<span class="personil-nama-text">' + (nama || '—') + '</span>' +
+            '</td>' +
+            '<td>' +
+                '<input type="hidden" name="personil_posisi[]" value="' + posisi + '">' +
+                '<span class="personil-posisi-text">' + posisiText + '</span>' +
+            '</td>' +
+            '<td>' +
+                '<input type="hidden" name="personil_keahlian[]" value="' + keahlian + '">' +
+                '<span class="personil-keahlian-text">' + keahlianText + '</span>' +
+            '</td>' +
+            '<td>' +
+                '<input type="hidden" name="personil_jenis[]" value="' + jenis + '">' +
+                '<span class="personil-jenis-text">' + jenisText + '</span>' +
+            '</td>' +
+            '<td>' +
+                '<input type="hidden" name="personil_jumlah_orang_bulan[]" value="' + jumlahOrangBulan + '">' +
+                '<span class="personil-jumlah-orang-bulan-text">' + jumlahOrangBulan + '</span>' +
+            '</td>' +
+            '<td>' +
+                '<input type="hidden" name="personil_referensi_marker[]" value="0">' +
+                '<input type="hidden" name="personil_referensi_existing[]" value="">' +
+                '<input type="hidden" name="personil_referensi_remove[]" value="0">' +
+                '<input type="hidden" name="personil_keterangan[]" value="' + keter + '">' +
+                '<span class="badge ' + ktBadge + ' personil-keterangan-badge">' + ktLabel + '</span>' +
+            '</td>' +
+            '<td class="text-center">' +
+                '<button type="button" class="btn btn-warning btn-sm btn-edit-personil" title="Edit"><i class="fas fa-edit"></i></button>' +
+                '<button type="button" class="btn btn-danger btn-sm btn-hapus-personil" title="Hapus"><i class="fas fa-trash"></i></button>' +
+            '</td>' +
+        '</tr>';
+    }
+
+    var editingPersonilRow = null;
+
+    // Urutkan baris personil dengan drag & drop
+    (function() {
+        var tbody = document.getElementById('tabelPersonilBody');
+        if (!tbody || typeof Sortable === 'undefined') return;
+        new Sortable(tbody, {
+            handle: '.fa-ellipsis-v',
+            animation: 150,
+            ghostClass: 'table-active'
+        });
+    })();
+
+    // Tambah Personil -> buka modal (mode tambah)
+    $('#btnTambahPersonil').on('click', function() {
+        editingPersonilRow = null;
+        $('#modalPersonilBaru').modal('show');
+    });
+
+    // Edit Personil -> buka modal (mode edit) dengan data baris
+    $(document).on('click', '.btn-edit-personil', function() {
+        editingPersonilRow = $(this).closest('tr');
+        $('#modalPersonilBaru').modal('show');
+    });
+
+    // Reset isian modal saat dibuka
+    $('#modalPersonilBaru').on('show.bs.modal', function() {
+        $('#alertPersonilBaru').addClass('d-none').text('');
+        $('#personilBaruPosisi').val('');
+        $('#personilBaruKeahlian').val('');
+        $('#personilBaruJumlahOrangBulan').val('');
+        $('input[name="personilBaruJenis"]').prop('checked', false);
+        $('#personilBaruJenis_ahli').prop('checked', true);
+        $('input[name="personilBaruKeterangan"]').prop('checked', false);
+        $('#personilBaruKeterangan_super').prop('checked', true);
+        
+        // Handle hide/show based on jenis
+        function toggleJenisFields() {
+            var jenis = $('input[name="personilBaruJenis"]:checked').val();
+            if (jenis === 'pendukung') {
+                $('#wrapPersonilBaruKeahlian').hide();
+                $('#wrapPersonilBaruJumlahOrangBulan').hide();
+                $('#personilBaruKeahlian').val('');
+                $('#personilBaruJumlahOrangBulan').val('');
+            } else {
+                $('#wrapPersonilBaruKeahlian').show();
+                $('#wrapPersonilBaruJumlahOrangBulan').show();
+            }
+        }
+        $('input[name="personilBaruJenis"]').on('change', toggleJenisFields);
+        toggleJenisFields();
+
+        $('#personilBaruReferensiWrap').empty().append(
+            '<div class="custom-file">' +
+                '<input type="file" class="custom-file-input" id="personilBaruReferensi" name="personil_referensi" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">' +
+                '<label class="custom-file-label" for="personilBaruReferensi">Pilih file</label>' +
+            '</div>' +
+            '<div id="personilBaruReferensiExisting" class="mt-2 d-none">' +
+                '<small class="text-muted">File saat ini: </small>' +
+                <% if (role === 'administrator') { %>'<a href="#" id="personilBaruReferensiDownloadLink" class="btn btn-info btn-sm" target="_blank"><i class="fas fa-download"></i> Unduh file saat ini</a>' +<% } %>
+                '<button type="button" class="btn btn-danger btn-sm ml-2" id="personilBaruReferensiRemoveBtn"><i class="fas fa-trash"></i> Hapus</button>' +
+                '<input type="hidden" name="personil_referensi_remove" id="personilBaruReferensiRemove" value="0">' +
+            '</div>'
+        ).find('.custom-file-input').on('change', function() {
+            var fileName = $(this).val().split('\\').pop();
+            $(this).next('.custom-file-label').addClass('selected').text(fileName);
+            // Jika user pilih file baru, sembunyikan file lama dan tampilkan nama file baru
+            $('#personilBaruReferensiExisting').addClass('d-none');
+        });
+        var sel = document.getElementById('personilBaruSelect');
+        if (sel && sel.tomselect) sel.tomselect.clear();
+    });
+
+    // Prefill isian saat mode edit
+    $('#modalPersonilBaru').on('shown.bs.modal', function() {
+        // Reset referensi existing display
+        $('#personilBaruReferensiExisting').addClass('d-none');
+        $('#personilBaruReferensiDownloadLink').attr('href', '#');
+        $('#personilBaruReferensiRemove').val('0');
+
+        if (!editingPersonilRow) {
+            $('#modalPersonilBaruTitleText').text('Tambah Personil');
+            $('#btnSimpanPersonilBaru').html('<i class="fas fa-save"></i> Simpan');
+            return;
+        }
+        var $row = editingPersonilRow;
+        var keter = $row.find('input[name="personil_keterangan[]"]').val() || 'asli';
+        var jenisRow = $row.find('input[name="personil_jenis[]"]').val() || 'ahli';
+        $('#modalPersonilBaruTitleText').text('Edit Personil');
+        $('#btnSimpanPersonilBaru').html('<i class="fas fa-save"></i> Simpan Perubahan');
+        $('#personilBaruPosisi').val($row.find('input[name="personil_posisi[]"]').val() || '');
+        $('#personilBaruKeahlian').val($row.find('input[name="personil_keahlian[]"]').val() || '');
+        $('#personilBaruJumlahOrangBulan').val($row.find('input[name="personil_jumlah_orang_bulan[]"]').val() || '0');
+        $('input[name="personilBaruJenis"]').prop('checked', false);
+        $('#personilBaruJenis_' + jenisRow).prop('checked', true);
+        
+        // Manual trigger after setting value in edit mode
+        if (typeof toggleJenisFields === 'function') toggleJenisFields();
+
+        $('input[name="personilBaruKeterangan"]').prop('checked', false);
+        $('#personilBaruKeterangan_' + keter).prop('checked', true);
+        var sel = document.getElementById('personilBaruSelect');
+        if (sel && sel.tomselect) {
+            sel.tomselect.setValue(String($row.find('input[name="personil_id[]"]').val() || ''));
+        } else if (sel) {
+            $(sel).val($row.find('input[name="personil_id[]"]').val() || '').trigger('change');
+        }
+
+        // Tampilkan file referensi yang sudah ada jika ada
+        var existingReferensi = $row.find('input[name="personil_referensi_existing[]"]').val();
+        if (existingReferensi) {
+            $('#personilBaruReferensiExisting').removeClass('d-none');
+            $('#personilBaruReferensiDownloadLink').attr('href', '/pekerjaan/download-personil/' + $row.find('input[name="personil_existing_id[]"]').val());
+            // Reset remove flag saat edit (user belum klik hapus)
+            $('#personilBaruReferensiRemove').val('0');
+        }
+    });
+
+    // Simpan personil dari modal (tambah / edit)
+    $('#btnSimpanPersonilBaru').on('click', function() {
+        var $alert = $('#alertPersonilBaru');
+        $alert.addClass('d-none').text('');
+
+        var sel = document.getElementById('personilBaruSelect');
+        var personilId = sel && sel.tomselect ? sel.tomselect.getValue() : $(sel).val();
+        // if (!personilId) {
+        //     $alert.removeClass('d-none').text('Personil wajib dipilih!');
+        //     return;
+        // }
+
+        var posisi = $('#personilBaruPosisi').val().trim();
+        var keahlian = $('#personilBaruKeahlian').val().trim();
+        var jenis = $('input[name="personilBaruJenis"]:checked').val() || 'ahli';
+        var jenisLabel = jenis === 'pendukung' ? 'Pendukung' : 'Ahli';
+        var jumlahOrangBulan = $('#personilBaruJumlahOrangBulan').val() || '0';
+        var keterangan = $('input[name="personilBaruKeterangan"]:checked').val() || 'super';
+        var ktLabel = keterangan === 'super' ? 'Super' : (keterangan === 'kw' ? 'KW' : (keterangan === 'dc' ? 'DC' : 'Asli'));
+        var ktBadgeCls = keterangan === 'super' ? 'badge-warning' : (keterangan === 'kw' ? 'badge-secondary' : (keterangan === 'dc' ? 'badge-danger' : 'badge-info'));
+        var $ref = $('#personilBaruReferensiWrap').find('.custom-file');
+        var fileInput = $ref.find('input[type="file"]')[0];
+        var hasFile = !!fileInput && fileInput.files.length > 0;
+        var fileName = hasFile ? fileInput.files[0].name : '';
+
+        if (editingPersonilRow) {
+            // MODE EDIT: perbarui baris yang sedang diedit
+            var $row = editingPersonilRow;
+            var nama = '';
+            if (personilId) {
+                for (var i = 0; i < PERSONIL_LIST.length; i++) {
+                    if (String(PERSONIL_LIST[i].id) === String(personilId)) { nama = PERSONIL_LIST[i].nama; break; }
+                }
+            }
+            $row.find('input[name="personil_id[]"]').val(personilId);
+            $row.find('input[name="personil_posisi[]"]').val(posisi);
+            $row.find('input[name="personil_keahlian[]"]').val(keahlian);
+            $row.find('input[name="personil_jenis[]"]').val(jenis);
+            $row.find('input[name="personil_jumlah_orang_bulan[]"]').val(jumlahOrangBulan);
+            $row.find('input[name="personil_keterangan[]"]').val(keterangan);
+            $row.find('.personil-nama-text').text(nama || '—');
+            $row.find('.personil-posisi-text').text(posisi || '-');
+            $row.find('.personil-keahlian-text').text(keahlian || '-');
+            $row.find('.personil-jenis-text').text(jenisLabel);
+            $row.find('.personil-jumlah-orang-bulan-text').text(jumlahOrangBulan);
+
+            var $cell = $row.find('input[name="personil_keterangan[]"]').closest('td');
+            var $existingRef = $row.find('input[name="personil_referensi_existing[]"]');
+            var referensiRemove = $('#personilBaruReferensiRemove').val() === '1';
+
+            if (hasFile) {
+                // File baru: ganti badge menjadi link ke file (blob URL)
+                var url = URL.createObjectURL(fileInput.files[0]);
+                var $cell = $row.find('input[name="personil_keterangan[]"]').closest('td');
+                $cell.find('.custom-file').remove();
+                var $badge = $cell.find('.personil-keterangan-badge');
+                $badge.replaceWith(
+                    '<a href="' + url + '" target="_blank" class="badge ' + ktBadgeCls + ' personil-keterangan-badge" style="text-decoration:none;cursor:pointer;" title="Lihat file referensi"><i class="fas fa-eye"></i> ' + ktLabel + '</a>'
+                );
+                $cell.append($ref.hide());
+                $row.find('input[name="personil_referensi_marker[]"]').val('1');
+                $existingRef.val(fileName);
+            } else if (referensiRemove) {
+                // User klik hapus referensi: kembali ke badge biasa
+                var $cell2 = $row.find('input[name="personil_keterangan[]"]').closest('td');
+                $cell2.find('.custom-file').remove();
+                var $badge = $cell2.find('.personil-keterangan-badge');
+                $badge.replaceWith('<span class="badge ' + ktBadgeCls + ' personil-keterangan-badge">' + ktLabel + '</span>');
+                $row.find('input[name="personil_referensi_marker[]"]').val('0');
+                $existingRef.val('');
+                $row.find('input[name="personil_referensi_remove[]"]').val('1');
+            } else {
+                // Perbarui warna badge keterangan
+                var $ktEl = $row.find('.personil-keterangan-badge');
+                $ktEl.removeClass('badge-info badge-warning badge-secondary badge-danger').addClass('badge ' + ktBadgeCls).text(ktLabel);
+            }
+            editingPersonilRow = null;
+        } else {
+            // MODE TAMBAH: tambah baris baru
+            personilCounter++;
+            var $row = $(personilRowHtml(personilCounter, {
+                personilId: personilId,
+                posisi: posisi,
+                keahlian: keahlian,
+                jenis: jenis,
+                keterangan: keterangan,
+                jumlahOrangBulan: jumlahOrangBulan
+            }));
+            $('#tabelPersonil tbody').append($row);
+            // Pindahkan input file referensi (jika ada file) ke baris baru
+            if (hasFile) {
+                var url = URL.createObjectURL(fileInput.files[0]);
+                var $cell = $row.find('input[name="personil_keterangan[]"]').closest('td');
+                $cell.find('.custom-file').remove();
+                var $badge = $cell.find('.personil-keterangan-badge');
+                $badge.replaceWith(
+                    '<a href="' + url + '" target="_blank" class="badge ' + ktBadgeCls + ' personil-keterangan-badge" style="text-decoration:none;cursor:pointer;" title="Lihat file referensi"><i class="fas fa-eye"></i> ' + ktLabel + '</a>'
+                );
+                $cell.append($ref.hide());
+                $row.find('input[name="personil_referensi_marker[]"]').val('1');
+                $row.find('input[name="personil_referensi_existing[]"]').val(fileName);
+                $row.find('input[name="personil_referensi_remove[]"]').val('0');
+            }
+        }
+
+        $('#modalPersonilBaru').modal('hide');
+    });
+
+    // Buat personil baru dari modal Tambah Personil
+    $('#btnPersonilCreateBaru').on('click', function() {
+        $('#modalPersonilCreateBaru').modal('show');
+    });
+
+    // Reset isian modal buat personil saat dibuka
+    $('#modalPersonilCreateBaru').on('show.bs.modal', function() {
+        $('#alertPersonilCreateBaru').addClass('d-none').text('');
+        $('#namaPersonilCreate').val('');
+        $('#alamatPersonilCreate').val('');
+        $('input[name="tglKtpCreate"]').prop('checked', false);
+        $('#tglKtpCreate_tidak').prop('checked', true);
+        $('input[name="npwpCreate"]').prop('checked', false);
+        $('#npwpCreate_tidak').prop('checked', true);
+        $('#berkasPersonilCreate').val('');
+        $('#berkasPersonilCreate').next('.custom-file-label').removeClass('selected').text('Pilih file');
+        $('#namaPersonilCreate').focus();
+    });
+
+    // Simpan personil baru (AJAX ke /personil/tambah)
+    $('#btnSimpanPersonilCreateBaru').on('click', function() {
+        var $btn = $(this);
+        var $alert = $('#alertPersonilCreateBaru');
+        $alert.addClass('d-none').text('');
+
+        var nama = $('#namaPersonilCreate').val().trim();
+        if (!nama) { $alert.removeClass('d-none').text('Nama lengkap wajib diisi!'); return; }
+
+        var status = $('input[name="statusPersonilCreate"]:checked').val();
+        if (!status) { $alert.removeClass('d-none').text('Status personil wajib dipilih!'); return; }
+
+        var fd = new FormData();
+        fd.append('nama', nama);
+        fd.append('alamat', $('#alamatPersonilCreate').val() || '');
+        fd.append('lokasi', $('#tempatLahirCreate').val() || '');
+        fd.append('tanggal_lahir', $('#tanggalLahirCreate').val() || '');
+        fd.append('status_personil', status);
+        
+        // KTP
+        var ktpFile = $('#berkasKtpCreate')[0].files[0];
+        if (ktpFile) fd.append('berkas_ktp', ktpFile);
+        else fd.append('tgl_ktp', 'tidak');
+        
+        // NPWP
+        var npwpFile = $('#berkasNpwpCreate')[0].files[0];
+        if (npwpFile) fd.append('berkas_npwp', npwpFile);
+        else fd.append('npwp', 'tidak');
+        
+        // TTD
+        var ttdFiles = $('#ttdFilesCreate')[0].files;
+        for (var i = 0; i < ttdFiles.length; i++) {
+            fd.append('ttd_files[]', ttdFiles[i]);
+        }
+
+        $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Menyimpan...');
+
+        $.ajax({ url: '/personil/tambah', method: 'POST', data: fd, processData: false, contentType: false, dataType: 'json', headers: { 'Accept': 'application/json' } })
+        .done(function(resp) {
+            if (!resp || !resp.success) {
+                $alert.removeClass('d-none').text((resp && resp.error) || 'Gagal menyimpan personil.');
+                $btn.prop('disabled', false).html('<i class="fas fa-save"></i> Simpan');
+                return;
+            }
+            // Tambahkan ke daftar personil (select modal + baris baru)
+            PERSONIL_LIST.push({ id: String(resp.id), nama: resp.nama });
+            var sel = document.getElementById('personilBaruSelect');
+            if (sel && sel.tomselect) {
+                sel.tomselect.addOption({ value: String(resp.id), text: resp.nama });
+                sel.tomselect.setValue(String(resp.id));
+            } else {
+                $('<option>').val(resp.id).text(resp.nama).appendTo($(sel));
+                $(sel).val(resp.id).trigger('change');
+            }
+            $('#modalPersonilCreateBaru').modal('hide');
+            $btn.prop('disabled', false).html('<i class="fas fa-save"></i> Simpan');
+        })
+        .fail(function(xhr) {
+            var msg = 'Terjadi kesalahan, silakan coba lagi.';
+            try {
+                if (xhr.responseJSON && xhr.responseJSON.error) msg = xhr.responseJSON.error;
+                else if (xhr.status) msg += ' (Status ' + xhr.status + ')';
+            } catch (e) {}
+            $alert.removeClass('d-none').text(msg);
+            $btn.prop('disabled', false).html('<i class="fas fa-save"></i> Simpan');
+        });
+    });
+
+    // Perbaikan: jaga class modal-open saat modal bertumpuk (outer tetap terbuka)
+    // + reset form fields
+    $('#modalPersonilCreateBaru').on('hidden.bs.modal', function() {
+        $('#namaPersonilCreate').val('');
+        $('#alamatPersonilCreate').val('');
+        $('#tempatLahirCreate').val('');
+        $('#tanggalLahirCreate').val('');
+        $('#berkasKtpCreate').val('');
+        $('#berkasNpwpCreate').val('');
+        $('#ttdFilesCreate').val('');
+        $('input[name="statusPersonilCreate"]').prop('checked', false);
+        $('#statusUtamaCreate').prop('checked', true);
+        $('#alertPersonilCreateBaru').addClass('d-none').text('');
+        $('#berkasKtpCreate').next('.custom-file-label').removeClass('selected').text('Upload KTP');
+        $('#berkasNpwpCreate').next('.custom-file-label').removeClass('selected').text('Upload NPWP');
+        $('#ttdFilesCreate').next('.custom-file-label').removeClass('selected').text('Pilih gambar TTD (bisa lebih dari satu)');
+        
+        if ($('#modalPersonilBaru').hasClass('show')) {
+            $('body').addClass('modal-open');
+        }
+    });
+
+    // Hapus referensi personil di modal
+    $(document).on('click', '#personilBaruReferensiRemoveBtn', function() {
+        if (!confirm('Yakin ingin menghapus file referensi ini?')) return;
+        $('#personilBaruReferensiExisting').addClass('d-none');
+        $('#personilBaruReferensiRemove').val('1');
+        // Kosongkan input file
+        $('#personilBaruReferensi').val('');
+        $('#personilBaruReferensi').next('.custom-file-label').removeClass('selected').text('Pilih file');
+    });
+
+    // Hapus baris personil
+    $(document).on('click', '.btn-hapus-personil', function() {
+        if (!confirm('Yakin ingin menghapus personil ini?')) return;
+        $(this).closest('tr').remove();
+    });
+
+    // View referensi personil (khusus editor: tampil di modal, tanpa toolbar download)
+    window.viewReferensiPersonil = function(id) {
+        var url = '/pekerjaan/view-personil/' + id + '#toolbar=0&navpanes=0&scrollbar=0';
+        $('#iframeViewReferensi').attr('src', url);
+        $('#modalViewReferensi').modal('show');
+    };
+    $('#modalViewReferensi').on('hidden.bs.modal', function() {
+        $('#iframeViewReferensi').attr('src', '');
+    });
+</script>

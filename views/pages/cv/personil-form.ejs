@@ -1,0 +1,1372 @@
+<%- include('../../partials/header') %>
+<%- include('../../partials/navbar') %>
+<%- include('../../partials/sidebar') %>
+
+<link rel="stylesheet" href="/vendor/tom-select/css/tom-select.bootstrap4.min.css">
+<script src="/vendor/tom-select/js/tom-select.complete.min.js"></script>
+
+<style>
+    .ttd-option {
+        position: relative;
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        width: 112px;
+        padding: 6px;
+        margin: 0 8px 8px 0;
+        border: 1px solid #ced4da;
+        border-radius: 6px;
+        background: #fff;
+        cursor: pointer;
+        transition: border-color .15s, box-shadow .15s;
+    }
+    .ttd-option:hover { border-color: #00bc8c; }
+    .ttd-option.selected { border-color: #00bc8c; box-shadow: 0 0 0 2px rgba(0, 188, 140, .2); }
+    .ttd-option input[type="radio"] { position: absolute; opacity: 0; pointer-events: none; }
+    .ttd-option .ttd-box {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: 56px;
+        margin-bottom: 4px;
+        background: #f8f9fa;
+        border-radius: 4px;
+        overflow: hidden;
+        color: #6c757d;
+        font-size: 20px;
+    }
+    .ttd-option .ttd-box img { max-width: 100%; max-height: 56px; object-fit: contain; }
+    .ttd-option .ttd-label { font-size: 11px; line-height: 1.2; text-align: center; word-break: break-word; }
+</style>
+
+<div class="content-wrapper">
+    <section class="content-header">
+        <div class="container-fluid">
+            <div class="row mb-2">
+                <div class="col-sm-6">
+                    <h1><%= cvPersonil ? 'Edit' : 'Tambah' %> Personil CV</h1>
+                </div>
+                <div class="col-sm-6">
+                    <ol class="breadcrumb float-sm-right">
+                        <li class="breadcrumb-item"><a href="/">Home</a></li>
+                        <li class="breadcrumb-item"><a href="/cv">CV Pekerjaan</a></li>
+                        <li class="breadcrumb-item"><a href="/cv/edit/<%= cvId %>">Edit CV</a></li>
+                        <li class="breadcrumb-item active"><%= cvPersonil ? 'Edit' : 'Tambah' %> Personil</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="content">
+        <div class="container-fluid">
+            <% if (error) { %>
+            <div class="alert alert-danger"><%= error %></div>
+            <% } %>
+
+            <form id="formWizardPersonil" action="<%= cvPersonil ? '/cv/' + cvId + '/personil/edit/' + cvPersonil.id : '/cv/' + cvId + '/personil/tambah' %>" method="POST" enctype="multipart/form-data">
+                <!-- Field tersembunyi: id pekerjaan terpilih (untuk persisten resume saat edit) -->
+                <input type="hidden" name="pp_ids" id="hiddenPekerjaanIds">
+
+                <!-- Top Action Bar -->
+                <div id="wizardTopBar" class="card mb-3">
+                    <div class="card-body py-2 px-3">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <!-- Step 1 buttons -->
+                            <div class="wizard-buttons" data-for-step="1">
+                                <a href="/cv/edit/<%= cvId %>" class="btn btn-secondary mr-2">
+                                    <i class="fas fa-arrow-left"></i> Kembali
+                                </a>
+                                <button type="button" class="btn btn-primary" id="btnNext1Top">
+                                    Selanjutnya <i class="fas fa-arrow-right"></i>
+                                </button>
+                            </div>
+                            <div class="wizard-buttons" data-for-step="1">
+                                <button type="submit" class="btn btn-primary" id="btnSimpanStep1">
+                                    <i class="fas fa-save"></i> Simpan
+                                </button>
+                            </div>
+
+                            <!-- Step 2 buttons -->
+                            <div class="wizard-buttons d-none" data-for-step="2">
+                                <button type="button" class="btn btn-secondary mr-2" id="btnPrev2Top">
+                                    <i class="fas fa-arrow-left"></i> Sebelumnya
+                                </button>
+                                <button type="button" class="btn btn-primary" id="btnNext2Top">
+                                    Selanjutnya <i class="fas fa-arrow-right"></i>
+                                </button>
+                            </div>
+                            <div class="wizard-buttons d-none ml-auto" data-for-step="2">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-save"></i> Simpan
+                                </button>
+                            </div>
+
+                            <!-- Step 3 buttons -->
+                            <div class="wizard-buttons d-none" data-for-step="3">
+                                <button type="button" class="btn btn-secondary mr-2" id="btnPrev3Top">
+                                    <i class="fas fa-arrow-left"></i> Sebelumnya
+                                </button>
+                                <button type="button" class="btn btn-primary" id="btnNext3Top">
+                                    Selanjutnya <i class="fas fa-arrow-right"></i>
+                                </button>
+                            </div>
+                            <div class="wizard-buttons d-none ml-auto" data-for-step="3">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-save"></i> Simpan
+                                </button>
+                            </div>
+
+                            <!-- Step 4 buttons (final step) -->
+                            <div class="wizard-buttons d-none" data-for-step="4">
+                                <button type="button" class="btn btn-secondary" id="btnPrev4Top">
+                                    <i class="fas fa-arrow-left"></i> Sebelumnya
+                                </button>
+                            </div>
+                            <div class="wizard-buttons d-none ml-auto" data-for-step="4">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-save"></i> Simpan
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card Rangkuman (collapsible) -->
+                <div class="card card-outline card-primary collapsed-card" id="cardRangkuman">
+                    <div class="card-header" id="rangkumanHeader" role="button" tabindex="0" data-card-widget="collapse" style="cursor:pointer;" title="Tampilkan/Sembunyikan Rangkuman" aria-controls="rangkumanBody" aria-expanded="false">
+                        <h3 class="card-title"><i class="fas fa-clipboard-list"></i> Rangkuman</h3>
+                        <div class="card-tools ml-auto">
+                            <span class="text-success"><i class="fas fa-chevron-down"></i></span>
+                        </div>
+                    </div>
+                    <div class="card-body" id="rangkumanBody" style="display:none;">
+                        <table class="table table-sm table-bordered mb-0">
+                            <tbody>
+                                <tr>
+                                    <th style="width:220px;">Nama Pekerjaan</th>
+                                    <td><%= cv ? (cv.nama_pekerjaan || '-') : '-' %></td>
+                                </tr>
+                                <tr>
+                                    <th>Dinas</th>
+                                    <td><%= (cv && cv.nama_dinas) ? cv.nama_dinas : '-' %></td>
+                                </tr>
+                                <tr>
+                                    <th>Perusahaan</th>
+                                    <td><%= (cv && cv.nama_perusahaan) ? cv.nama_perusahaan : '-' %></td>
+                                </tr>
+                                <tr>
+                                    <th>Nama Personil</th>
+                                    <td><%= (cvPersonil && cvPersonil.nama_personil) ? cvPersonil.nama_personil : '-' %></td>
+                                </tr>
+                                <tr>
+                                    <th>Posisi</th>
+                                    <td><%= cvPersonil ? ((cvPersonil.posisi && cvPersonil.posisi.trim()) ? cvPersonil.posisi : (cvPersonil.posisi_pekerjaan || '-')) : '-' %></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Wizard Steps Indicator -->
+                <div class="card">
+                    <div class="card-header p-0">
+                        <ul class="nav nav-pills" id="wizardTabs" role="tablist" style="border-bottom: none;">
+                            <li class="nav-item" style="flex:1;">
+                                <a class="nav-link active wizard-step" data-step="1" data-toggle="pill" href="#step1" role="tab">
+                                    <i class="fas fa-user"></i> <span class="d-none d-md-inline">Data Personil</span>
+                                </a>
+                            </li>
+                            <li class="nav-item" style="flex:1;">
+                                <a class="nav-link wizard-step" data-step="2" data-toggle="pill" href="#step2" role="tab">
+                                    <i class="fas fa-project-diagram"></i> <span class="d-none d-md-inline">Pekerjaan Terkait</span>
+                                </a>
+                            </li>
+                            <li class="nav-item" style="flex:1;">
+                                <a class="nav-link wizard-step" data-step="3" data-toggle="pill" href="#step3" role="tab">
+                                    <i class="fas fa-plus-circle"></i> <span class="d-none d-md-inline">Tambah Pekerjaan</span>
+                                </a>
+                            </li>
+                            <li class="nav-item" style="flex:1;">
+                                <a class="nav-link wizard-step" data-step="4" data-toggle="pill" href="#step4" role="tab">
+                                    <i class="fas fa-file-alt"></i> <span class="d-none d-md-inline">Resume</span>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="tab-content">
+                    <!-- STEP 1: Data Personil -->
+                    <div class="tab-pane fade show active" id="step1" role="tabpanel">
+                        <div class="card">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <h3 class="card-title mb-0"><i class="fas fa-user"></i> Data Personil</h3>
+                            </div>
+                            <div class="card-body">
+                                <div class="form-group">
+                                    <label for="personilId">Personil <span class="text-danger">*</span></label>
+                                    <div class="input-group">
+                                        <select class="form-control" id="personilId" name="personilId" required>
+                                            <option value="">-- Pilih Personil --</option>
+                                            <% personil.forEach(function(p) { %>
+                                            <option value="<%= p.id %>" <%= (cvPersonil && cvPersonil.id_personil == p.id) ? 'selected' : '' %>>
+                                                <%= p.nama %>
+                                            </option>
+                                            <% }); %>
+                                        </select>
+                                        <div class="input-group-append">
+                                            <button type="button" class="btn btn-outline-success" id="btnPersonilCreateBaru" title="Tambah Personil Baru"><i class="fas fa-plus"></i></button>
+                                        </div>
+                                    </div>
+                                    <small class="text-muted">Personil belum ada? Klik tombol + untuk membuat baru.</small>
+                                </div>
+
+                                  <div class="form-group">
+                                      <label for="posisi">Posisi</label>
+                                      <input type="text" class="form-control" id="posisi" name="posisi" placeholder="Posisi (contoh: Manajer Proyek)" value="<%= cvPersonil ? (cvPersonil.posisi || '') : '' %>">
+                                  </div>
+
+                                  <div class="form-group">
+                                      <label>Tanda Tangan pada Word CV</label>
+                                      <input type="hidden" name="id_ttd" id="idTtd" value="<%= (cvPersonil && cvPersonil.id_ttd) ? cvPersonil.id_ttd : '' %>">
+                                      <div id="ttdPicker">
+                                          <div class="text-muted small" id="ttdPickerInfo">Pilih personil untuk melihat gambar tanda tangan.</div>
+                                          <div class="d-flex flex-wrap" id="ttdPickerList"></div>
+                                      </div>
+                                      <small class="text-muted d-block mt-1">
+                                          Gambar ini dipakai pada blok tanda tangan di Word CV.
+                                          Pilih <strong>Otomatis</strong> untuk memakai gambar TTD terbaru.
+                                          <a href="#" id="linkTtdPersonil" class="d-none" target="_blank">Kelola TTD personil</a>
+                                      </small>
+                                  </div>
+                             </div>
+                        </div>
+                    </div>
+
+                    <!-- STEP 2: Pekerjaan Terkait -->
+                    <div class="tab-pane fade" id="step2" role="tabpanel">
+                        <div class="card" id="cardPekerjaanTerkait">
+                            <div class="card-header d-flex justify-content-between align-items-center flex-wrap">
+                                <h3 class="card-title mb-0"><i class="fas fa-project-diagram"></i> Pekerjaan Terkait (<span id="jmlPekerjaanTerkait">0</span>)</h3>
+                                <div class="btn-group btn-group-sm ml-auto" id="bulkActions" style="display:none;">
+                                    <button type="button" class="btn btn-danger" id="btnBulkHapus" title="Hapus terpilih"><i class="fas fa-trash"></i></button>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table id="tblPekerjaanTerkait" class="table table-bordered table-sm table-striped table-hover w-100">
+                                        <thead class="thead-light">
+                                            <tr>
+                                                <th width="40"><input type="checkbox" id="checkAllPekerjaan" title="Pilih semua"></th>
+                                                <th>Nama Pekerjaan</th>
+                                                <th>Lokasi</th>
+                                                <th>Dinas</th>
+                                                <th>Perusahaan</th>
+                                                <th>Periode Kontrak</th>
+                                                <th>Posisi Personil</th>
+                                                <th width="130">Keterangan</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="tbodyPekerjaanTerkait">
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- STEP 3: Tambah Pekerjaan Lainnya -->
+                    <div class="tab-pane fade" id="step3" role="tabpanel">
+                        <div class="card" id="cardPekerjaanLainnya">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <h3 class="card-title mb-0"><i class="fas fa-plus-circle"></i> Tambah Pekerjaan Lainnya (<span id="jmlPekerjaanLainnya">0</span>)</h3>
+                                <div class="btn-group btn-group-sm" id="bulkActionsLainnya" style="display:none;">
+                                    <button type="button" class="btn btn-outline-dark" id="btnBulkTambah" title="Tambahkan pekerjaan terpilih ke personil ini"><i class="fas fa-user-plus"></i> Tambah</button>
+                                    <button type="button" class="btn btn-outline-dark" id="btnBulkHapusLainnya" title="Hapus pekerjaan terpilih dari daftar ini"><i class="fas fa-trash"></i></button>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table id="tblPekerjaanLainnya" class="table table-bordered table-sm table-striped table-hover w-100">
+                                        <thead class="thead-light">
+                                            <tr>
+                                                <th width="40"><input type="checkbox" id="checkAllPekerjaanLainnya" title="Pilih semua"></th>
+                                                <th>Nama Pekerjaan</th>
+                                                <th>Lokasi</th>
+                                                <th>Dinas</th>
+                                                <th>Perusahaan</th>
+                                                <th>Periode Kontrak</th>
+                                                <th>Personil</th>
+                                                <th>Posisi</th>
+                                                <th width="130">Keterangan</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="tbodyPekerjaanLainnya">
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- STEP 4: Resume -->
+                    <div class="tab-pane fade" id="step4" role="tabpanel">
+                        <div class="card" id="cardResume">
+                        <div class="card-header d-flex justify-content-between align-items-center flex-wrap">
+                            <h3 class="card-title mb-0"><i class="fas fa-file-alt"></i> Resume Personil</h3>
+                            <div class="ml-auto">
+                                <% if (cvPersonil) { %>
+                                <button type="button" class="btn btn-info btn-sm mr-2 mb-1 mb-sm-0" id="btnGenerateWordCV">
+                                    <i class="fas fa-file-word mr-1"></i> Buat Word CV
+                                </button>
+                                <button type="button" class="btn btn-danger btn-sm mb-1 mb-sm-0" id="btnGenerateRefPDF">
+                                    <i class="fas fa-file-pdf mr-1"></i> Gabung REF PDF
+                                </button>
+                                <% } %>
+                            </div>
+                        </div>
+                            <div class="card-body p-0">
+                                <div id="resumeLoading" class="text-center p-4 text-muted">
+                                    <i class="fas fa-spinner fa-spin fa-2x"></i><br>Memuat data resume...
+                                </div>
+                                <div id="resumeContent" style="display:none;">
+                                    <!-- Pekerjaan Terkait -->
+                                    <div class="resume-section p-3">
+                                        <h5 class="mb-2" style="color: #00bc8c;">
+                                            <i class="fas fa-briefcase"></i> Pekerjaan Terkait
+                                            <span class="badge badge-info badge-pill" id="resumeLamaKerja" style="font-size:0.85em; vertical-align:middle;">-</span>
+                                        </h5>
+                                        <div class="table-responsive">
+                                            <table class="table table-sm table-bordered table-hover">
+                                                <thead class="thead-light">
+                                                    <tr>
+                                                        <th width="40">No</th>
+                                                        <th>Nama Pekerjaan</th>
+                                                        <th style="width: 75px;">Lokasi</th>
+                                                        <th>Dinas</th>
+                                                        <th>Perusahaan</th>
+                                                        <th style="width: 210px;">Periode</th>
+                                                        <th>Posisi</th>
+                                                        <th>Keterangan</th>
+                                                        <th width="50" class="text-center">Aksi</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody id="resumeTbodyPekerjaan">
+                                                    <tr><td colspan="9" class="text-center text-muted">Memuat data...</td></tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </section>
+</div>
+
+<!-- Modal Tambah Personil Baru (dari + di form) -->
+<div class="modal fade" id="modalPersonilCreate" tabindex="-1" role="dialog" style="z-index: 1070;">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title"><i class="fas fa-user-plus"></i> Tambah Personil Baru</h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close"><span>&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <div id="alertPersonilCreate" class="alert alert-danger d-none"></div>
+                <div class="form-group">
+                    <label for="personilCreateNama">Nama Personil <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="personilCreateNama" placeholder="Nama personil">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
+                <button type="button" class="btn btn-success" id="btnSimpanPersonilCreate"><i class="fas fa-save"></i> Simpan</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<%- include('../../partials/footer') %>
+
+<script>
+    // ===== Pekerjaan Terkait (dari tabel pekerjaan_personil) - GLOBAL SCOPE =====
+    function escapeHtml(str) {
+        return String(str == null ? '' : str)
+            .replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>')
+            .replace(/"/g, '"').replace(/'/g, "\'");
+    }
+
+    // DataTables instances
+    var dtPekerjaanTerkait = null;
+    var dtPekerjaanLainnya = null;
+
+    // Seleksi pekerjaan yang tersimpan utk cv_personil ini (persistensi resume, mode edit)
+    var savedPekerjaanIds = <%- JSON.stringify((typeof savedPekerjaanIds !== 'undefined' && savedPekerjaanIds) ? savedPekerjaanIds : []).replace(/</g, '\\u003c') %>;
+
+    // ===== Picker gambar tanda tangan (TTD) untuk Word CV =====
+    function ttdOption(value, label, url, checked) {
+        var $lbl = $('<label>').addClass('ttd-option' + (checked ? ' selected' : ''));
+        $lbl.append($('<input type="radio" name="_ttdChoice">').val(value).prop('checked', !!checked));
+        var $box = $('<span class="ttd-box"></span>');
+        if (url) {
+            $box.append($('<img alt="">').attr('src', url));
+        } else {
+            $box.append($('<i class="fas fa-magic"></i>'));
+        }
+        $lbl.append($box);
+        $lbl.append($('<span class="ttd-label"></span>').text(label));
+        return $lbl;
+    }
+
+    function renderTtdPicker(list, selectedId, idPersonil) {
+        var $list = $('#ttdPickerList');
+        var $info = $('#ttdPickerInfo');
+        var $link = $('#linkTtdPersonil');
+        $list.empty();
+
+        if (!idPersonil) {
+            $info.show().text('Pilih personil untuk melihat gambar tanda tangan.');
+            $link.addClass('d-none');
+            $('#idTtd').val('');
+            return;
+        }
+
+        $info.hide();
+        $link.removeClass('d-none').attr('href', '/personil/edit/' + idPersonil);
+
+        var selected = selectedId ? String(selectedId) : '';
+        $list.append(ttdOption('', 'Otomatis (terbaru)', null, selected === ''));
+
+        if (!list || !list.length) {
+            $list.append('<div class="text-muted small align-self-center ml-1">Belum ada gambar TTD. Unggah di halaman edit personil.</div>');
+        } else {
+            list.forEach(function(t) {
+                $list.append(ttdOption(String(t.id), t.nama || ('TTD ' + t.id), t.url || ('/personil/ttd/' + t.id + '/download'), String(t.id) === selected));
+            });
+        }
+        $('#idTtd').val(selected);
+    }
+
+    function loadTtdPicker(idPersonil, selectedId) {
+        var $info = $('#ttdPickerInfo');
+        $('#ttdPickerList').empty();
+        if (!idPersonil) {
+            renderTtdPicker([], '', '');
+            return;
+        }
+        $info.show().html('<i class="fas fa-spinner fa-spin"></i> Memuat gambar TTD...');
+        $.getJSON('/personil/api/ttd/' + idPersonil)
+            .done(function(resp) {
+                renderTtdPicker((resp && resp.ttd) ? resp.ttd : [], selectedId, idPersonil);
+            })
+            .fail(function() {
+                $info.show().text('Gagal memuat gambar TTD.');
+                $('#idTtd').val('');
+            });
+    }
+
+    $(document).on('click', '#ttdPickerList .ttd-option', function(e) {
+        // Buat seluruh kartu bisa diklik (radio disembunyikan secara visual).
+        if ($(e.target).is('input[type="radio"]')) return;
+        e.preventDefault();
+        $(this).find('input[type="radio"]').prop('checked', true).trigger('change');
+    });
+
+    $(document).on('change', '#ttdPickerList input[type="radio"]', function() {
+        $('#ttdPickerList .ttd-option').removeClass('selected');
+        $(this).closest('.ttd-option').addClass('selected');
+        $('#idTtd').val($(this).val());
+    });
+
+    // Model seleksi (id_pp) — sumber kebenaran, TIDAK bergantung halaman DataTables yang
+    // sedang tampil (pagination default menampilkan semua baris; kalau user pindah halaman,
+    // resume & pengambilan tetap benar karena dibaca dari model, bukan DOM).
+    var selectedPpIds = new Set();
+    savedPekerjaanIds.forEach(function(id) { selectedPpIds.add(parseInt(id, 10)); });
+
+    // Urutan periode: tahun terbesar dulu, dalam tahun yang sama bulan (lalu tanggal) terkecil dulu.
+    // Contoh: Jan 2025, Feb 2025, ..., Des 2025 → Jan 2024, ... Tanpa tanggal kontrak → paling bawah.
+    // Format tgl_kontrak: dd-mm-yyyy.
+    function parsePeriode(str) {
+        if (!str) return null;
+        var parts = String(str).split('-');
+        if (parts.length !== 3) return null;
+        var d = parseInt(parts[0], 10), m = parseInt(parts[1], 10), y = parseInt(parts[2], 10);
+        if (!d || !m || !y) return null;
+        return { y: y, m: m, d: d };
+    }
+    function comparePeriode(strA, strB) {
+        var a = parsePeriode(strA), b = parsePeriode(strB);
+        if (!a && !b) return 0;
+        if (!a) return 1;
+        if (!b) return -1;
+        if (a.y !== b.y) return b.y - a.y; // tahun desc
+        if (a.m !== b.m) return a.m - b.m; // bulan asc
+        return a.d - b.d;                  // tanggal asc
+    }
+
+    // Sinkronkan model dari kondisi checkbox yang terlihat. Merge (tidak menghapus baris yang
+    // tak terlihat oleh pagination): baris unchecked yang TAMPAK dihapus, baris checked ditambah.
+    function syncSelectionFromDom() {
+        $('.pekerjaan-checkbox:checked, .pekerjaan-lainnya-checkbox:checked').each(function() {
+            var v = $(this).data('pp-id');
+            if (v == null) v = $(this).val();
+            selectedPpIds.add(parseInt(v, 10));
+        });
+        $('.pekerjaan-checkbox:not(:checked), .pekerjaan-lainnya-checkbox:not(:checked)').each(function() {
+            var v = $(this).data('pp-id');
+            if (v == null) v = $(this).val();
+            selectedPpIds.delete(parseInt(v, 10));
+        });
+    }
+
+    // Terapkan seleksi checkbox sesuai data tersimpan; jika belum pernah disimpan,
+    // default semua unchecked.
+    function applySavedSelection() {
+        // Pilih berdasarkan model selectedPpIds (id_pp, unik per baris), bukan id pekerjaan:
+        // satu pekerjaan bisa punya beberapa baris di tab ini (beda personil terlibat) — hanya baris
+        // dengan id_pp di model yang tercentang. Nilai kebenaran di model; DOM hanya cermin.
+        $('.pekerjaan-checkbox').each(function() {
+            var pid = parseInt($(this).val(), 10); // value = id_pp
+            $(this).prop('checked', selectedPpIds.has(pid));
+        });
+        $('.pekerjaan-lainnya-checkbox').each(function() {
+            var pid = parseInt($(this).data('pp-id'), 10); // id_pp baris
+            $(this).prop('checked', selectedPpIds.has(pid));
+        });
+        // Sinkronkan select-all & bulk actions (terkait & lainnya)
+        var total = $('.pekerjaan-checkbox').length;
+        var checked = $('.pekerjaan-checkbox:checked').length;
+        $('#checkAllPekerjaan').prop('checked', total > 0 && total === checked);
+        $('#checkAllPekerjaan').prop('indeterminate', checked > 0 && checked < total);
+        updateBulkActions();
+
+        var totalLainnya = $('.pekerjaan-lainnya-checkbox').length;
+        var checkedLainnya = $('.pekerjaan-lainnya-checkbox:checked').length;
+        $('#checkAllPekerjaanLainnya').prop('checked', totalLainnya > 0 && totalLainnya === checkedLainnya);
+        $('#checkAllPekerjaanLainnya').prop('indeterminate', checkedLainnya > 0 && checkedLainnya < totalLainnya);
+        updateBulkActionsLainnya();
+    }
+
+    // ===== Render Resume =====
+    function renderResume(idPersonil) {
+        if (!idPersonil) {
+            $('#cardResume').addClass('d-none');
+            return;
+        }
+        $('#cardResume').removeClass('d-none');
+        $('#resumeLoading').show();
+        $('#resumeContent').hide();
+
+        // Reset tables
+        $('#resumeTbodyPekerjaan').html('<tr><td colspan="9" class="text-center text-muted">Memuat data...</td></tr>');
+        $('#resumeLamaKerja').text('-');
+
+        function checkAllLoaded() {
+            $('#resumeLoading').hide();
+            $('#resumeContent').show();
+        }
+
+        // Pekerjaan - HANYA yang tercentang (dibaca dari model selectedPpIds agar tidak bergantung
+        // pada halaman DataTables yang sedang tampil).
+
+        // Ubah format DD-MM-YYYY (dari API) menjadi timestamp untuk sorting
+        function parseResumeTanggal(str) {
+            if (!str) return 0;
+            var parts = String(str).split('-');
+            if (parts.length !== 3) return 0;
+            var thn = parseInt(parts[2], 10);
+            var bln = parseInt(parts[1], 10);
+            var tgl = parseInt(parts[0], 10);
+            if (!thn || !bln || !tgl) return 0;
+            return new Date(thn, bln - 1, tgl).getTime();
+        }
+
+        // Hitung selisih lama kerja antara dua timestamp → {tahun, bulan, hari}
+        function hitungLamaKerja(startTs, endTs) {
+            if (!startTs || !endTs || endTs < startTs) return null;
+            var d1 = new Date(startTs), d2 = new Date(endTs);
+            var tahun = d2.getFullYear() - d1.getFullYear();
+            var bulan = d2.getMonth() - d1.getMonth();
+            var hari = d2.getDate() - d1.getDate();
+            if (hari < 0) {
+                bulan--;
+                hari += new Date(d2.getFullYear(), d2.getMonth(), 0).getDate();
+            }
+            if (bulan < 0) {
+                tahun--;
+                bulan += 12;
+            }
+            return { tahun: tahun, bulan: bulan, hari: hari };
+        }
+
+        // Helper untuk badge keterangan (konsisten dgn step 2 & 3)
+        function resumeKeteranganBadge(kt, referensi, refUrl) {
+            kt = (kt || 'asli').toLowerCase();
+            var ktLabel = kt === 'super' ? 'Super' : (kt === 'kw' ? 'KW' : (kt === 'dc' ? 'DC' : 'Asli'));
+            var ktClass = kt === 'super' ? 'badge-warning' : (kt === 'kw' ? 'badge-danger' : (kt === 'dc' ? 'badge-secondary' : 'badge-success'));
+            if (referensi && referensi.trim() !== '') {
+                return '<a href="' + refUrl + '" target="_blank" class="badge ' + ktClass + '" title="Lihat referensi - ' + ktLabel + '"><i class="fas fa-eye"></i> ' + ktLabel + '</a>';
+            }
+            return '<span class="badge ' + ktClass + '">' + ktLabel + '</span>';
+        }
+
+        // Detect overlap antar periode kerja; may overlap returns true jika ada pekerjaan lain yang bertabrakan periodenya
+        function cekOverlap(rows, index) {
+            var aMulai = parseResumeTanggal(rows[index].tgl_kontrak);
+            var aSelesai = parseResumeTanggal(rows[index].tgl_selesai);
+            // Butuh kedua tanggal untuk bisa cek overlap
+            if (!aMulai || !aSelesai) return false;
+            for (var j = 0; j < rows.length; j++) {
+                if (j === index) continue;
+                var bMulai = parseResumeTanggal(rows[j].tgl_kontrak);
+                var bSelesai = parseResumeTanggal(rows[j].tgl_selesai);
+                if (!bMulai || !bSelesai) continue;
+                // Overlap jika rentang A dan B saling menimpa
+                if (aMulai <= bSelesai && bMulai <= aSelesai) return true;
+            }
+            return false;
+        }
+
+        function renderResumePekerjaan(rows) {
+            var $tbody = $('#resumeTbodyPekerjaan');
+            if (rows.length > 0) {
+                var html = '';
+                rows.forEach(function(p, idx) {
+                    var isTambahan = (p.source === 'tambahan');
+                    var isOverlap = cekOverlap(rows, idx);
+                    var rowClass = isTambahan ? ' class="table-danger"' : '';
+                    if (isOverlap) rowClass = ' class="table-warning"';
+                    var badge = resumeKeteranganBadge(p.keterangan, p.referensi, p.refUrl);
+                    if (isTambahan) {
+                        badge += ' <span class="badge badge-danger" title="Dari langkah: Tambah Pekerjaan">tambahan</span>';
+                    }
+                    if (isOverlap) {
+                        badge += ' <span class="badge badge-warning" title="Periode bertabrakan dengan pekerjaan lain">overlap</span>';
+                    }
+                    html += '<tr' + rowClass + '>' +
+                        '<td>' + (idx + 1) + '</td>' +
+                        '<td><strong>' + escapeHtml(p.nama) + '</strong></td>' +
+                        '<td>' + escapeHtml(normalizeLokasi(p.lokasi)) + '</td>' +
+                        '<td>' + escapeHtml(p.nama_dinas || '-') + '</td>' +
+                        '<td>' + escapeHtml(p.nama_perusahaan || '-') + '</td>' +
+                        '<td>' + formatIndo(p.tgl_kontrak) + ' - ' + formatIndo(p.tgl_selesai) + '</td>' +
+                        '<td>' + escapeHtml(p.posisi || '-') + '</td>' +
+                        '<td>' + badge + '</td>' +
+                        '<td class="text-center">' +
+                            '<button type="button" class="btn btn-outline-danger btn-sm btn-resume-hapus" ' +
+                                'data-source="' + p.source + '" data-checkval="' + escapeHtml(p.checkboxVal) + '" ' +
+                                'title="Hapus pekerjaan ini dari resume (tidak jadi dimasukkan)"><i class="fas fa-trash"></i></button>' +
+                        '</td>' +
+                    '</tr>';
+                });
+                $tbody.html(html);
+            } else {
+                $tbody.html('<tr><td colspan="9" class="text-center text-muted">Belum ada pekerjaan yang dipilih di langkah 2 &amp; 3</td></tr>');
+            }
+        }
+
+        $.when(
+            $.get('/personil/api/pekerjaan/' + idPersonil),
+            $.get('/personil/api/pekerjaan-lainnya/' + idPersonil)
+        )
+        .done(function(terkaitResp, lainnyaResp) {
+            var terkait = (terkaitResp[0] || [])
+                .filter(function(p) { return selectedPpIds.has(parseInt(p.id, 10)); })
+                .map(function(p) {
+                    return {
+                        nama: p.nama,
+                        nama_dinas: p.nama_dinas,
+                        nama_perusahaan: p.nama_perusahaan,
+                        lokasi: p.lokasi,
+                        posisi: p.posisi,
+                        tgl_kontrak: p.tgl_kontrak,
+                        tgl_selesai: p.tgl_selesai,
+                        keterangan: p.keterangan,
+                        referensi: p.referensi,
+                        refUrl: '/pekerjaan/view-personil/' + p.id,
+                        source: 'terkait',
+                        checkboxVal: String(p.id)
+                    };
+                });
+
+            var lainnya = (lainnyaResp[0] || [])
+                .filter(function(pk) { return selectedPpIds.has(parseInt(pk.pp_id, 10)); })
+                .map(function(pk) {
+                    return {
+                        nama: pk.pekerjaan_nama,
+                        nama_dinas: pk.nama_dinas,
+                        nama_perusahaan: pk.nama_perusahaan,
+                        lokasi: pk.lokasi,
+                        posisi: pk.personil_posisi,
+                        tgl_kontrak: pk.tgl_kontrak,
+                        tgl_selesai: pk.tgl_selesai,
+                        keterangan: pk.personil_keterangan,
+                        referensi: pk.personil_referensi,
+                        refUrl: '/pekerjaan/view-personil/' + pk.pp_id,
+                        source: 'tambahan',
+                        checkboxVal: String(pk.pp_id)
+                    };
+                });
+
+            // Gabungkan lalu urutkan: tahun terbesar dulu, dalam tahun yang sama bulan terkecil dulu
+            var combined = terkait.concat(lainnya);
+            combined.sort(function(a, b) { return comparePeriode(a.tgl_kontrak, b.tgl_kontrak); });
+            renderResumePekerjaan(combined);
+
+            // Perhitungan total lama kerja (dari tgl_kontrak s/d tgl_selesai)
+            var totalTahun = 0, totalBulan = 0, totalHari = 0;
+            combined.forEach(function(row) {
+                var dur = hitungLamaKerja(parseResumeTanggal(row.tgl_kontrak), parseResumeTanggal(row.tgl_selesai));
+                if (dur) {
+                    totalTahun += dur.tahun;
+                    totalBulan += dur.bulan;
+                    totalHari += dur.hari;
+                }
+            });
+            // Normalisasi: 30 hari = 1 bulan, 12 bulan = 1 tahun
+            totalBulan += Math.floor(totalHari / 30);
+            totalHari = totalHari % 30;
+            totalTahun += Math.floor(totalBulan / 12);
+            totalBulan = totalBulan % 12;
+
+            if (combined.length > 0 && (totalTahun > 0 || totalBulan > 0 || totalHari > 0)) {
+                $('#resumeLamaKerja').text(totalTahun + ' Tahun ' + totalBulan + ' Bulan ' + totalHari + ' Hari');
+            } else {
+                $('#resumeLamaKerja').text('-');
+            }
+        })
+        .fail(function() {
+            $('#resumeTbodyPekerjaan').html('<tr><td colspan="9" class="text-center text-danger">Gagal memuat data</td></tr>');
+        })
+        .always(function() {
+            checkAllLoaded();
+        });
+    }
+
+    // ===== Wizard Navigation =====
+    function formatIndo(str) {
+        if (!str || str === '-') return '-';
+        var parts = String(str).split('-');
+        if (parts.length !== 3) return str;
+        var bln = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+        return parseInt(parts[0], 10) + ' ' + bln[parseInt(parts[1], 10) - 1] + ' ' + parts[2];
+    }
+
+    // Nama provinsi (untuk memberi awalan "Provinsi " bila server hanya mengirim nama provinsi)
+    var NAMA_PROVINSI = ['Aceh','Sumatera Utara','Sumatera Barat','Riau','Kepulauan Riau','Jambi','Sumatera Selatan','Kepulauan Bangka Belitung','Bengkulu','Lampung','DKI Jakarta','Jawa Barat','Banten','Jawa Tengah','DI Yogyakarta','Jawa Timur','Bali','Nusa Tenggara Barat','Nusa Tenggara Timur','Kalimantan Barat','Kalimantan Tengah','Kalimantan Selatan','Kalimantan Timur','Kalimantan Utara','Sulawesi Utara','Gorontalo','Sulawesi Tengah','Sulawesi Barat','Sulawesi Selatan','Sulawesi Tenggara','Maluku','Maluku Utara','Papua','Papua Barat','Papua Barat Daya','Papua Selatan','Papua Tengah','Papua Pegunungan'];
+    var MAP_PROVINSI = {};
+    NAMA_PROVINSI.forEach(function (n) { MAP_PROVINSI[n.toLowerCase()] = n; });
+    MAP_PROVINSI['daerah istimewa yogyakarta'] = 'DI Yogyakarta';
+
+    function normalizeLokasiItem(item) {
+        var s = String(item).trim();
+        if (!s || s === '-') return '';
+        var low = s.toLowerCase();
+        if (low === 'indonesia' || low === 'republik indonesia' || low === 'nasional') return 'Republik Indonesia';
+        var nama = low.replace(/^(provinsi|propinsi|prov\.?)\s+/, '').replace(/\s+/g, ' ');
+        if (MAP_PROVINSI[nama]) return 'Provinsi ' + MAP_PROVINSI[nama];
+        return s;
+    }
+
+    // Aturan: nasional -> "Republik Indonesia"; seluruh provinsi -> "Provinsi <nama>"; selain itu apa adanya.
+    // Nilai lokasi bisa berisi beberapa entri dipisah koma.
+    function normalizeLokasi(text) {
+        var s = String(text == null ? '' : text).trim();
+        if (!s || s === '-') return '-';
+        var out = s.split(',').map(normalizeLokasiItem).filter(Boolean);
+        return out.length ? out.join(', ') : '-';
+    }
+
+    function gotoStep(step) {
+        // Pilih tab tujuan & tampilkan tombol aksi yang sesuai di top bar
+        $('.wizard-step[data-step="' + step + '"]').tab('show');
+        $('.wizard-buttons').addClass('d-none');
+        $('.wizard-buttons[data-for-step="' + step + '"]').removeClass('d-none');
+    }
+
+    // ===== Render Pekerjaan Terkait =====
+    function renderPekerjaanTerkait(idPersonil, namaPersonil) {
+        if (!idPersonil) {
+            $('#cardPekerjaanTerkait').addClass('d-none');
+            if (dtPekerjaanTerkait) { dtPekerjaanTerkait.clear().draw(); dtPekerjaanTerkait.destroy(); dtPekerjaanTerkait = null; }
+            return;
+        }
+
+        $.ajax({
+            url: '/personil/api/pekerjaan/' + idPersonil,
+            method: 'GET',
+            dataType: 'json'
+        })
+        .done(function(rows) {
+            $('#cardPekerjaanTerkait').removeClass('d-none');
+            $('#jmlPekerjaanTerkait').text(rows.length);
+
+            if (dtPekerjaanTerkait) { dtPekerjaanTerkait.clear(); dtPekerjaanTerkait.destroy(); dtPekerjaanTerkait = null; }
+
+            if (rows.length === 0) {
+                $('#tbodyPekerjaanTerkait').html('<tr><td colspan="8" class="text-center text-muted">Belum ada pekerjaan terkait untuk personil ini</td></tr>');
+            } else {
+                var tableData = rows.map(function(pk, i) {
+                    var kt = (pk.keterangan || 'asli').toLowerCase();
+                    var ktLabel = kt === 'super' ? 'Super' : (kt === 'kw' ? 'KW' : (kt === 'dc' ? 'DC' : 'Asli'));
+                    var ktBadge = kt === 'super' ? 'badge-warning' : (kt === 'kw' ? 'badge-secondary' : (kt === 'dc' ? 'badge-danger' : 'badge-info'));
+                    var hasRef = pk.referensi && pk.referensi.trim() !== '';
+                    var keteranganHtml = hasRef
+                        ? '<a href="/pekerjaan/view-personil/' + pk.id + '" target="_blank" class="badge ' + ktBadge + ' personil-keterangan-badge" style="text-decoration:none;cursor:pointer;" title="Lihat file referensi">' + ktLabel + '</a>'
+                        : '<span class="badge ' + ktBadge + ' personil-keterangan-badge">' + ktLabel + '</span>';
+                    // Centang dari model selectedPpIds (id_pp / pk.id_pp). Nilai kebenaran di model.
+                    var terkaitId = parseInt(pk.id_pp, 10); // id_pp
+                    var terkaitChecked = selectedPpIds.has(terkaitId);
+                    var terkaitCheckboxHtml = '<input type="checkbox" class="pekerjaan-checkbox" value="' + pk.id_pp + '" data-pp-id="' + pk.id_pp + '"' + (terkaitChecked ? ' checked' : '') + '>';
+
+                    return {
+                        prio: terkaitChecked ? 0 : 1, // kunci pra-sort: baris tercentang (0) didahulukan
+                        tgl: pk.tgl_kontrak,
+                        row: [
+                            terkaitCheckboxHtml,
+                            '<strong>' + escapeHtml(pk.nama) + '</strong>',
+                            escapeHtml(normalizeLokasi(pk.lokasi)),
+                            escapeHtml(pk.nama_dinas || '-'),
+                            escapeHtml(pk.nama_perusahaan || '-'),
+                            formatIndo(pk.tgl_kontrak) + ' - ' + formatIndo(pk.tgl_selesai),
+                            escapeHtml(pk.posisi || '-'),
+                            keteranganHtml
+                        ]
+                    };
+                })
+                // Pra-sort: baris tercentang (0) ke atas, lalu periode (tahun desc, bulan asc)
+                .sort(function(a, b) { return a.prio !== b.prio ? a.prio - b.prio : comparePeriode(a.tgl, b.tgl); })
+                .map(function(o) { return o.row; });
+
+                dtPekerjaanTerkait = $('#tblPekerjaanTerkait').DataTable({
+                    data: tableData,
+                    columns: [
+                        { title: '<input type="checkbox" id="checkAllPekerjaan" title="Pilih semua">', orderable: false, className: 'text-center', width: '40px' },
+                        { title: 'Nama Pekerjaan' },
+                        { title: 'Lokasi', width: '75px' },
+                        { title: 'Dinas' },
+                        { title: 'Perusahaan' },
+                        { title: 'Periode Kontrak' },
+                        { title: 'Posisi Personil' },
+                        { title: 'Keterangan', orderable: false, width: '130px' }
+                    ],
+                    order: [],
+                    pageLength: 10,
+                    lengthMenu: [[10, 25, 50, -1], [10, 25, 50, 'Semua']],
+                    language: { url: '//cdn.datatables.net/plug-ins/1.10.21/i18n/Indonesian.json' },
+                    dom: '<"row"<"col-sm-6"l><"col-sm-6"f>>rtip',
+                    drawCallback: function() { updateBulkActions(); bindCheckAll(); }
+                });
+            }
+            // Terapkan seleksi (dari data tersimpan saat edit, atau default centang semua terkait)
+            applySavedSelection();
+            $('#bulkActions').toggle(rows.length > 0);
+        })
+        .fail(function() {
+            $('#cardPekerjaanTerkait').removeClass('d-none');
+            $('#tbodyPekerjaanTerkait').html('<tr><td colspan="7" class="text-center text-danger">Gagal memuat data pekerjaan terkait</td></tr>');
+        });
+
+        // Also load "Pekerjaan Lainnya" (not related to this personil)
+        renderPekerjaanLainnya(idPersonil);
+    }
+
+    // ===== Render Pekerjaan Lainnya (exclude id_personil) =====
+    function renderPekerjaanLainnya(idPersonil) {
+        if (!idPersonil) {
+            $('#cardPekerjaanLainnya').addClass('d-none');
+            if (dtPekerjaanLainnya) { dtPekerjaanLainnya.clear().draw(); dtPekerjaanLainnya.destroy(); dtPekerjaanLainnya = null; }
+            return;
+        }
+
+        $.ajax({
+            url: '/personil/api/pekerjaan-lainnya/' + idPersonil,
+            method: 'GET',
+            dataType: 'json'
+        })
+        .done(function(rows) {
+            $('#cardPekerjaanLainnya').removeClass('d-none');
+            $('#jmlPekerjaanLainnya').text(rows.length);
+
+            if (dtPekerjaanLainnya) { dtPekerjaanLainnya.clear(); dtPekerjaanLainnya.destroy(); dtPekerjaanLainnya = null; }
+
+            if (rows.length === 0) {
+                $('#tbodyPekerjaanLainnya').html('<tr><td colspan="9" class="text-center text-muted">Tidak ada pekerjaan lainnya</td></tr>');
+            } else {
+                var tableData = rows.map(function(pk, i) {
+                    var kt = (pk.personil_keterangan || 'asli').toLowerCase();
+                    var ktLabel = kt === 'super' ? 'Super' : (kt === 'kw' ? 'KW' : (kt === 'dc' ? 'DC' : 'Asli'));
+                    var ktBadge = kt === 'super' ? 'badge-warning' : (kt === 'kw' ? 'badge-secondary' : (kt === 'dc' ? 'badge-danger' : 'badge-info'));
+                    var hasRef = pk.personil_referensi && pk.personil_referensi.trim() !== '';
+                    var keteranganHtml = hasRef
+                        ? '<a href="/pekerjaan/view-personil/' + pk.pp_id + '" target="_blank" class="badge ' + ktBadge + ' personil-keterangan-badge" style="text-decoration:none;cursor:pointer;" title="Lihat file referensi">' + ktLabel + '</a>'
+                        : '<span class="badge ' + ktBadge + ' personil-keterangan-badge">' + ktLabel + '</span>';
+                    var posisiDisplay = pk.personil_posisi ? escapeHtml(pk.personil_posisi) : '-';
+                    // Centang dari model selectedPpIds (pk.pp_id). Nilai kebenaran di model.
+                    var lainnyaId = parseInt(pk.pp_id, 10);
+                    var lainnyaChecked = selectedPpIds.has(lainnyaId);
+                    var lainnyaCheckboxHtml = '<input type="checkbox" class="pekerjaan-lainnya-checkbox" value="' + pk.pp_id + '" data-pp-id="' + pk.pp_id + '" data-personil-id="' + pk.personil_id + '"' + (lainnyaChecked ? ' checked' : '') + '>';
+
+                    return {
+                        prio: lainnyaChecked ? 0 : 1, // kunci pra-sort: baris tercentang (0) didahulukan
+                        tgl: pk.tgl_kontrak,
+                        row: [
+                            lainnyaCheckboxHtml,
+                            '<strong>' + escapeHtml(pk.pekerjaan_nama) + '</strong>',
+                            escapeHtml(normalizeLokasi(pk.lokasi)),
+                            escapeHtml(pk.nama_dinas || '-'),
+                            escapeHtml(pk.nama_perusahaan || '-'),
+                            formatIndo(pk.tgl_kontrak) + ' - ' + formatIndo(pk.tgl_selesai),
+                            '<strong>' + escapeHtml(pk.personil_nama) + '</strong>',
+                            posisiDisplay,
+                            keteranganHtml
+                        ]
+                    };
+                })
+                // Pra-sort: baris tercentang (0) ke atas, lalu periode (tahun desc, bulan asc)
+                .sort(function(a, b) { return a.prio !== b.prio ? a.prio - b.prio : comparePeriode(a.tgl, b.tgl); })
+                .map(function(o) { return o.row; });
+
+                dtPekerjaanLainnya = $('#tblPekerjaanLainnya').DataTable({
+                    data: tableData,
+                    columns: [
+                        { title: '<input type="checkbox" id="checkAllPekerjaanLainnya" title="Pilih semua">', orderable: false, className: 'text-center', width: '40px' },
+                        { title: 'Nama Pekerjaan' },
+                        { title: 'Lokasi', width: '75px' },
+                        { title: 'Dinas' },
+                        { title: 'Perusahaan' },
+                        { title: 'Periode Kontrak' },
+                        { title: 'Personil' },
+                        {
+                            title: 'Posisi',
+                            render: function(data, type, row) {
+                                // For display, return HTML; for sorting/filtering, use text
+                                if (type === 'display') return data;
+                                // Strip HTML for sorting/filtering
+                                return data.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ');
+                            }
+                        },
+                        { title: 'Keterangan', orderable: false, width: '130px' }
+                    ],
+                    order: [],
+                    pageLength: 10,
+                    lengthMenu: [[10, 25, 50, -1], [10, 25, 50, 'Semua']],
+                    language: { url: '//cdn.datatables.net/plug-ins/1.10.21/i18n/Indonesian.json' },
+                    dom: '<"row"<"col-sm-6"l><"col-sm-6"f>>rtip',
+                    drawCallback: function() { updateBulkActionsLainnya(); bindCheckAllLainnya(); }
+                });
+            }
+            $('#bulkActionsLainnya').toggle(rows.length > 0);
+            // Terapkan seleksi setelah kedua tabel selesai dimuat (terkait + lainnya)
+            applySavedSelection();
+        })
+        .fail(function() {
+            $('#cardPekerjaanLainnya').removeClass('d-none');
+            $('#tbodyPekerjaanLainnya').html('<tr><td colspan="9" class="text-center text-danger">Gagal memuat data pekerjaan lainnya</td></tr>');
+        });
+    }
+
+    // ===== Bulk Actions =====
+    function updateBulkActions() {
+        $('#bulkActions').toggle($('.pekerjaan-checkbox:checked').length > 0);
+    }
+    function updateBulkActionsLainnya() {
+        $('#bulkActionsLainnya').toggle($('.pekerjaan-lainnya-checkbox:checked').length > 0);
+    }
+    function bindCheckAll() {
+        $('#checkAllPekerjaan').off('change').on('change', function() {
+            $('.pekerjaan-checkbox').prop('checked', this.checked);
+            syncSelectionFromDom();
+        });
+        $('.pekerjaan-checkbox').off('change').on('change', function() {
+            syncSelectionFromDom();
+            updateBulkActions();
+            var total = $('.pekerjaan-checkbox').length;
+            var checked = $('.pekerjaan-checkbox:checked').length;
+            $('#checkAllPekerjaan').prop('checked', total > 0 && total === checked);
+            $('#checkAllPekerjaan').prop('indeterminate', checked > 0 && checked < total);
+        });
+    }
+    function bindCheckAllLainnya() {
+        $('#checkAllPekerjaanLainnya').off('change').on('change', function() {
+            $('.pekerjaan-lainnya-checkbox').prop('checked', this.checked);
+            syncSelectionFromDom();
+        });
+        $('.pekerjaan-lainnya-checkbox').off('change').on('change', function() {
+            syncSelectionFromDom();
+            updateBulkActionsLainnya();
+            var total = $('.pekerjaan-lainnya-checkbox').length;
+            var checked = $('.pekerjaan-lainnya-checkbox:checked').length;
+            $('#checkAllPekerjaanLainnya').prop('checked', total > 0 && total === checked);
+            $('#checkAllPekerjaanLainnya').prop('indeterminate', checked > 0 && checked < total);
+        });
+    }
+
+    // ===== Bulk Delete / Add =====
+    function bulkHapusPekerjaan(ids) {
+        var currentPersonilId = $('#personilId').val();
+        if (!currentPersonilId) return;
+        $.ajax({
+            url: '/personil/api/pekerjaan/bulk-hapus',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({ id_personil: currentPersonilId, ids: ids })
+        })
+        .done(function(resp) {
+            if (resp.success) {
+                Swal.fire('Berhasil', resp.message || 'Data terhapus', 'success');
+                renderPekerjaanTerkait(currentPersonilId, $('#personilId option:selected').text());
+            } else {
+                Swal.fire('Gagal', resp.error || 'Gagal menghapus', 'error');
+            }
+        })
+        .fail(function(xhr) { Swal.fire('Error', xhr.responseJSON?.error || 'Gagal menghapus', 'error'); });
+    }
+
+    function bulkTambahPekerjaan(ppIds) {
+        var currentPersonilId = $('#personilId').val();
+        if (!currentPersonilId) return;
+        $.ajax({
+            url: '/personil/api/pekerjaan/bulk-tambah',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({ id_personil: currentPersonilId, pp_ids: ppIds })
+        })
+        .done(function(resp) {
+            if (resp.success) {
+                Swal.fire('Berhasil', resp.message || 'Data ditambahkan', 'success');
+                renderPekerjaanTerkait(currentPersonilId, $('#personilId option:selected').text());
+            } else {
+                Swal.fire('Gagal', resp.error || 'Gagal menambah', 'error');
+            }
+        })
+        .fail(function(xhr) { Swal.fire('Error', xhr.responseJSON?.error || 'Gagal menambah', 'error'); });
+    }
+
+    $(function() {
+        // Wizard navigation (tombol di top bar)
+        $('#btnNext1Top').on('click', function() { gotoStep(2); });
+        $('#btnNext2Top').on('click', function() { gotoStep(3); });
+        $('#btnPrev2Top').on('click', function() { gotoStep(1); });
+        $('#btnPrev3Top').on('click', function() { gotoStep(2); });
+        $('#btnNext3Top').on('click', function() { gotoStep(4); });
+        $('#btnPrev4Top').on('click', function() { gotoStep(3); });
+
+
+
+        // Tampilkan tombol step aktif saat tab diklik langsung
+        $('.wizard-step').on('shown.bs.tab', function() {
+            var step = $(this).data('step');
+            $('.wizard-buttons').addClass('d-none');
+            $('.wizard-buttons[data-for-step="' + step + '"]').removeClass('d-none');
+        });
+
+        // Pastikan icon chevron Rangkuman ikut ter-update setelah collapse/expand
+        $('#cardRangkuman').on('expanded.lte.cardwidget', function() {
+            $(this).find('[data-card-widget="collapse"] i').removeClass('fa-chevron-down').addClass('fa-chevron-up');
+            $(this).find('#rangkumanHeader').attr('aria-expanded', 'true');
+        }).on('collapsed.lte.cardwidget', function() {
+            $(this).find('[data-card-widget="collapse"] i').removeClass('fa-chevron-up').addClass('fa-chevron-down');
+            $(this).find('#rangkumanHeader').attr('aria-expanded', 'false');
+        });
+
+        // Card header Rangkuman dapat diaktifkan dengan keyboard (Enter/Space)
+        $('#rangkumanHeader').on('keydown', function(e) {
+            var k = e.key || e.which;
+            if (k === 'Enter' || k === ' ' || k === 'Spacebar' || k === 32 || k === 13) {
+                e.preventDefault();
+                $(this).trigger('click');
+            }
+        });
+
+        // Generate Word CV (dengan format khusus seperti contoh) — hanya mode edit
+        <% if (cvPersonil) { %>
+        $('#btnGenerateWordCV').on('click', function() {
+            var $btn = $(this);
+            $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Membuat Word CV...');
+            // Kirim seleksi live dari model (selectedPpIds) agar isi Word CV = tab Resume,
+            // termasuk perubahan centang yang belum disimpan ke database.
+            syncSelectionFromDom();
+            $.ajax({
+                url: '/cv/<%= cvId %>/personil/generate-word-cv/<%= cvPersonil.id %>',
+                method: 'POST',
+                headers: { 'Accept': 'application/json' },
+                contentType: 'application/json',
+                data: JSON.stringify({ pp_ids: Array.from(selectedPpIds).join(',') })
+            })
+            .done(function(resp) {
+                if (resp.success) {
+                    var url = resp.file_word ? ('/uploads/' + resp.file_word) : null;
+                    Swal.fire({
+                        title: 'Berhasil',
+                        text: 'Word CV berhasil dibuat.',
+                        icon: 'success',
+                        confirmButtonText: url ? 'Download' : 'OK',
+                        showCancelButton: !!url,
+                        cancelButtonText: 'Tutup'
+                    }).then(function(result) {
+                        if (url && result.isConfirmed) {
+                            window.open(url, '_blank');
+                        }
+                    });
+                } else {
+                    Swal.fire('Gagal', resp.error || 'Gagal membuat Word CV', 'error');
+                }
+            })
+            .fail(function(xhr) {
+                Swal.fire('Error', (xhr.responseJSON && xhr.responseJSON.error) || 'Gagal membuat Word CV', 'error');
+            })
+            .always(function() {
+                $btn.prop('disabled', false).html('<i class="fas fa-file-word"></i> Buat Word CV');
+            });
+        });
+        <% } %>
+
+        // Generate REF PDF (menggabungkan referensi yang dipilih) — hanya mode edit
+        <% if (cvPersonil) { %>
+        $('#btnGenerateRefPDF').on('click', function() {
+            var $btn = $(this);
+            $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Membuat REF PDF...');
+            // Kirim seleksi live dari model (selectedPpIds) agar isi REF PDF = tab Resume,
+            // termasuk perubahan centang yang belum disimpan ke database.
+            syncSelectionFromDom();
+            $.ajax({
+                url: '/cv/<%= cvId %>/personil/generate-ref-pdf/<%= cvPersonil.id %>',
+                method: 'POST',
+                headers: { 'Accept': 'application/json' },
+                contentType: 'application/json',
+                data: JSON.stringify({ pp_ids: Array.from(selectedPpIds).join(',') })
+            })
+            .done(function(resp) {
+                if (resp.success) {
+                    var url = resp.pdf_word ? ('/uploads/' + resp.pdf_word) : null;
+                    Swal.fire({
+                        title: 'Berhasil',
+                        text: 'REF PDF berhasil dibuat.',
+                        icon: 'success',
+                        confirmButtonText: url ? 'Download' : 'OK',
+                        showCancelButton: !!url,
+                        cancelButtonText: 'Tutup'
+                    }).then(function(result) {
+                        if (url && result.isConfirmed) {
+                            window.open(url, '_blank');
+                        }
+                    });
+                } else {
+                    Swal.fire('Gagal', resp.error || 'Gagal membuat REF PDF', 'error');
+                }
+            })
+            .fail(function(xhr) {
+                Swal.fire('Error', (xhr.responseJSON && xhr.responseJSON.error) || 'Gagal membuat REF PDF', 'error');
+            })
+            .always(function() {
+                $btn.prop('disabled', false).html('<i class="fas fa-file-pdf"></i> REF PDF');
+            });
+        });
+        <% } %>
+
+        // Ensure DataTable re-renders on tab show
+        $('a[data-toggle="pill"]').on('shown.bs.tab', function (e) {
+            var target = $(e.target).attr('href');
+            if (target === '#step2' && dtPekerjaanTerkait) dtPekerjaanTerkait.columns.adjust().draw();
+            if (target === '#step3' && dtPekerjaanLainnya) dtPekerjaanLainnya.columns.adjust().draw();
+            if (target === '#step4') {
+                var idPersonil = $('#personilId').val();
+                var opt = idPersonil ? ($('#personilId')[0].tomselect ? $('#personilId')[0].tomselect.options[idPersonil] : null) : null;
+                    renderResume(idPersonil);
+            }
+        });
+
+        // Tombol hapus pekerjaan dari resume (tidak jadi dimasukkan)
+        $('#resumeTbodyPekerjaan').on('click', '.btn-resume-hapus', function() {
+            var source = String($(this).data('source'));
+            var checkVal = String($(this).data('checkval'));
+            var $sel = source === 'tambahan'
+                ? $('.pekerjaan-lainnya-checkbox').filter(function() { return String($(this).data('pp-id')) === checkVal; })
+                : $('.pekerjaan-checkbox').filter(function() { return String($(this).val()) === checkVal; });
+
+            if ($sel.length === 0) {
+                Swal.fire('Gagal', 'Checkbox sumber pekerjaan tidak ditemukan', 'error');
+                return;
+            }
+
+            var pesan = source === 'tambahan'
+                ? 'Pekerjaan ini dihapus dari daftar yang akan ditambahkan (centang di langkah 3 dilepas).'
+                : 'Pekerjaan ini dihapus dari daftar resume (centang di langkah 2 dilepas).';
+
+            Swal.fire({
+                title: 'Hapus pekerjaan ini dari resume?',
+                text: pesan,
+                icon: 'question', showCancelButton: true, confirmButtonColor: '#dc3545', cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Ya, Hapus', cancelButtonText: 'Batal'
+            }).then(function(result) {
+                if (result.isConfirmed) {
+                    $sel.prop('checked', false).trigger('change');
+                    var idPersonil = $('#personilId').val();
+                    var opt = idPersonil ? ($('#personilId')[0].tomselect ? $('#personilId')[0].tomselect.options[idPersonil] : null) : null;
+                renderResume(idPersonil);
+                }
+            });
+        });
+
+        // Initialize TomSelect for personil dropdown
+        var personilSelectEl = document.getElementById('personilId');
+        if (personilSelectEl && typeof TomSelect !== 'undefined') {
+            var tsPersonil = new TomSelect(personilSelectEl, {
+                placeholder: '-- Pilih Personil --',
+                allowEmptyOption: false
+            });
+            tsPersonil.on('change', function(value) {
+                var opt = value ? tsPersonil.options[value] : null;
+                renderPekerjaanTerkait(value, opt ? opt.text : '');
+                loadTtdPicker(value, '');
+            });
+        }
+
+        // Render awal (mode edit)
+        <% if (cvPersonil && cvPersonil.id_personil) { %>
+        var initialId = '<%= cvPersonil.id_personil %>';
+        var initialNama = '';
+        <% personil.forEach(function(p) { %>
+            if ('<%= p.id %>' === initialId) initialNama = <%- JSON.stringify(p.nama) %>;
+        <% }); %>
+        renderPekerjaanTerkait(initialId, initialNama);
+        loadTtdPicker(initialId, '<%= (cvPersonil && cvPersonil.id_ttd) ? cvPersonil.id_ttd : '' %>');
+        <% } else { %>
+        $('#cardPekerjaanTerkait').addClass('d-none');
+        $('#cardPekerjaanLainnya').addClass('d-none');
+        $('#cardResume').addClass('d-none');
+        loadTtdPicker('', '');
+        <% } %>
+
+        // Bulk handlers
+        $('#btnBulkHapus').on('click', function() {
+            var ids = $('.pekerjaan-checkbox:checked').map(function() { return $(this).val(); }).get();
+            if (ids.length === 0) return;
+            Swal.fire({
+                title: 'Hapus ' + ids.length + ' pekerjaan terpilih?',
+                icon: 'warning', showCancelButton: true, confirmButtonColor: '#dc3545', cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Ya, Hapus', cancelButtonText: 'Batal'
+            }).then(function(result) {
+                if (result.isConfirmed) bulkHapusPekerjaan(ids);
+            });
+        });
+
+        $('#btnBulkTambah').on('click', function() {
+            var ppIds = $('.pekerjaan-lainnya-checkbox:checked').map(function() { return $(this).data('pp-id'); }).get();
+            if (ppIds.length === 0) return;
+            Swal.fire({
+                title: 'Tambahkan ' + ppIds.length + ' pekerjaan ke personil ini?',
+                icon: 'question', showCancelButton: true, confirmButtonColor: '#00bc8c', cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Ya, Tambah', cancelButtonText: 'Batal'
+            }).then(function(result) {
+                if (result.isConfirmed) bulkTambahPekerjaan(ppIds);
+            });
+        });
+
+        $('#btnBulkHapusLainnya').on('click', function() {
+            var $rows = $('.pekerjaan-lainnya-checkbox:checked').closest('tr');
+            if ($rows.length === 0) return;
+            Swal.fire({
+                title: 'Sembunyikan ' + $rows.length + ' item dari daftar?',
+                text: 'Item hanya disembunyikan dari tampilan ini, tidak dihapus dari database.',
+                icon: 'question', showCancelButton: true, confirmButtonColor: '#dc3545', cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Ya, Sembunyikan', cancelButtonText: 'Batal'
+            }).then(function(result) {
+                if (result.isConfirmed) {
+                    $rows.each(function() {
+                        dtPekerjaanLainnya.row($(this)).remove().draw();
+                    });
+                    updateBulkActionsLainnya();
+                }
+            });
+        });
+
+        // Modal create personil
+        $('#btnPersonilCreateBaru').on('click', function() { $('#modalPersonilCreate').modal('show'); });
+        $('#btnSimpanPersonilCreate').on('click', function() {
+            var $btn = $(this);
+            var $alert = $('#alertPersonilCreate');
+            var nama = $('#personilCreateNama').val().trim();
+            $alert.addClass('d-none').text('');
+            if (!nama) { $alert.removeClass('d-none').text('Nama personil wajib diisi!'); return; }
+            $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Menyimpan...');
+            $.ajax({
+                url: '/cv/personil/tambah',
+                method: 'POST',
+                headers: { 'Accept': 'application/json' },
+                data: { nama: nama }
+            })
+            .done(function(resp) {
+                if (resp.success && resp.personil) {
+                    var $select = $('#personilId')[0].tomselect;
+                    if ($select) { $select.addOption({ value: resp.personil.id, text: resp.personil.nama }); $select.addItem(resp.personil.id); }
+                    $('#modalPersonilCreate').modal('hide');
+                    $('#personilCreateNama').val('');
+                } else {
+                    $alert.removeClass('d-none').text(resp.error || 'Gagal menambah personil');
+                }
+            })
+            .fail(function(xhr) { $alert.removeClass('d-none').text('Gagal: ' + (xhr.responseJSON?.error || xhr.statusText)); })
+            .always(function() { $btn.prop('disabled', false).html('<i class="fas fa-save"></i> Simpan'); });
+        });
+
+        // Simpan di Step 1: simpan via AJAX dan TETAP di halaman/step ini (tidak redirect).
+        // Mode tambah: server biasanya redirect; jika redirect-nya ke halaman edit personil ini,
+        // pindah ke sana (#step1) supaya simpan berikutnya tidak membuat data ganda; jika tidak,
+        // ikuti redirect asli server.
+        var isEditPersonil = <%= cvPersonil ? 'true' : 'false' %>;
+        $('#btnSimpanStep1').on('click', function(e) {
+            e.preventDefault();
+            var form = document.getElementById('formWizardPersonil');
+            if (!form.checkValidity()) { form.reportValidity(); return; }
+
+            syncSelectionFromDom();
+            $('#hiddenPekerjaanIds').val(Array.from(selectedPpIds).join(','));
+
+            var $btn = $(this);
+            var labelAsli = $btn.html();
+            $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Menyimpan...');
+
+            fetch(form.action, { method: 'POST', body: new FormData(form), credentials: 'same-origin' })
+            .then(function(res) {
+                if (res.redirected) {
+                    if (isEditPersonil) {
+                        Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Data personil tersimpan', showConfirmButton: false, timer: 2000 });
+                    } else if (/\/personil\/edit\/\d+/.test(res.url)) {
+                        window.location.href = res.url.split('#')[0] + '#step1';
+                    } else {
+                        window.location.href = res.url;
+                    }
+                    return;
+                }
+                // Tidak redirect = server merender ulang form dengan pesan error
+                return res.text().then(function(html) {
+                    var doc = new DOMParser().parseFromString(html, 'text/html');
+                    var el = doc.querySelector('.content .alert-danger');
+                    var msg = el ? el.textContent.trim() : (res.ok ? 'Gagal menyimpan data' : 'Gagal menyimpan (' + res.status + ')');
+                    Swal.fire('Gagal', msg, 'error');
+                });
+            })
+            .catch(function() { Swal.fire('Gagal', 'Tidak dapat terhubung ke server', 'error'); })
+            .finally(function() { $btn.prop('disabled', false).html(labelAsli); });
+        });
+
+        // Saat form disubmit, kumpulkan id_pp (baris pekerjaan_personil) yang tercentang dari
+        // model (selectedPpIds) — tidak bergantung halaman DataTables — agar tersimpan ke
+        // cv_personil_pekerjaan (per-baris) dan muncul lagi saat diedit.
+        $('#formWizardPersonil').on('submit', function() {
+            syncSelectionFromDom();
+            var ids = Array.from(selectedPpIds);
+            $('#hiddenPekerjaanIds').val(ids.join(','));
+            return true;
+        });
+    });
+</script>

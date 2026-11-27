@@ -1,0 +1,88 @@
+<%- include('../../partials/header') %>
+<%- include('../../partials/navbar') %>
+<%- include('../../partials/sidebar') %>
+
+<div class="content-wrapper">
+    <section class="content-header">
+        <div class="container-fluid">
+            <div class="row mb-2">
+                <div class="col-sm-6">
+                    <h1>Manajemen User</h1>
+                </div>
+                <div class="col-sm-6">
+                    <ol class="breadcrumb float-sm-right">
+                        <li class="breadcrumb-item"><a href="/">Home</a></li>
+                        <li class="breadcrumb-item active">User</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="content">
+        <div class="container-fluid">
+            <% if (typeof error !== 'undefined' && error) { %>
+            <div class="alert alert-danger"><%= error %></div>
+            <% } %>
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Daftar User</h3>
+                    <div class="card-tools">
+                        <a href="/users/tambah" class="btn btn-primary btn-sm">
+                            <i class="fas fa-plus"></i> Tambah User
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <table class="table table-bordered table-striped table-datatable">
+                        <thead>
+                            <tr>
+                                <th width="50">No</th>
+                                <th>Username</th>
+                                <th>Nama Lengkap</th>
+                                <th>Posisi</th>
+                                <th>Dibuat</th>
+                                <th width="1">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% if (users.length > 0) { %>
+                            <% users.forEach(function(user, idx) { %>
+                            <tr>
+                                <td><%= idx + 1 %></td>
+                                <td><%= user.username %></td>
+                                <td><%= user.nama_lengkap %></td>
+                                <td>
+                                    <span class="badge badge-<%= user.posisi === 'administrator' ? 'primary' : (user.posisi === 'editor' ? 'warning' : 'secondary') %>">
+                                        <%= user.posisi === 'administrator' ? 'Administrator' : (user.posisi === 'editor' ? 'Editor' : 'User') %>
+                                    </span>
+                                </td>
+                                <td><%= user.created_at ? new Date(user.created_at).toLocaleDateString('id-ID') : '-' %></td>
+                                <td class="table-actions">
+                                    <a href="/users/edit/<%= user.id %>" class="btn btn-warning btn-sm" title="Edit">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    <a href="/users/hapus/<%= user.id %>" class="btn btn-danger btn-sm" title="Hapus"
+                                       onclick="event.preventDefault(); var _url=this.href; confirmDelete('User <%= user.username %> akan dihapus.', function(){ window.location=_url; })">
+                                        <i class="fas fa-trash"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            <% }); %>
+                            <% } else { %>
+                            <tr>
+                                <td colspan="6" class="text-center">Belum ada data user.</td>
+                            </tr>
+                            <% } %>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+
+<%- include('../../partials/footer') %>
+
+</body>
+</html>

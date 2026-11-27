@@ -1,0 +1,77 @@
+                                    <% } else if (t.id === 'nib') { %>
+                                    <!-- NIB Tab -->
+                                    <% if (allNib.length > 0) { %>
+                                    <% var nib = allNib[0]; %>
+
+                                    <!-- Tabel NIB -->
+                                    <div class="d-flex justify-content-between align-items-center mb-3">
+                                        <h5 class="mb-0"><i class="fas fa-id-card text-primary"></i> NIB</h5>
+                                        <a href="/perusahaan/tambah-ijin?jenis=nib&perusahaan_id=<%= perusahaan ? perusahaan.id : '' %>" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> Tambah</a>
+                                    </div>
+                                    <div class="table-responsive mb-4">
+                                        <table class="table table-bordered table-striped table-sm">
+                                            <thead><tr><th width="200">Nomor NIB</th><th>Dokumen</th><th width="100" class="text-center">Aksi</th></tr></thead>
+                                            <tbody>
+                                                <tr>
+                                                    <td><%= nib.nomor || '-' %></td>
+                                                    <td><% if (nib.dokumen) { %><a href="/uploads/<%= nib.dokumen %>" target="_blank" rel="noopener noreferrer" class="badge badge-info" style="background-color:#00bc8c;color:#fff;text-decoration:none;font-size:11px;padding:4px 8px;"><i class="fas fa-eye"></i> Lihat</a><% } else { %>—<% } %></td>
+                                                    <td class="text-center">
+                                                        <input type="hidden" name="nib_id[]" value="<%= nib.id %>">
+                                                        <input type="hidden" name="nib_nomor[]" value="<%= nib.nomor || '' %>">
+                                                        <a href="/perusahaan/tambah-ijin?jenis=nib&perusahaan_id=<%= perusahaan ? perusahaan.id : '' %>&nib_id=<%= nib.id %>" class="btn btn-warning btn-sm"><i class="fas fa-edit"></i> Edit</a>
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+
+                                    <!-- Tabel KBLI -->
+                                    <div class="d-flex justify-content-between align-items-center mb-3">
+                                        <h5 class="mb-0"><i class="fas fa-list-alt text-success"></i> Daftar KBLI</h5>
+                                        <a href="/perusahaan/tambah-ijin?jenis=nib&perusahaan_id=<%= perusahaan ? perusahaan.id : '' %>&nib_id=<%= nib.id %>" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> Tambah KBLI</a>
+                                    </div>
+                                    <% if (nib.details && nib.details.length > 0) { %>
+                                    <div class="table-responsive">
+                                        <table class="table table-bordered table-striped table-sm">
+                                            <thead>
+                                                <tr>
+                                                    <th width="50">No</th>
+                                                    <th width="90">Kode KBLI</th>
+                                                    <th>Judul KBLI</th>
+                                                    <th>Lokasi Usaha</th>
+                                                    <th width="100">Tingkat Resiko</th>
+                                                    <th width="90">Status</th>
+                                                    <th>Keterangan</th>
+                                                    <th width="80" class="text-center">Aksi</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <% nib.details.forEach(function(detail, idx) { %>
+                                                <tr>
+                                                    <td><%= idx + 1 %></td>
+                                                    <td><%= detail.kode_kbli || '-' %></td>
+                                                    <td><%= detail.judul_kbli || '-' %></td>
+                                                    <td><%= detail.lokasi_usaha || '-' %></td>
+                                                    <td><% if (detail.tingkat_resiko) { %><span class="badge badge-<%= detail.tingkat_resiko === 'Tinggi' ? 'danger' : (detail.tingkat_resiko === 'Menengah' ? 'warning' : 'success') %>"><%= detail.tingkat_resiko %></span><% } else { %>—<% } %></td>
+                                                    <td><%= detail.status || '-' %></td>
+                                                    <td><%= detail.keterangan || '-' %></td>
+                                                    <td class="text-center"><a href="/perusahaan/tambah-ijin?jenis=nib&perusahaan_id=<%= perusahaan ? perusahaan.id : '' %>&nib_id=<%= nib.id %>" class="btn btn-warning btn-sm"><i class="fas fa-edit"></i></a></td>
+                                                </tr>
+                                                <% }); %>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <% } else { %>
+                                    <div class="text-center text-muted py-3"><i class="fas fa-list-alt fa-2x mb-2" style="color:#dee2e6;"></i><p class="mb-0">Belum ada data KBLI.</p></div>
+                                    <% } %>
+
+                                    <% } else { %>
+                                    <!-- Belum ada NIB -->
+                                    <div class="text-center py-4">
+                                        <i class="fas fa-id-card fa-3x mb-3" style="color:#dee2e6;"></i>
+                                        <h5 class="text-muted">Belum ada data NIB</h5>
+                                        <p class="text-muted mb-3">Silakan input NIB terlebih dahulu.</p>
+                                        <button type="button" class="btn btn-primary" data-toggle="modal" data-target="#modalInputNIB"><i class="fas fa-plus"></i> Input NIB</button>
+                                    </div>
+                                    <% } %>
+

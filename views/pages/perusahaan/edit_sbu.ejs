@@ -1,0 +1,414 @@
+<%- include('../../partials/header') %>
+<%- include('../../partials/navbar') %>
+<%- include('../../partials/sidebar') %>
+
+<%
+var jenisLabel = {
+    'sbu_konstruksi': 'SBU Konstruksi',
+    'sbu_non_konstruksi': 'SBU Non Konstruksi',
+    'legalitas_lainnya': 'Ijin Usaha'
+};
+var jd = (data && data.jenis_dokumen) || 'sbu_konstruksi';
+var backTab = jd;
+var subLayananArr = [];
+if (data && data.sub_layanan) {
+    var parsedSub = null;
+    try { parsedSub = JSON.parse(data.sub_layanan); } catch (e) {}
+    if (Array.isArray(parsedSub)) {
+        subLayananArr = parsedSub.map(function(it) {
+            if (it && typeof it === 'object') {
+                return { sub_layanan: it.sub_layanan || '', kode: it.kode || '', kualifikasi: it.kualifikasi || it.keterangan || '' };
+            }
+            return { sub_layanan: String(it || ''), kode: '', kualifikasi: '' };
+        });
+    } else {
+        subLayananArr = [{ sub_layanan: String(data.sub_layanan || ''), kode: '', kualifikasi: '' }];
+    }
+}
+%>
+
+    <div class="content-wrapper">
+        <section class="content-header">
+            <div class="container-fluid">
+                <div class="row mb-2">
+                    <div class="col-sm-6">
+                        <h1>Edit <%= jenisLabel[jd] || 'Dokumen' %></h1>
+                    </div>
+                    <div class="col-sm-6">
+                        <ol class="breadcrumb float-sm-right">
+                            <li class="breadcrumb-item"><a href="/">Home</a></li>
+                            <li class="breadcrumb-item"><a href="/perusahaan">Perusahaan</a></li>
+                            <li class="breadcrumb-item active">Edit <%= jenisLabel[jd] || 'Dokumen' %></li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="content">
+            <div class="container-fluid">
+                <% if (typeof error !== 'undefined' && error) { %>
+                <div class="alert alert-danger"><%= error %></div>
+                <% } %>
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Form Edit <%= jenisLabel[jd] || 'Dokumen' %></h3>
+                    </div>
+                    <form action="/perusahaan/edit-sbu/<%= data.id %>" method="post" enctype="multipart/form-data">
+                        <input type="hidden" name="perusahaan_id" value="<%= perusahaanId %>">
+                        <input type="hidden" name="jenis_dokumen" value="<%= jd %>">
+                        <input type="hidden" name="dokumen_lama" value="<%= data.dokumen || '' %>">
+                        <div class="card-body">
+                            <% if (jd === 'legalitas_lainnya') { %>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label for="id_ijin_usaha">Ijin Usaha</label>
+                                        <select class="form-control" id="id_ijin_usaha" name="id_ijin_usaha">
+                                            <option value="">-- Pilih Ijin Usaha --</option>
+                                            <% if (typeof ijinUsahaList !== 'undefined' && ijinUsahaList) { %>
+                                            <% ijinUsahaList.forEach(function(iu) { %>
+                                                <option value="<%= iu.id %>" <%= data.id_ijin_usaha == iu.id ? 'selected' : '' %>><%= iu.jenis %></option>
+                                            <% }); %>
+                                            <% } %>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                            <% } %>
+                            <div class="row">
+                                <% if (jd === 'sbu_non_konstruksi') { %>
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label for="bidang">Bidang</label>
+                                        <select class="form-control" id="bidang" name="bidang"
+                                                data-legacy="<%= data.layanan || '' %>">
+                                            <option value="">-- Pilih Bidang --</option>
+                                            <% if (typeof sbuNonKonstruksi !== 'undefined' && sbuNonKonstruksi) { %>
+                                            <% var bidangan = {}; %>
+                                            <% var bidangList = []; %>
+                                            <% sbuNonKonstruksi.forEach(function(s) { if (s.bidang && !bidangan[s.bidang]) { bidangan[s.bidang] = true; bidangList.push(s.bidang); } }); %>
+                                            <% var selectedBidang = ''; %>
+                                            <% if (data.id_sbu_non_konstruksi) { var m = sbuNonKonstruksi.find(function(s){ return s.id == data.id_sbu_non_konstruksi; }); if (m && m.bidang) { selectedBidang = m.bidang; } } %>
+                                            <% if (!selectedBidang && data.layanan && bidangan[data.layanan]) { selectedBidang = data.layanan; } %>
+                                            <% } %>
+                                            <% if (typeof bidangList !== 'undefined') { %>
+                                            <% bidangList.forEach(function(b) { %>
+                                            <option value="<%= b %>" <%= selectedBidang === b ? 'selected' : '' %>><%= b %></option>
+                                            <% }); %>
+                                            <% } %>
+                                        </select>
+                                        <input type="hidden" name="layanan" id="bidang_text" value="<%= data.layanan || '' %>">
+                                        <small class="form-text text-muted">Bidang SBU Non Konstruksi. Sub layanan dilengkapi pada kartu di bawah.</small>
+                                    </div>
+                                    <% if (data.id_sub_klasifikasi) { %>
+                                    <input type="hidden" name="id_sub_klasifikasi" value="<%= data.id_sub_klasifikasi %>">
+                                    <% } %>
+                                </div>
+                                <% } else { %>
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label for="sub_klasifikasi">Sub Klasifikasi</label>
+                                        <select class="form-control" id="sub_klasifikasi" name="id_sub_klasifikasi">
+                                            <option value="">-- Pilih Sub Klasifikasi --</option>
+                                            <% if (typeof subKlasifikasi !== 'undefined' && subKlasifikasi) { %>
+                                            <% var currentKlas = ''; %>
+                                            <% subKlasifikasi.forEach(function(sk) { %>
+                                                <% if (sk.nama_klasifikasi !== currentKlas) { %>
+                                                    <% if (currentKlas !== '') { %></optgroup><% } %>
+                                                    <% currentKlas = sk.nama_klasifikasi; %>
+                                                    <optgroup label="<%= sk.nama_klasifikasi || 'Klasifikasi' %>">
+                                                <% } %>
+                                                <option value="<%= sk.id %>" <%= data.id_sub_klasifikasi == sk.id ? 'selected' : '' %>><%= sk.nama %> (<%= sk.kode || '' %>)</option>
+                                            <% }); %>
+                                            </optgroup>
+                                            <% } %>
+                                        </select>
+                                    </div>
+                                </div>
+                                <% } %>
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label for="nomor">Nomor</label>
+                                        <input type="text" class="form-control" id="nomor" name="nomor"
+                                               value="<%= data.nomor || '' %>"
+                                               placeholder="No. Sertifikat">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label for="tgl_berlaku">Tanggal Berlaku <small class="text-muted">(Kosongkan jika seumur hidup)</small></label>
+                                        <input type="date" class="form-control" id="tgl_berlaku" name="tgl_berlaku"
+                                               value="<%= data.tgl_berlaku_input || '' %>">
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label for="dokumen">Upload Dokumen Baru <small class="text-muted">(Kosongkan jika tidak ingin mengganti)</small></label>
+                                        <div class="custom-file">
+                                            <input type="file" class="custom-file-input" id="dokumen" name="dokumen"
+                                                   accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+                                            <label class="custom-file-label" for="dokumen">Pilih file...</label>
+                                        </div>
+                                        <% if (data.dokumen) { %>
+                                        <small class="text-muted mt-1"><i class="fas fa-file"></i> File saat ini: <%= data.dokumen %></small>
+                                        <% } %>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <% if (jd === 'sbu_non_konstruksi') { %>
+                            <!-- Card Header Input Sub Layanan (bisa banyak) -->
+                            <div class="card card-outline card-info mb-3">
+                                <div class="card-header py-2">
+                                    <h3 class="card-title"><i class="fas fa-list-alt"></i> Sub Layanan</h3>
+                                    <div class="card-tools">
+                                        <button type="button" class="btn btn-sm btn-outline-info" id="btnTambahSubLayanan">
+                                            <i class="fas fa-plus"></i> Tambah
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="card-body py-2">
+                                    <div class="row mb-1 d-none d-md-flex">
+                                        <div class="col-md-8"><small class="text-muted">Sub Layanan (Kode)</small></div>
+                                        <div class="col-md-4"><small class="text-muted">Kualifikasi</small></div>
+                                    </div>
+                                    <div id="sub_layanan_list">
+                                        <% if (subLayananArr.length) { %>
+                                        <% subLayananArr.forEach(function(sv) { %>
+                                        <div class="row mb-2 align-items-center sub-layanan-row">
+                                            <div class="col-12 col-md-8 mb-1 mb-md-0">
+                                                <select class="form-control sub-layanan-select" name="sub_layanan[]">
+                                                    <option value="">-- Pilih Sub Layanan --</option>
+                                                    <% if (typeof sbuNkSubLayananOptions !== 'undefined' && sbuNkSubLayananOptions) { %>
+                                                    <% sbuNkSubLayananOptions.forEach(function(o) { %>
+                                                    <option value="<%= o.sub_layanan %>" <%= sv.sub_layanan === o.sub_layanan ? 'selected' : '' %> data-kode="<%= o.kode_sub_layanan || '' %>"><%= o.sub_layanan %><% if (o.kode_sub_layanan) { %> (<%= o.kode_sub_layanan %>)<% } %></option>
+                                                    <% }); %>
+                                                    <% } %>
+                                                    <% if (sv.sub_layanan && !(typeof sbuNkSubLayananOptions !== 'undefined' && sbuNkSubLayananOptions && sbuNkSubLayananOptions.some(function(o){ return o.sub_layanan === sv.sub_layanan; }))) { %>
+                                                    <option value="<%= sv.sub_layanan %>" selected data-kode="<%= sv.kode || '' %>"><%= sv.sub_layanan %><% if (sv.kode) { %> (<%= sv.kode %>)<% } %></option>
+                                                    <% } %>
+                                                </select>
+                                                <input type="hidden" name="sub_layanan_kode[]" class="sub-kode-hidden" value="<%= sv.kode || '' %>">
+                                            </div>
+                                            <div class="col-12 col-md-4 mb-1 mb-md-0">
+                                                <div class="d-flex align-items-center">
+                                                    <select class="form-control sub-kualifikasi-select mr-2" name="sub_layanan_kualifikasi[]">
+                                                        <option value="">-- Pilih Kualifikasi --</option>
+                                                        <option value="K" <%= sv.kualifikasi === 'K' ? 'selected' : '' %>>K (Kecil)</option>
+                                                        <option value="M" <%= sv.kualifikasi === 'M' ? 'selected' : '' %>>M (Menengah)</option>
+                                                        <option value="B" <%= sv.kualifikasi === 'B' ? 'selected' : '' %>>B (Besar)</option>
+                                                    </select>
+                                                    <button type="button" class="btn btn-outline-danger btn-remove-sub-layanan" title="Hapus"><i class="fas fa-times"></i></button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <% }); %>
+                                        <% } else { %>
+                                        <div class="row mb-2 align-items-center sub-layanan-row">
+                                            <div class="col-12 col-md-8 mb-1 mb-md-0">
+                                                <select class="form-control sub-layanan-select" name="sub_layanan[]">
+                                                    <option value="">-- Pilih Sub Layanan --</option>
+                                                    <% if (typeof sbuNkSubLayananOptions !== 'undefined' && sbuNkSubLayananOptions) { %>
+                                                    <% sbuNkSubLayananOptions.forEach(function(o) { %>
+                                                    <option value="<%= o.sub_layanan %>" data-kode="<%= o.kode_sub_layanan || '' %>"><%= o.sub_layanan %><% if (o.kode_sub_layanan) { %> (<%= o.kode_sub_layanan %>)<% } %></option>
+                                                    <% }); %>
+                                                    <% } %>
+                                                </select>
+                                                <input type="hidden" name="sub_layanan_kode[]" class="sub-kode-hidden" value="">
+                                            </div>
+                                            <div class="col-12 col-md-4 mb-1 mb-md-0">
+                                                <div class="d-flex align-items-center">
+                                                    <select class="form-control sub-kualifikasi-select mr-2" name="sub_layanan_kualifikasi[]">
+                                                        <option value="">-- Pilih Kualifikasi --</option>
+                                                        <option value="K">K (Kecil)</option>
+                                                        <option value="M">M (Menengah)</option>
+                                                        <option value="B">B (Besar)</option>
+                                                    </select>
+                                                    <button type="button" class="btn btn-outline-danger btn-remove-sub-layanan" title="Hapus"><i class="fas fa-times"></i></button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <% } %>
+                                    </div>
+                                    <small class="form-text text-muted">Sub layanan yang tercantum pada sertifikat SBU Non Konstruksi. Bisa diisi lebih dari satu, lengkap dengan kode dan kualifikasi.</small>
+                                </div>
+                            </div>
+                            <% } %>
+                        </div>
+                        <div class="card-footer">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save"></i> Simpan
+                            </button>
+                            <a href="/perusahaan/edit/<%= perusahaanId %>?tab=<%= backTab %>" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left"></i> Kembali
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Init Tom Select untuk dropdown Ijin Usaha (jika ada)
+    var ijinEl = document.getElementById('id_ijin_usaha');
+    if (ijinEl && typeof TomSelect !== 'undefined' && !ijinEl.dataset.tomselectInitialized) {
+        new TomSelect(ijinEl, {
+            placeholder: '-- Pilih Ijin Usaha --',
+            allowEmptyOption: false
+        });
+        ijinEl.dataset.tomselectInitialized = 'true';
+    }
+
+    // Init Tom Select untuk dropdown Sub Klasifikasi
+    var subEl = document.getElementById('sub_klasifikasi');
+    if (subEl && typeof TomSelect !== 'undefined' && !subEl.dataset.tomselectInitialized) {
+        new TomSelect(subEl, {
+            placeholder: '-- Pilih Sub Klasifikasi --',
+            allowEmptyOption: false
+        });
+        subEl.dataset.tomselectInitialized = 'true';
+    }
+
+    // Init Tom Select untuk dropdown Bidang (SBU Non Konstruksi) + sinkronkan teks hidden
+    var bidangEl = document.getElementById('bidang');
+    if (bidangEl && bidangEl.tagName === 'SELECT' && typeof TomSelect !== 'undefined' && !bidangEl.dataset.tomselectInitialized) {
+        var legacyBidang = bidangEl.getAttribute('data-legacy') || '';
+        var bidangPlaceholder = bidangEl.value ? '-- Pilih Bidang --' : (legacyBidang || '-- Pilih Bidang --');
+        window.sbuNkBidangEditTom = new TomSelect(bidangEl, {
+            placeholder: bidangPlaceholder,
+            allowEmptyOption: false,
+            plugins: { clear_button: {} },
+            create: true,
+            createOnBlur: true,
+            render: {
+                option_create: function(data, escape) {
+                    return '<div class="create">Tambah "' + escape(data.input) + '"</div>';
+                }
+            }
+        });
+        bidangEl.dataset.tomselectInitialized = 'true';
+
+        function syncBidangText() {
+            var opt = bidangEl.options[bidangEl.selectedIndex];
+            var txt = (opt && opt.value) ? opt.value : (legacyBidang || '');
+            var hid = document.getElementById('bidang_text');
+            if (hid) hid.value = txt;
+        }
+        bidangEl.addEventListener('change', syncBidangText);
+        var editForm = bidangEl.closest('form');
+        if (editForm) editForm.addEventListener('submit', syncBidangText);
+    }
+
+    // File input label update
+    var dokumenInput = document.getElementById('dokumen');
+    if (dokumenInput) {
+        dokumenInput.addEventListener('change', function(e) {
+            var fileName = e.target.files[0] ? e.target.files[0].name : 'Pilih file...';
+            e.target.nextElementSibling.textContent = fileName;
+        });
+    }
+
+    // Repeater Sub Layanan: tambah baris (Sub Layanan + Kode satu dropdown, Kualifikasi K/M/B)
+    var btnTambah = document.getElementById('btnTambahSubLayanan');
+    if (btnTambah) {
+        // Ambil template options dari baris EJS pertama
+        var subSelectTemplate = document.querySelector('.sub-layanan-select');
+        var subOptionsHTML = subSelectTemplate ? subSelectTemplate.innerHTML : '<option value="">-- Pilih Sub Layanan --</option>';
+
+        btnTambah.addEventListener('click', function() {
+            var list = document.getElementById('sub_layanan_list');
+            var row = document.createElement('div');
+            row.className = 'row mb-2 align-items-center sub-layanan-row';
+
+            // Sub Layanan + Kode (satu dropdown, label "Sub Layanan (Kode)") — full width dalam 1 baris
+            var colSub = document.createElement('div');
+            colSub.className = 'col-12 col-md-8 mb-1 mb-md-0';
+            var selSub = document.createElement('select');
+            selSub.className = 'form-control sub-layanan-select';
+            selSub.name = 'sub_layanan[]';
+            selSub.innerHTML = subOptionsHTML;
+            colSub.appendChild(selSub);
+            var hidKode = document.createElement('input');
+            hidKode.type = 'hidden';
+            hidKode.className = 'sub-kode-hidden';
+            hidKode.name = 'sub_layanan_kode[]';
+            hidKode.value = '';
+            colSub.appendChild(hidKode);
+            row.appendChild(colSub);
+
+            // Kualifikasi (dropdown K/M/B) — full width dalam 1 baris, tombol hapus di append
+            var colKual = document.createElement('div');
+            colKual.className = 'col-12 col-md-4 mb-1 mb-md-0';
+            var flexWrap = document.createElement('div');
+            flexWrap.className = 'd-flex align-items-center';
+            var selKual = document.createElement('select');
+            selKual.className = 'form-control sub-kualifikasi-select mr-2';
+            selKual.name = 'sub_layanan_kualifikasi[]';
+            selKual.innerHTML = '<option value="">-- Pilih Kualifikasi --</option>'
+                + '<option value="K">K (Kecil)</option>'
+                + '<option value="M">M (Menengah)</option>'
+                + '<option value="B">B (Besar)</option>';
+            flexWrap.appendChild(selKual);
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn btn-outline-danger btn-remove-sub-layanan';
+            btn.title = 'Hapus';
+            btn.innerHTML = '<i class="fas fa-times"></i>';
+            flexWrap.appendChild(btn);
+            colKual.appendChild(flexWrap);
+            row.appendChild(colKual);
+
+            list.appendChild(row);
+
+            // Init TomSelect baru
+            if (typeof TomSelect !== 'undefined') {
+                new TomSelect(selSub, { placeholder: '-- Pilih Sub Layanan --', allowEmptyOption: false });
+            }
+            selSub.focus();
+        });
+    }
+
+    // Init TomSelect pada semua select Sub Layanan yang sudah ada
+    if (typeof TomSelect !== 'undefined') {
+        document.querySelectorAll('.sub-layanan-select').forEach(function(el) {
+            if (!el.dataset.tomselectInitialized) {
+                new TomSelect(el, { placeholder: '-- Pilih Sub Layanan --', allowEmptyOption: false });
+                el.dataset.tomselectInitialized = 'true';
+            }
+        });
+    }
+
+    // Saat sub layanan dipilih, isi kode tersembunyi dari data-kode (kode menyatu dgn sub layanan)
+    var subLayananListEl = document.getElementById('sub_layanan_list');
+    if (subLayananListEl) {
+        subLayananListEl.addEventListener('change', function(e) {
+            var t = e.target;
+            if (t && t.classList && t.classList.contains('sub-layanan-select')) {
+                var rowEl = t.closest('.sub-layanan-row');
+                var hid = rowEl ? rowEl.querySelector('.sub-kode-hidden') : null;
+                var opt = t.options[t.selectedIndex];
+                if (hid) hid.value = (opt && opt.value) ? (opt.getAttribute('data-kode') || '') : '';
+            }
+        });
+    }
+
+    // Repeater Sub Layanan: hapus baris (delegasi)
+    var subList = document.getElementById('sub_layanan_list');
+    if (subList) {
+        subList.addEventListener('click', function(e) {
+            var btn = e.target.closest('.btn-remove-sub-layanan');
+            if (btn && btn.closest('.sub-layanan-row')) {
+                btn.closest('.sub-layanan-row').remove();
+            }
+        });
+    }
+});
+</script>
+
+<%- include('../../partials/footer') %>

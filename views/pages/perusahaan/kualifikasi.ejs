@@ -1,0 +1,297 @@
+<%- include('../../partials/header') %>
+<%- include('../../partials/navbar') %>
+<%- include('../../partials/sidebar') %>
+
+<style>
+    /* ============================================================
+       Daftar Kualifikasi Perusahaan — selaras dengan Dashboard
+       ============================================================ */
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
+
+    .kq-page {
+        --teal: #00bc8c; --teal-dark: #0a5c46; --teal-deep: #052e25;
+        --ink: #102A43; --muted: #5b6b7a; --muted-2: #64748b;
+        --surface: #f7f9f8; --border: #e3e9e7;
+        --font-display: 'Plus Jakarta Sans', sans-serif;
+        --font-body: 'Inter', sans-serif;
+        max-width: 1500px;
+        margin: 0 auto;
+        padding: clamp(16px, 2vw, 28px) clamp(14px, 2vw, 32px) 52px;
+    }
+
+    .content-wrapper {
+        background: #eef3f1;
+        background-image:
+            radial-gradient(circle at 6% 0%, rgba(0, 188, 140, 0.07), transparent 420px),
+            radial-gradient(circle at 97% 3%, rgba(14, 122, 95, 0.06), transparent 380px);
+    }
+
+    /* Header bar */
+    .kq-header {
+        display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+        margin-bottom: 28px; flex-wrap: wrap;
+    }
+    .kq-header__left h1 {
+        font-family: var(--font-display); font-weight: 800; font-size: clamp(1.4rem, 2.4vw, 1.8rem);
+        letter-spacing: -0.02em; color: var(--ink); margin: 0 0 4px;
+    }
+    .kq-header__left p { font-size: 14px; color: var(--muted); margin: 0; }
+    .kq-header__right { display: flex; gap: 10px; flex-wrap: wrap; }
+    .kq-btn {
+        display: inline-flex; align-items: center; gap: 8px;
+        padding: 10px 18px; border-radius: 10px;
+        font-family: var(--font-display); font-weight: 700; font-size: 13.5px;
+        text-decoration: none; transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .kq-btn:hover { transform: translateY(-2px); text-decoration: none; }
+    .kq-btn--primary { background: var(--teal); color: #fff; box-shadow: 0 6px 16px rgba(0,188,140,0.25); }
+    .kq-btn--primary:hover { box-shadow: 0 10px 22px rgba(0,188,140,0.32); color: #fff; }
+    .kq-btn--outline { background: #fff; color: var(--ink); border: 1px solid var(--border); box-shadow: 0 2px 8px rgba(15,34,51,0.04); }
+    .kq-btn--outline:hover { border-color: var(--teal); color: var(--teal-dark); box-shadow: 0 4px 12px rgba(0,188,140,0.10); }
+
+    /* Ringkasan strip */
+    .kq-summary {
+        display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 28px;
+    }
+    .kq-summary__item {
+        display: flex; align-items: center; gap: 12px;
+        background: #fff; border: 1px solid rgba(227,233,231,0.9);
+        border-radius: 14px; padding: 14px 20px; min-width: 180px;
+        box-shadow: 0 1px 3px rgba(15,34,51,0.04), 0 8px 20px rgba(15,34,51,0.03);
+    }
+    .kq-summary__icon {
+        flex: 0 0 42px; width: 42px; height: 42px; border-radius: 12px;
+        display: flex; align-items: center; justify-content: center; font-size: 17px;
+    }
+    .kq-summary__icon--teal { background: rgba(0,188,140,0.12); color: var(--teal); }
+    .kq-summary__icon--blue { background: rgba(59,130,246,0.12); color: #3b82f6; }
+    .kq-summary__icon--amber { background: rgba(245,158,11,0.12); color: #f59e0b; }
+    .kq-summary__value {
+        display: block; font-family: var(--font-display); font-weight: 800;
+        font-size: 22px; line-height: 1; color: var(--ink);
+    }
+    .kq-summary__label { display: block; font-size: 12px; color: var(--muted); margin-top: 3px; }
+
+    /* Perusahaan card */
+    .kq-company {
+        background: #fff;
+        border: 1px solid rgba(227,233,231,0.9);
+        border-radius: 16px;
+        box-shadow: 0 1px 3px rgba(15,34,51,0.05), 0 10px 26px rgba(15,34,51,0.04);
+        margin-bottom: 20px;
+        overflow: hidden;
+    }
+    .kq-company__head {
+        display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        padding: 18px 24px;
+        border-bottom: 1px solid var(--border);
+        background: linear-gradient(135deg, rgba(0,188,140,0.04) 0%, rgba(0,188,140,0.01) 100%);
+    }
+    .kq-company__name {
+        font-family: var(--font-display); font-weight: 800; font-size: 17px;
+        color: var(--ink); margin: 0; display: flex; align-items: center; gap: 10px;
+    }
+    .kq-company__name i { color: var(--teal); font-size: 18px; }
+    .kq-company__badge {
+        display: inline-flex; align-items: center; gap: 6px;
+        padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+        background: rgba(0,188,140,0.12); color: var(--teal-dark);
+    }
+    .kq-company__badge--empty { background: rgba(100,116,139,0.10); color: var(--muted-2); }
+
+    /* Kualifikasi table */
+    .kq-table { width: 100%; border-collapse: collapse; }
+    .kq-table th {
+        padding: 12px 24px; text-align: left; font-size: 11.5px; font-weight: 700;
+        text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted);
+        background: #fafcfb; border-bottom: 1px solid var(--border);
+    }
+    .kq-table td {
+        padding: 14px 24px; font-size: 14px; color: var(--ink);
+        border-bottom: 1px solid rgba(227,233,231,0.6); vertical-align: middle;
+    }
+    .kq-table tr:last-child td { border-bottom: none; }
+    .kq-table tr:hover td { background: rgba(0,188,140,0.02); }
+
+    .kq-tingkat {
+        display: inline-block; padding: 3px 10px; border-radius: 6px;
+        font-size: 12px; font-weight: 600; text-transform: capitalize;
+    }
+    .kq-tingkat--muda { background: #dbeafe; color: #1e40af; }
+    .kq-tingkat--madya { background: #fef3c7; color: #92400e; }
+    .kq-tingkat--utama { background: #d1fae5; color: #065f46; }
+    .kq-tingkat--other { background: #f1f5f9; color: #475569; }
+
+    .kq-expired { color: #dc2626; font-weight: 600; }
+    .kq-expiring { color: #d97706; font-weight: 600; }
+
+    /* Empty state */
+    .kq-empty {
+        padding: 32px 24px; text-align: center; color: var(--muted);
+    }
+    .kq-empty i { font-size: 32px; color: var(--border); margin-bottom: 12px; display: block; }
+    .kq-empty p { margin: 0; font-size: 14px; }
+
+    /* Animasi */
+    @keyframes kqFadeUp {
+        from { opacity: 0; transform: translateY(10px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+    .kq-company { animation: kqFadeUp 0.4s ease backwards; }
+    .kq-company:nth-child(2) { animation-delay: 0.06s; }
+    .kq-company:nth-child(3) { animation-delay: 0.12s; }
+    .kq-company:nth-child(4) { animation-delay: 0.18s; }
+    .kq-company:nth-child(5) { animation-delay: 0.24s; }
+
+    @media (max-width: 767.98px) {
+        .kq-header { flex-direction: column; }
+        .kq-table { font-size: 13px; }
+        .kq-table th, .kq-table td { padding: 10px 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .kq-company { animation: none !important; }
+        .kq-btn { transition: none !important; }
+    }
+</style>
+
+<div class="content-wrapper">
+    <div class="kq-page">
+
+        <%
+        // Hitung ringkasan
+        var totalPerusahaan = perusahaanKualifikasi.length;
+        var totalKualifikasi = 0;
+        var perusahaanAktif = 0;
+        perusahaanKualifikasi.forEach(function(p) {
+            if (p.kualifikasi.length > 0) {
+                perusahaanAktif++;
+                // Hitung unik
+                var unik = {};
+                p.kualifikasi.forEach(function(k) { unik[k.id_kualifikasi] = true; });
+                totalKualifikasi += Object.keys(unik).length;
+            }
+        });
+        %>
+
+        <!-- Header -->
+        <div class="kq-header">
+            <div class="kq-header__left">
+                <h1><i class="fas fa-certificate" style="color:var(--teal);"></i> Daftar Kualifikasi Perusahaan</h1>
+                <p>Lihat kualifikasi dan sertifikasi keahlian yang dimiliki oleh masing-masing perusahaan.</p>
+            </div>
+            <div class="kq-header__right">
+                <a href="/perusahaan" class="kq-btn kq-btn--outline"><i class="fas fa-arrow-left"></i> Kembali</a>
+            </div>
+        </div>
+
+        <!-- Ringkasan -->
+        <div class="kq-summary">
+            <div class="kq-summary__item">
+                <div class="kq-summary__icon kq-summary__icon--teal"><i class="fas fa-building"></i></div>
+                <div>
+                    <span class="kq-summary__value"><%= totalPerusahaan %></span>
+                    <span class="kq-summary__label">Total Perusahaan</span>
+                </div>
+            </div>
+            <div class="kq-summary__item">
+                <div class="kq-summary__icon kq-summary__icon--blue"><i class="fas fa-certificate"></i></div>
+                <div>
+                    <span class="kq-summary__value"><%= totalKualifikasi %></span>
+                    <span class="kq-summary__label">Total Kualifikasi Unik</span>
+                </div>
+            </div>
+            <div class="kq-summary__item">
+                <div class="kq-summary__icon kq-summary__icon--amber"><i class="fas fa-check-circle"></i></div>
+                <div>
+                    <span class="kq-summary__value"><%= perusahaanAktif %></span>
+                    <span class="kq-summary__label">Perusahaan Ber-Kualifikasi</span>
+                </div>
+            </div>
+        </div>
+
+        <% if (typeof error !== 'undefined' && error) { %>
+        <div class="alert alert-danger" style="border-radius:12px;margin-bottom:20px;">
+            <i class="fas fa-exclamation-triangle mr-2"></i><%= error %>
+        </div>
+        <% } %>
+
+        <!-- Daftar Perusahaan -->
+        <% if (perusahaanKualifikasi.length > 0) { %>
+        <% perusahaanKualifikasi.forEach(function(p) { %>
+        <div class="kq-company">
+            <div class="kq-company__head">
+                <h2 class="kq-company__name"><i class="fas fa-building"></i> <%= p.nama_perusahaan %></h2>
+                <% if (p.kualifikasi.length > 0) { %>
+                <span class="kq-company__badge"><i class="fas fa-certificate"></i> <%= p.kualifikasi.length %> Kualifikasi</span>
+                <% } else { %>
+                <span class="kq-company__badge kq-company__badge--empty"><i class="fas fa-info-circle"></i> Belum ada kualifikasi</span>
+                <% } %>
+            </div>
+
+            <% if (p.kualifikasi.length > 0) { %>
+            <div style="overflow-x:auto;">
+                <table class="kq-table">
+                    <thead>
+                        <tr>
+                            <th width="40">No</th>
+                            <th>Kualifikasi SKA</th>
+                            <th>Tingkat</th>
+                            <th>Jenjang</th>
+                            <th>Berlaku Hingga</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% p.kualifikasi.forEach(function(k, idx) { %>
+                        <tr>
+                            <td><%= idx + 1 %></td>
+                            <td style="font-weight:600;"><%= k.nama_kualifikasi || '—' %></td>
+                            <td>
+                                <%
+                                var tingkatClass = 'kq-tingkat--other';
+                                if (k.tingkat === 'muda') tingkatClass = 'kq-tingkat--muda';
+                                else if (k.tingkat === 'madya') tingkatClass = 'kq-tingkat--madya';
+                                else if (k.tingkat === 'utama') tingkatClass = 'kq-tingkat--utama';
+                                %>
+                                <span class="kq-tingkat <%= tingkatClass %>"><%= k.tingkat || '—' %></span>
+                            </td>
+                            <td><%= k.jenjang || '—' %></td>
+                            <td>
+                                <%
+                                var tglText = k.tanggal_berlaku_fmt || '—';
+                                var isExpired = false;
+                                var isExpiring = false;
+                                if (k.tanggal_berlaku_raw) {
+                                    var now = new Date();
+                                    var tgl = new Date(k.tanggal_berlaku_raw);
+                                    if (tgl < now) { isExpired = true; tglText += ' (Expired)'; }
+                                    else if ((tgl - now) < 90 * 24 * 60 * 60 * 1000) { isExpiring = true; tglText += ' (Hampir habis)'; }
+                                }
+                                %>
+                                <span class="<%= isExpired ? 'kq-expired' : (isExpiring ? 'kq-expiring' : '') %>"><%= tglText %></span>
+                            </td>
+                        </tr>
+                        <% }); %>
+                    </tbody>
+                </table>
+            </div>
+            <% } else { %>
+            <div class="kq-empty">
+                <i class="fas fa-folder-open"></i>
+                <p>Belum ada kualifikasi yang tercatat untuk perusahaan ini.</p>
+            </div>
+            <% } %>
+        </div>
+        <% }); %>
+        <% } else { %>
+        <div class="kq-company">
+            <div class="kq-empty">
+                <i class="fas fa-building"></i>
+                <p>Belum ada data perusahaan yang tersedia.</p>
+            </div>
+        </div>
+        <% } %>
+
+    </div>
+</div>
+
+<%- include('../../partials/footer') %>

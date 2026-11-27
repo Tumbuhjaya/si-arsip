@@ -1,0 +1,212 @@
+<%- include('../../partials/header') %>
+<%- include('../../partials/navbar') %>
+<%- include('../../partials/sidebar') %>
+
+    <div class="content-wrapper">
+        <section class="content-header">
+            <div class="container-fluid">
+                <div class="row mb-2">
+                    <div class="col-sm-6">
+                        <h1><%= sbuNonKonstruksi ? 'Edit' : 'Tambah' %> SBU Non Konstruksi</h1>
+                    </div>
+                    <div class="col-sm-6">
+                        <ol class="breadcrumb float-sm-right">
+                            <li class="breadcrumb-item"><a href="/">Home</a></li>
+                            <li class="breadcrumb-item"><a href="/sbu-non-konstruksi">SBU Non Konstruksi</a></li>
+                            <li class="breadcrumb-item active"><%= sbuNonKonstruksi ? 'Edit' : 'Tambah' %></li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="content">
+            <div class="container-fluid">
+                <% if (typeof error !== 'undefined' && error) { %>
+                <div class="alert alert-danger"><%= error %></div>
+                <% } %>
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Form SBU Non Konstruksi</h3>
+                    </div>
+                    <form action="<%= sbuNonKonstruksi ? '/sbu-non-konstruksi/edit/' + sbuNonKonstruksi.id : '/sbu-non-konstruksi/tambah' %>" method="post">
+                        <div class="card-body">
+                            <%
+                            // Nilai flat (defensif: jika sub_layanan masih JSON legacy, ambil entri pertama)
+                            var subLayananValue = '';
+                            var kodeSubLayananValue = '';
+                            if (sbuNonKonstruksi) {
+                                var _sl = sbuNonKonstruksi.sub_layanan || '';
+                                var _parsed = null;
+                                try { _parsed = JSON.parse(_sl); } catch (e) {}
+                                if (Array.isArray(_parsed) && _parsed.length) {
+                                    subLayananValue = (_parsed[0] && _parsed[0].sub_layanan) ? _parsed[0].sub_layanan : '';
+                                    kodeSubLayananValue = (_parsed[0] && _parsed[0].kode) ? _parsed[0].kode : '';
+                                } else {
+                                    subLayananValue = _sl;
+                                }
+                                kodeSubLayananValue = kodeSubLayananValue || sbuNonKonstruksi.kode_sub_layanan || '';
+                            }
+                            %>
+                            <div class="row">
+                                <div class="col-md-12">
+                                    <div class="form-group">
+                                        <label for="bidang">Bidang <span class="text-danger">*</span></label>
+                                        <div class="input-group">
+                                            <select class="form-control form-control-select2" id="bidang" name="bidang" data-tomselect-initialized="true">
+                                                <option value="">-- Pilih Bidang --</option>
+                                                <% var currentBidang = sbuNonKonstruksi ? sbuNonKonstruksi.bidang : ''; %>
+                                                <% if (typeof bidangOptions !== 'undefined' && bidangOptions) { %>
+                                                <% var bidangFound = false; %>
+                                                <% bidangOptions.forEach(function(b) { %>
+                                                <% if (b === currentBidang) bidangFound = true; %>
+                                                <option value="<%= b %>"<%= b === currentBidang ? ' selected' : '' %>><%= b %></option>
+                                                <% }); %>
+                                                <% if (currentBidang && !bidangFound) { %>
+                                                <option value="<%= currentBidang %>" selected><%= currentBidang %></option>
+                                                <% } %>
+                                                <% } %>
+                                            </select>
+                                            <div class="input-group-append">
+                                                <button type="button" class="btn btn-outline-success" data-toggle="modal" data-target="#modalBidangBaru" title="Tambah Bidang Baru">
+                                                    <i class="fas fa-plus"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <small class="form-text text-muted">Pilih bidang yang sudah ada atau klik <strong>+</strong> untuk menambah bidang baru.</small>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-12">
+                                    <div class="form-group">
+                                        <label for="sub_layanan">Sub Layanan <span class="text-danger">*</span></label>
+                                        <input type="text" class="form-control" id="sub_layanan" name="sub_layanan" value="<%= subLayananValue %>" placeholder="Nama sub layanan" required>
+                                        <small class="form-text text-muted">Sub layanan yang tercantum pada sertifikat SBU Non Konstruksi.</small>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-12">
+                                    <div class="form-group">
+                                        <label for="keterangan">Keterangan</label>
+                                        <input type="text" class="form-control" id="keterangan" name="keterangan" value="<%= sbuNonKonstruksi ? (sbuNonKonstruksi.keterangan || '') : '' %>" placeholder="Keterangan (opsional)">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-12">
+                                    <div class="form-group">
+                                        <label for="kode">Kode</label>
+                                        <input type="text" class="form-control" id="kode" name="kode" value="<%= kodeSubLayananValue %>" placeholder="Kode sub layanan (opsional)">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-footer">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save"></i> Simpan
+                            </button>
+                            <a href="/sbu-non-konstruksi" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left"></i> Kembali
+                            </a>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Modal Tambah Bidang Baru -->
+                <div class="modal fade" id="modalBidangBaru" tabindex="-1" role="dialog" aria-labelledby="modalBidangBaruLabel" aria-hidden="true">
+                    <div class="modal-dialog" role="document">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="modalBidangBaruLabel"><i class="fas fa-plus"></i> Tambah Bidang Baru</h5>
+                                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="alert alert-danger d-none" id="bidang_baru_alert"></div>
+                                <div class="form-group">
+                                    <label for="bidang_baru_nama">Nama Bidang</label>
+                                    <input type="text" class="form-control" id="bidang_baru_nama" placeholder="Ketik nama bidang baru">
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Batal</button>
+                                <button type="button" class="btn btn-primary" id="btnSimpanBidang"><i class="fas fa-save"></i> Simpan</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+<%- include('../../partials/footer') %>
+
+<script>
+$(function() {
+    // --- Bidang: TomSelect + modal "Tambah Bidang Baru" ---
+    var bidangEl = document.getElementById('bidang');
+    if (bidangEl && typeof TomSelect !== 'undefined' && !bidangEl.tomselect) {
+        var ts = new TomSelect(bidangEl, {
+            allowEmptyOption: false,
+            placeholder: '-- Pilih Bidang --',
+            plugins: { clear_button: {} },
+            create: true,
+            createOnBlur: true,
+            render: {
+                option_create: function(data, escape) {
+                    return '<div class="create">Tambah "' + escape(data.input) + '"</div>';
+                }
+            }
+        });
+        // Edit mode: pastikan nilai bidang record yang sedang diedit tetap tampil terpilih
+        if (bidangEl.selectedIndex >= 0 && bidangEl.options[bidangEl.selectedIndex].value) {
+            ts.setValue(bidangEl.options[bidangEl.selectedIndex].value, true);
+        }
+    }
+
+    var btnSimpan = document.getElementById('btnSimpanBidang');
+    if (btnSimpan) {
+        btnSimpan.addEventListener('click', function() {
+            var input = document.getElementById('bidang_baru_nama');
+            var alertEl = document.getElementById('bidang_baru_alert');
+            var name = (input.value || '').trim();
+            if (!name) {
+                alertEl.classList.remove('d-none');
+                alertEl.textContent = 'Nama Bidang wajib diisi!';
+                return;
+            }
+            var ts = bidangEl ? bidangEl.tomselect : null;
+            if (ts) {
+                if (!ts.options.hasOwnProperty(name)) {
+                    ts.addOption({ value: name, text: name });
+                }
+                ts.setValue(name, true);
+            } else {
+                var exists = Array.from(bidangEl.options).some(function(o) { return o.value === name; });
+                if (!exists) {
+                    var opt = new Option(name, name, true, true);
+                    bidangEl.appendChild(opt);
+                } else {
+                    bidangEl.value = name;
+                }
+                bidangEl.dispatchEvent(new Event('change'));
+            }
+            $('#modalBidangBaru').modal('hide');
+            input.value = '';
+            alertEl.classList.add('d-none');
+        });
+    }
+
+    // Reset modal setiap dibuka
+    $('#modalBidangBaru').on('shown.bs.modal', function() {
+        document.getElementById('bidang_baru_nama').value = '';
+        var alertEl = document.getElementById('bidang_baru_alert');
+        if (alertEl) alertEl.classList.add('d-none');
+        document.getElementById('bidang_baru_nama').focus();
+    });
+});
+</script>

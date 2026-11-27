@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><%= title %> | SI Arsip</title>
+
+    <!-- Google Font: Source Sans Pro -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,400i,700&display=fallback">
+    <!-- Google Font: Plus Jakarta Sans (brand "SI Arsip" di sidebar — agar konsisten di semua halaman) -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <!-- Theme style -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/admin-lte/3.2.0/css/adminlte.min.css">
+    <!-- DataTables -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/datatables/1.10.21/css/dataTables.bootstrap4.min.css">
+    <!-- DataTables Responsive -->
+    <link rel="stylesheet" href="https://cdn.datatables.net/responsive/2.2.9/css/responsive.bootstrap4.min.css">
+    <!-- Tom Select -->
+    <link rel="stylesheet" href="/vendor/tom-select/css/tom-select.bootstrap4.min.css">
+    <!-- SweetAlert2 -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+
+    <style>
+        .content-wrapper {
+            min-height: calc(100vh - 57px);
+        }
+        .card-header .btn {
+            margin-left: 5px;
+        }
+        .table-actions {
+            white-space: nowrap;
+        }
+        .table-actions .btn {
+            padding: 2px 8px;
+            font-size: 13px;
+        }
+        .badge-ada {
+            background-color: #28a745;
+            color: white;
+            padding: 3px 8px;
+            border-radius: 4px;
+        }
+        .badge-tidak {
+            background-color: #dc3545;
+            color: white;
+            padding: 3px 8px;
+            border-radius: 4px;
+        }
+        .main-header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1030;
+        }
+        /* TomSelect dropdown harus di atas modal Bootstrap (z-index: 1050) */
+        .ts-dropdown {
+            z-index: 1060 !important;
+        }
+        .content-wrapper {
+            margin-top: 57px;
+        }
+        /* ===== Sidebar: state aktif memakai keluarga teal (bukan biru bawaan AdminLTE) ===== */
+        .main-sidebar.sidebar-dark-primary .nav-sidebar .nav-link.active,
+        .main-sidebar.sidebar-dark-primary .nav-sidebar > .nav-item > .nav-link.active,
+        .main-sidebar.sidebar-dark-primary .nav-sidebar .nav-link.active:hover,
+        .main-sidebar.sidebar-dark-primary .nav-sidebar .nav-link.active:focus {
+            background-color: rgba(0, 188, 140, 0.22);
+            box-shadow: inset 0 0 0 1px rgba(0, 188, 140, 0.32);
+            color: #ffffff;
+        }
+        .main-sidebar.sidebar-dark-primary .nav-sidebar .nav-link.active p {
+            color: #ffffff;
+        }
+        .main-sidebar.sidebar-dark-primary .nav-sidebar .nav-link.active .nav-icon {
+            color: #a9f7df;
+        }
+        /* ===== Sidebar terlipat (pushmenu) ===== */
+        @media (min-width: 992px) {
+            /* Sembunyikan tulisan "SI Arsip" — hanya ikon brand yang tersisa */
+            body.sidebar-collapse .main-sidebar:not(:hover):not(.sidebar-focused) .brand-link .sidebar-brand-text {
+                display: none !important;
+            }
+            /* Sejajarkan ikon brand "SI Arsip" di tengah kolom sidebar */
+            body.sidebar-collapse .main-sidebar:not(:hover):not(.sidebar-focused) .brand-link {
+                justify-content: center;
+                padding: 8px 0 !important;
+            }
+            body.sidebar-collapse .main-sidebar:not(:hover):not(.sidebar-focused) .brand-link > div:first-child {
+                margin-right: 0 !important;
+            }
+            /* Pusatkan ikon menu tingkat atas pada sumbu yang sama dengan ikon brand */
+            body.sidebar-collapse .main-sidebar:not(:hover):not(.sidebar-focused) .nav-sidebar > .nav-item > .nav-link {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: 4.6rem;
+                margin-left: 0 !important;
+                margin-right: 0 !important;
+                padding-left: 0;
+                padding-right: 0;
+            }
+            body.sidebar-collapse .main-sidebar:not(:hover):not(.sidebar-focused) .nav-sidebar > .nav-item > .nav-link > .nav-icon {
+                margin-right: 0;
+                margin-left: 0;
+            }
+        }
+        /* ===== Tabel Data Pekerjaan — tampilan kartu di mobile ===== */
+        @media (max-width: 767.98px) {
+            .table-mobile-cards thead {
+                display: none;
+            }
+            .table-mobile-cards,
+            .table-mobile-cards tbody,
+            .table-mobile-cards tr,
+            .table-mobile-cards td {
+                display: block;
+                width: 100%;
+            }
+            .table-mobile-cards tbody tr {
+                margin-bottom: 12px;
+                border: 1px solid #dee2e6;
+                border-radius: 8px;
+                background: #fff;
+                box-shadow: 0 1px 3px rgba(0, 0, 0, .06);
+            }
+            .table-mobile-cards td {
+                position: relative;
+                border: 0;
+                border-bottom: 1px solid #f1f3f5;
+                padding: 8px 12px;
+                padding-left: 42%;
+                text-align: right;
+            }
+            .table-mobile-cards td:last-child {
+                border-bottom: 0;
+            }
+            .table-mobile-cards td::before {
+                content: attr(data-label);
+                position: absolute;
+                left: 12px;
+                top: 8px;
+                font-weight: 600;
+                font-size: 12px;
+                color: #00bc8c;
+            }
+            .table-mobile-cards td.table-actions {
+                padding-left: 12px;
+                text-align: left;
+            }
+            .table-mobile-cards td.text-center {
+                padding-left: 12px;
+                text-align: center;
+            }
+            .table-mobile-cards td.text-center::before {
+                content: none;
+            }
+            .table-mobile-cards td.dataTables_empty {
+                padding-left: 12px;
+                text-align: center;
+            }
+            .table-mobile-cards td.dataTables_empty::before {
+                content: none;
+            }
+        }
+        /* ===== Modal Detail Pekerjaan ===== */
+        #modalDetailPekerjaan .detail-card {
+            border: 1px solid #e9ecef;
+            border-radius: .5rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, .05);
+            overflow: hidden;
+        }
+        #modalDetailPekerjaan .detail-card .card-header {
+            border-left: 4px solid #00bc8c;
+        }
+        #modalDetailPekerjaan .detail-card .card-header h6 {
+            font-weight: 700;
+            color: #343a40;
+        }
+        #modalDetailPekerjaan .detail-card .card-header h6 i {
+            margin-right: 7px;
+            color: #00bc8c;
+        }
+        #modalDetailPekerjaan .detail-field {
+            background-color: #f8f9fa;
+            border: 1px solid #eef1f4;
+            border-radius: 6px;
+            padding: 10px 14px;
+            margin-bottom: 12px;
+            transition: border-color .15s ease, box-shadow .15s ease;
+        }
+        #modalDetailPekerjaan .detail-field:hover {
+            border-color: rgba(0, 188, 140, .4);
+            box-shadow: 0 1px 4px rgba(0, 188, 140, .08);
+        }
+        #modalDetailPekerjaan .detail-field-label {
+            display: block;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .4px;
+            color: #00bc8c;
+            margin-bottom: 2px;
+        }
+        #modalDetailPekerjaan .detail-field-value {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            color: #212529;
+            line-height: 1.45;
+            word-break: break-word;
+        }
+        #modalDetailPekerjaan .detail-uraian {
+            padding: 12px 14px;
+            background-color: #f8f9fa;
+            border-left: 4px solid #00bc8c;
+            border-radius: 6px;
+        }
+        #modalDetailPekerjaan .detail-uraian-header {
+            font-weight: 700;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: .4px;
+            color: #343a40;
+            margin-bottom: 6px;
+        }
+        #modalDetailPekerjaan .detail-uraian-header i {
+            color: #00bc8c;
+            margin-right: 6px;
+        }
+        #modalDetailPekerjaan .detail-uraian-text {
+            white-space: pre-line;
+            color: #495057;
+            font-size: 14px;
+            line-height: 1.6;
+            word-break: break-word;
+        }
+        #modalDetailPekerjaan .detail-file-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            padding: 14px 16px;
+            border-bottom: 1px solid #e9ecef;
+            transition: background-color .15s ease;
+        }
+        #modalDetailPekerjaan .detail-file-item:last-child {
+            border-bottom: 0;
+        }
+        #modalDetailPekerjaan .detail-file-item:hover {
+            background-color: #f8f9fa;
+        }
+        #modalDetailPekerjaan .detail-file-icon {
+            flex: 0 0 42px;
+            width: 42px;
+            height: 42px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            background-color: rgba(0, 188, 140, .12);
+            color: #00bc8c;
+            font-size: 18px;
+        }
+        #modalDetailPekerjaan .detail-file-info {
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+        #modalDetailPekerjaan .detail-file-name {
+            font-weight: 600;
+            font-size: 14px;
+            color: #343a40;
+            margin-bottom: 4px;
+        }
+        #modalDetailPekerjaan .detail-file-meta {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        #modalDetailPekerjaan .detail-file-meta .badge {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 5px 10px;
+            min-width: 54px;
+            text-align: center;
+        }
+        #modalDetailPekerjaan .detail-file-download {
+            padding: 3px 10px;
+            font-size: 12px;
+        }
+        /* ===== Tabs Personil & Berkas (Modal Detail Pekerjaan) ===== */
+        #modalDetailPekerjaan .detail-tabs {
+            flex-wrap: wrap;
+            margin: -2px 0;
+        }
+        #modalDetailPekerjaan .detail-tabs .nav-item {
+            margin-bottom: 4px;
+        }
+        #modalDetailPekerjaan .detail-tabs .nav-item + .nav-item {
+            margin-top: 4px;
+        }
+        #modalDetailPekerjaan .detail-tabs .nav-link {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            padding: .5rem 1.1rem;
+            font-size: 13px;
+            font-weight: 600;
+            color: #495057;
+            background-color: #fff;
+            border: 1px solid #dee2e6;
+            border-radius: .5rem;
+            transition: color .15s ease, background-color .15s ease, border-color .15s ease, box-shadow .15s ease;
+        }
+        #modalDetailPekerjaan .detail-tabs .nav-link i {
+            margin-right: 7px;
+            font-size: 15px;
+            color: #00bc8c;
+            transition: color .15s ease;
+        }
+        #modalDetailPekerjaan .detail-tabs .nav-link:hover {
+            color: #00bc8c;
+            background-color: rgba(0, 188, 140, .06);
+            border-color: rgba(0, 188, 140, .25);
+        }
+        #modalDetailPekerjaan .detail-tabs .nav-link:focus {
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(0, 188, 140, .25);
+        }
+        #modalDetailPekerjaan .detail-tabs .nav-link.active,
+        #modalDetailPekerjaan .detail-tabs .nav-link.active:hover,
+        #modalDetailPekerjaan .detail-tabs .nav-link.active:focus {
+            color: #fff;
+            background-color: #00bc8c; /* brand teal */
+            border-color: #00bc8c;
+            box-shadow: 0 2px 6px rgba(0, 188, 140, .3);
+        }
+        #modalDetailPekerjaan .detail-tabs .nav-link.active i {
+            color: #fff;
+        }
+        @media (min-width: 576px) {
+            #modalDetailPekerjaan .detail-tabs .nav-item {
+                margin-bottom: 0;
+            }
+            #modalDetailPekerjaan .detail-tabs .nav-item + .nav-item {
+                margin-top: 0;
+                margin-left: 8px;
+            }
+            #modalDetailPekerjaan .detail-tabs .nav-link {
+                width: auto;
+            }
+        }
+        /* ===== Modal Detail Personil ===== */
+        #modalDetailPersonil .detail-card {
+            border: 1px solid #e9ecef;
+            border-radius: .5rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, .05);
+            overflow: hidden;
+        }
+        #modalDetailPersonil .detail-card .card-header {
+            border-left: 4px solid #00bc8c;
+        }
+        #modalDetailPersonil .detail-card .card-header h6 {
+            font-weight: 700;
+            color: #343a40;
+        }
+        #modalDetailPersonil .detail-card .card-header h6 i {
+            margin-right: 7px;
+            color: #00bc8c;
+        }
+        #modalDetailPersonil .detail-field {
+            background-color: #f8f9fa;
+            border: 1px solid #eef1f4;
+            border-radius: 6px;
+            padding: 10px 14px;
+            margin-bottom: 12px;
+            transition: border-color .15s ease, box-shadow .15s ease;
+        }
+        #modalDetailPersonil .detail-field:hover {
+            border-color: rgba(0, 188, 140, .4);
+            box-shadow: 0 1px 4px rgba(0, 188, 140, .08);
+        }
+        #modalDetailPersonil .detail-field-label {
+            display: block;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .4px;
+            color: #00bc8c;
+            margin-bottom: 2px;
+        }
+        #modalDetailPersonil .detail-field-value {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            color: #212529;
+            line-height: 1.45;
+            word-break: break-word;
+        }
+        /* ===== Tabs Personil (Modal Detail Personil) ===== */
+        #modalDetailPersonil .detail-tabs {
+            flex-wrap: wrap;
+            margin: -2px 0;
+        }
+        #modalDetailPersonil .detail-tabs .nav-item {
+            margin-bottom: 4px;
+        }
+        #modalDetailPersonil .detail-tabs .nav-item + .nav-item {
+            margin-top: 4px;
+        }
+        #modalDetailPersonil .detail-tabs .nav-link {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            padding: .5rem 1.1rem;
+            font-size: 13px;
+            font-weight: 600;
+            color: #495057;
+            background-color: #fff;
+            border: 1px solid #dee2e6;
+            border-radius: .5rem;
+            transition: color .15s ease, background-color .15s ease, border-color .15s ease, box-shadow .15s ease;
+        }
+        #modalDetailPersonil .detail-tabs .nav-link i {
+            margin-right: 7px;
+            font-size: 15px;
+            color: #00bc8c;
+            transition: color .15s ease;
+        }
+        #modalDetailPersonil .detail-tabs .nav-link:hover {
+            color: #00bc8c;
+            background-color: rgba(0, 188, 140, .06);
+            border-color: rgba(0, 188, 140, .25);
+        }
+        #modalDetailPersonil .detail-tabs .nav-link:focus {
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(0, 188, 140, .25);
+        }
+        #modalDetailPersonil .detail-tabs .nav-link.active,
+        #modalDetailPersonil .detail-tabs .nav-link.active:hover,
+        #modalDetailPersonil .detail-tabs .nav-link.active:focus {
+            color: #fff;
+            background-color: #00bc8c; /* brand teal */
+            border-color: #00bc8c;
+            box-shadow: 0 2px 6px rgba(0, 188, 140, .3);
+        }
+        #modalDetailPersonil .detail-tabs .nav-link.active i {
+            color: #fff;
+        }
+        @media (min-width: 576px) {
+            #modalDetailPersonil .detail-tabs .nav-item {
+                margin-bottom: 0;
+            }
+            #modalDetailPersonil .detail-tabs .nav-item + .nav-item {
+                margin-top: 0;
+                margin-left: 8px;
+            }
+            #modalDetailPersonil .detail-tabs .nav-link {
+                width: auto;
+            }
+        }
+
+        /* ===== Penjajaran aksen interaksi Bootstrap (biru) → teal brand ===== */
+        .btn-primary {
+            background-color: #00bc8c;
+            border-color: #00bc8c;
+            color: #fff;
+        }
+        .btn-primary:hover,
+        .btn-primary:focus,
+        .btn-primary:not(:disabled):not(.disabled):active {
+            background-color: #00a67d;
+            border-color: #00a67d;
+            color: #fff;
+        }
+        .btn-primary:focus,
+        .btn-primary:not(:disabled):not(.disabled):active:focus,
+        .btn-primary.focus {
+            box-shadow: 0 0 0 3px rgba(0, 188, 140, .25);
+        }
+        .btn-primary:not(:disabled):not(.disabled):active,
+        .btn-primary:not(:disabled):not(.disabled).active,
+        .show > .btn-primary.dropdown-toggle {
+            background-color: #00a67d;
+            border-color: #00a67d;
+        }
+        .text-primary {
+            color: #00bc8c !important;
+        }
+        .form-control:focus {
+            border-color: rgba(0, 188, 140, .5);
+            box-shadow: 0 0 0 3px rgba(0, 188, 140, .25);
+        }
+
+        /* ===== Global SI Arsip signature label voice (used by forms + modals) ===== */
+        .detail-field-label {
+            display: block;
+            font-family: 'Inter', sans-serif;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .4px;
+            color: #00bc8c;
+            margin-bottom: 2px;
+        }
+
+        /* ===== H1 brand font (Two-Voice Rule) ===== */
+        .content-header h1 {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-weight: 800;
+        }
+
+        /* ===== Tom Select focus ring → brand teal ===== */
+        .ts-wrapper.focus .ts-control,
+        .ts-control:focus {
+            border-color: rgba(0, 188, 140, .5);
+            box-shadow: 0 0 0 3px rgba(0, 188, 140, .25);
+        }
+        .page-item.active .page-link {
+            background-color: #00bc8c;
+            border-color: #00bc8c;
+        }
+        .nav-tabs .nav-link.active,
+        .nav-tabs .nav-item.show .nav-link {
+            color: #00bc8c;
+            border-color: #dee2e6 #dee2e6 #fff;
+            border-bottom-color: #00bc8c;
+        }
+    </style>
+</head>
+<body class="hold-transition sidebar-mini layout-fixed navbar-fixed">
+<div class="wrapper">

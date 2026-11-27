@@ -1,0 +1,1153 @@
+<%- include('../../partials/header') %>
+<%- include('../../partials/navbar') %>
+<%- include('../../partials/sidebar') %>
+
+<link rel="stylesheet" href="/vendor/tom-select/css/tom-select.bootstrap4.min.css">
+<script src="/vendor/tom-select/js/tom-select.complete.min.js"></script>
+
+<%
+var tab = typeof tab !== 'undefined' && tab ? tab : 'akta_perusahaan';
+var tabs = [
+    { id: 'akta_perusahaan', label: 'Akta Perusahaan', icon: 'fas fa-file-contract' },
+    { id: 'nib', label: 'NIB', icon: 'fas fa-id-card' },
+    { id: 'sbu_konstruksi', label: 'SBU Konstruksi', icon: 'fas fa-hard-hat' },
+    { id: 'sbu_non_konstruksi', label: 'SBU Non Konstruksi', icon: 'fas fa-clipboard-list' },
+    { id: 'legalitas_lainnya', label: 'Legalitas Lainnya', icon: 'fas fa-folder-open' }
+];
+
+// Gabungkan data existing dan pending untuk ijin usaha
+var allData = [];
+if (typeof existingSubKlasifikasi !== 'undefined' && existingSubKlasifikasi && existingSubKlasifikasi.length > 0) {
+    existingSubKlasifikasi.forEach(function(item) { allData.push(item); });
+}
+if (typeof pendingIjin !== 'undefined' && pendingIjin && pendingIjin.length > 0) {
+    pendingIjin.forEach(function(item) { allData.push(item); });
+}
+
+// Data akta perusahaan
+var allAkta = [];
+if (typeof existingAkta !== 'undefined' && existingAkta && existingAkta.length > 0) {
+    existingAkta.forEach(function(item) { allAkta.push(item); });
+}
+if (typeof pendingAkta !== 'undefined' && pendingAkta && pendingAkta.length > 0) {
+    pendingAkta.forEach(function(item) { allAkta.push(item); });
+}
+
+// Data NIB
+var allNib = [];
+if (typeof existingNib !== 'undefined' && existingNib && existingNib.length > 0) {
+    existingNib.forEach(function(item) { allNib.push(item); });
+}
+if (typeof pendingNib !== 'undefined' && pendingNib && pendingNib.length > 0) {
+    pendingNib.forEach(function(item) {
+        // Convert pendingNib format to match existingNib format
+        var nib = { nomor: item.nomor || '', dokumen: item.dokumen || null, details: [] };
+        var kodeArr = Array.isArray(item.nib_kode_kbli) ? item.nib_kode_kbli : [item.nib_kode_kbli || ''];
+        var judulArr = Array.isArray(item.nib_judul_kbli) ? item.nib_judul_kbli : [item.nib_judul_kbli || ''];
+        var tingkatArr = Array.isArray(item.nib_tingkat_resiko) ? item.nib_tingkat_resiko : [item.nib_tingkat_resiko || ''];
+        var statusArr = Array.isArray(item.nib_status) ? item.nib_status : [item.nib_status || ''];
+        var ketArr = Array.isArray(item.nib_keterangan) ? item.nib_keterangan : [item.nib_keterangan || ''];
+        for (var i = 0; i < kodeArr.length; i++) {
+            nib.details.push({
+                kode_kbli: kodeArr[i] || '',
+                judul_kbli: judulArr[i] || '',
+                tingkat_resiko: tingkatArr[i] || '',
+                status: statusArr[i] || '',
+                keterangan: ketArr[i] || '',
+                dokumen: item.dokumen || null
+            });
+        }
+        allNib.push(nib);
+    });
+}
+%>
+
+    <div class="content-wrapper">
+        <section class="content-header">
+            <div class="container-fluid">
+                <div class="row mb-2">
+                    <div class="col-sm-6">
+                        <h1><%= perusahaan ? 'Edit' : 'Tambah' %> Perusahaan</h1>
+                    </div>
+                    <div class="col-sm-6">
+                        <ol class="breadcrumb float-sm-right">
+                            <li class="breadcrumb-item"><a href="/">Home</a></li>
+                            <li class="breadcrumb-item"><a href="/perusahaan">Perusahaan</a></li>
+                            <li class="breadcrumb-item active"><%= perusahaan ? 'Edit' : 'Tambah' %></li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="content">
+            <div class="container-fluid">
+                <% if (typeof error !== 'undefined' && error) { %>
+                <div class="alert alert-danger"><%= error %></div>
+                <% } %>
+                <form action="<%= perusahaan ? '/perusahaan/edit/' + perusahaan.id : '/perusahaan/tambah' %>" method="post" enctype="multipart/form-data">
+                    <input type="hidden" name="tab" value="<%= tab %>">
+
+                    <!-- Card: Data Perusahaan -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">Data Perusahaan</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                 <div class="col-12">
+                                     <div class="form-group">
+                                         <label for="nama">Nama Perusahaan <span class="text-danger">*</span></label>
+                                         <input type="text" class="form-control" id="nama" name="nama"
+                                                value="<%= perusahaan ? perusahaan.nama : '' %>" required>
+                                     </div>
+                                 </div>
+                                 <div class="col-12">
+                                     <div class="form-group">
+                                         <label for="nama_directur">Nama Direktur</label>
+                                         <input type="text" class="form-control" id="nama_directur" name="nama_directur"
+                                                value="<%= perusahaan ? perusahaan.nama_directur : '' %>">
+                                     </div>
+                                 </div>
+                                 <div class="col-12">
+                                     <div class="form-group">
+                                         <label>Riwayat Alamat</label>
+                                         <div id="riwayatAlamatContainer">
+                                             <% if (typeof riwayatAlamat !== 'undefined') { %>
+                                             <% riwayatAlamat.forEach(function(item) { %>
+                                             <div class="input-group mb-2">
+                                                 <input type="text" class="form-control" name="alamat_tahun[]" value="<%= item.tahun %>" placeholder="Tahun" style="max-width:100px;">
+                                                 <input type="text" class="form-control" name="alamat_teks[]" value="<%= item.alamat %>" placeholder="Alamat">
+                                                 <div class="input-group-append">
+                                                     <button type="button" class="btn btn-danger btn-hapus-alamat"><i class="fas fa-trash"></i></button>
+                                                 </div>
+                                             </div>
+                                             <% }); %>
+                                             <% } %>
+                                         </div>
+                                         <button type="button" class="btn btn-success btn-sm" id="btnTambahAlamat"><i class="fas fa-plus"></i> Tambah Alamat</button>
+                                     </div>
+                                 </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Card: Dokumen Perusahaan (Tabs) -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">Dokumen Perusahaan</h3>
+                        </div>
+                        <div class="card-body p-0">
+                            <ul class="nav nav-tabs" id="dokumenTabs" role="tablist">
+                                <% tabs.forEach(function(t, idx) { %>
+                                <li class="nav-item">
+                                    <a class="nav-link <%= tab === t.id ? 'active' : '' %>" id="tab-<%= t.id %>-tab"
+                                       data-toggle="tab" href="#tab-<%= t.id %>" role="tab">
+                                        <i class="<%= t.icon %>"></i> <%= t.label %>
+                                    </a>
+                                </li>
+                                <% }); %>
+                            </ul>
+                            <div class="tab-content p-3" id="dokumenTabContent">
+                                <% tabs.forEach(function(t) { %>
+                                <div class="tab-pane fade <%= tab === t.id ? 'show active' : '' %>" id="tab-<%= t.id %>" role="tabpanel">
+                                    <div class="d-flex justify-content-between align-items-center mb-3">
+                                        <h5 class="mb-0"><%= t.label %></h5>
+                                        <% if (!(t.id === 'nib' && (allNib.length > 0 || !perusahaan))) { %>
+                                        <% if (t.id === 'sbu_non_konstruksi' && perusahaan) { %>
+                                        <button type="button" class="btn btn-primary btn-sm" data-toggle="modal" data-target="#modalSbuNonKonstruksi">
+                                            <i class="fas fa-plus"></i> Tambah
+                                        </button>
+                                        <% } else { %>
+                                        <a href="/perusahaan/tambah-ijin?jenis=<%= t.id %><%= perusahaan ? '&perusahaan_id=' + perusahaan.id : '' %>" class="btn btn-primary btn-sm">
+                                            <i class="fas fa-plus"></i> Tambah
+                                        </a>
+                                        <% } %>
+                                        <% } %>
+                                    </div>
+
+                                    <% if (t.id === 'akta_perusahaan') { %>
+                                    <!-- Tabel Akta Perusahaan -->
+                                    <div class="table-responsive">
+                                        <table class="table table-bordered table-striped table-sm">
+                                            <thead>
+                                                <tr>
+                                                    <th width="180">Tanggal</th>
+                                                    <th width="150">Nomor</th>
+                                                    <th>Nama Notaris</th>
+                                                    <th width="80">Dokumen</th>
+                                                    <th width="100" class="text-center">Aksi</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <% if (allAkta.length > 0) { %>
+                                                <% allAkta.forEach(function(item) { %>
+                                                <tr>
+                                                    <td class="td-tgl-akta" data-tgl="<%= item.tanggal_input || item.tanggal || '' %>"></td>
+                                                    <td><%= item.nomor || '-' %></td>
+                                                    <td><%= item.nama_notaris || '-' %></td>
+                                                    <td>
+                                                        <% if (item.dokumen) { %>
+                                                        <a href="/uploads/<%= item.dokumen %>" target="_blank" rel="noopener noreferrer" class="badge badge-info" style="background-color:#00bc8c;color:#fff;text-decoration:none;font-size:11px;padding:4px 8px;">
+                                                            <i class="fas fa-eye"></i> Lihat
+                                                        </a>
+                                                        <% } else { %>
+                                                        <span class="text-muted">—</span>
+                                                        <% } %>
+                                                    </td>
+                                                    <td class="text-center">
+                                                        <input type="hidden" name="akta_id[]" value="<%= item.id || '' %>">
+                                                        <input type="hidden" name="akta_tanggal[]" value="<%= item.tanggal_input || item.tanggal || '' %>">
+                                                        <input type="hidden" name="akta_nomor[]" value="<%= item.nomor || '' %>">
+                                                        <input type="hidden" name="akta_notaris[]" value="<%= item.nama_notaris || '' %>">
+                                                        <input type="hidden" name="akta_dokumen_lama[]" value="<%= item.dokumen || '' %>">
+                                                        <a href="/perusahaan/edit-akta/<%= item.id %>?tab=akta_perusahaan" class="btn btn-warning btn-sm" title="Edit"><i class="fas fa-edit"></i></a>
+                                                        <button type="button" class="btn btn-danger btn-sm btn-hapus-ijin" title="Hapus"><i class="fas fa-trash"></i></button>
+                                                    </td>
+                                                </tr>
+                                                <% }); %>
+                                                <% } else { %>
+                                                <tr>
+                                                    <td colspan="5" class="text-center text-muted">Belum ada data. Klik "Tambah" untuk menambahkan.</td>
+                                                </tr>
+                                                <% } %>
+                                            </tbody>
+                                        </table>
+                                    </div>
+
+                                    <% } else if (t.id === 'nib') { %>
+                                    <!-- NIB Tab -->
+                                    <% if (allNib.length > 0) { %>
+                                    <% var nib = allNib[0]; %>
+
+                                    <!-- Tabel NIB -->
+                                    <div class="card mb-4">
+                                        <div class="card-body p-0">
+                                            <div class="table-responsive">
+                                                <table class="table table-bordered table-striped table-sm mb-0">
+                                                    <thead><tr><th width="200">Nomor NIB</th><th>Dokumen</th><th width="100" class="text-center">Aksi</th></tr></thead>
+                                                    <tbody>
+                                                        <tr>
+                                                            <td><%= nib.nomor || '-' %></td>
+                                                            <td><% if (nib.dokumen) { %><a href="/uploads/<%= nib.dokumen %>" target="_blank" rel="noopener noreferrer" class="badge badge-info" style="background-color:#00bc8c;color:#fff;text-decoration:none;font-size:11px;padding:4px 8px;"><i class="fas fa-eye"></i> Lihat</a><% } else { %>—<% } %></td>
+                                                            <td class="text-center">
+                                                                <input type="hidden" name="nib_id[]" value="<%= nib.id %>">
+                                                                <input type="hidden" name="nib_nomor[]" value="<%= nib.nomor || '' %>">
+                                                                <button type="button" class="btn btn-warning btn-sm" onclick="editNIBModal('<%= nib.nomor || '' %>', '<%= nib.dokumen || '' %>', '<%= nib.id %>')"><i class="fas fa-edit"></i> Edit</button>
+                                                            </td>
+                                                        </tr>
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Tabel KBLI -->
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <h5 class="mb-0">Daftar KBLI</h5>
+                                        <% if (perusahaan && perusahaan.id) { %>
+                                        <button type="button" class="btn btn-primary btn-sm" onclick="tambahKBLIModal('<%= nib.id %>')"><i class="fas fa-plus"></i> Tambah KBLI</button>
+                                        <% } %>
+                                    </div>
+                                    <div class="card">
+                                        <div class="card-body p-0">
+                                            <% if (nib.details && nib.details.length > 0) { %>
+                                            <div class="table-responsive">
+                                                <table class="table table-bordered table-striped table-sm mb-0" id="kblTable">
+                                                    <thead>
+                                                        <tr>
+                                                            <th width="50">No</th>
+                                                            <th width="90">Kode KBLI</th>
+                                                            <th>Judul KBLI</th>
+                                                            <th width="100">Tingkat Risiko</th>
+                                                            <th width="90">Status</th>
+                                                            <th>Keterangan</th>
+                                                            <th width="80" class="text-center">Aksi</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        <% nib.details.forEach(function(detail, idx) { %>
+                                                        <tr data-kbl-id="<%= detail.id || '' %>">
+                                                            <td class="kbl-no"><%= idx + 1 %></td>
+                                                            <td><%= detail.kode_kbli || '-' %></td>
+                                                            <td><%= detail.judul_kbli || '-' %></td>
+                                                            <td><% if (detail.tingkat_resiko) { %><span class="badge badge-<%= detail.tingkat_resiko === 'Tinggi' ? 'danger' : (detail.tingkat_resiko === 'Menengah' ? 'warning' : 'success') %>"><%= detail.tingkat_resiko %></span><% } else { %>—<% } %></td>
+                                                            <td><% if (detail.status) { %><span class="badge badge-<%= detail.status === 'Belum Terverifikasi' ? 'warning' : 'success' %>"><%= detail.status %></span><% } else { %>-<% } %></td>
+                                                            <td><%= detail.keterangan || '-' %></td>
+                                                            <td class="text-center">
+                                                                <button type="button" class="btn btn-warning btn-sm" onclick="editKBLIModal('<%= detail.id || '' %>', '<%= detail.kode_kbli || '' %>', '<%= detail.judul_kbli || '' %>', '<%= detail.tingkat_resiko || '' %>', '<%= detail.status || '' %>', '<%= detail.keterangan || '' %>', '<%= nib.id %>')"><i class="fas fa-edit"></i></button>
+                                                            </td>
+                                                        </tr>
+                                                        <% }); %>
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                            <% } else { %>
+                                            <div class="text-center text-muted py-3" id="kblEmpty"><i class="fas fa-list-alt fa-2x mb-2" style="color:#dee2e6;"></i><p class="mb-0">Belum ada data KBLI.</p></div>
+                                            <% } %>
+                                        </div>
+                                    </div>
+
+                                    <% } else { %>
+                                    <!-- Belum ada NIB -->
+                                    <div class="text-center py-4">
+                                        <i class="fas fa-id-card fa-3x mb-3" style="color:#dee2e6;"></i>
+                                        <h5 class="text-muted">Belum ada data NIB</h5>
+                                        <p class="text-muted mb-3">Silakan input NIB terlebih dahulu.</p>
+                                        <button type="button" class="btn btn-primary" onclick="inputNIBModal()"><i class="fas fa-plus"></i> Input NIB</button>
+                                    </div>
+                                    <% } %>
+                                    <% } %>
+
+                                    <% if (t.id !== 'nib' && t.id !== 'akta_perusahaan') { %>
+                                    <!-- Tabel Ijin Usaha Lainnya -->
+                                    <div class="table-responsive">
+                                        <table class="table table-bordered table-striped table-sm">
+                                            <thead>
+                                                <tr>
+                                                    <% if (t.id === 'legalitas_lainnya') { %>
+                                                    <th>Ijin Usaha</th>
+                                                    <% } %>
+                                                    <th><%= t.id === 'sbu_non_konstruksi' ? 'Layanan' : 'Sub Klasifikasi' %></th>
+                                                    <th width="120">Nomor</th>
+                                                    <th width="120">Tgl. Berlaku</th>
+                                                    <th width="80">Dokumen</th>
+                                                    <th width="110" class="text-center">Aksi</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <% var filteredData = allData.filter(function(d) { return (d.jenis_dokumen || 'akta_perusahaan') === t.id; }); %>
+                                                <% if (filteredData.length > 0) { %>
+                                                <% filteredData.forEach(function(item) { %>
+                                                <tr>
+                                                    <% if (t.id === 'legalitas_lainnya') { %>
+                                                    <td><%= item.nama_ijin_usaha || item.nama_ijin || '-' %></td>
+                                                    <% } %>
+                                                    <td><% if (t.id === 'sbu_non_konstruksi') { %><%= item.layanan || '-' %><% } else { %><%= (item.nama_sub_klasifikasi || item.nama_sub || '-') %> <%= (item.kode_sub_klasifikasi || item.kode_sub) ? '(' + (item.kode_sub_klasifikasi || item.kode_sub) + ')' : '' %><% } %></td>
+                                                    <td><%= item.nomor || '-' %></td>
+                                                    <td class="td-tgl" data-tgl="<%= item.tgl_berlaku_input || item.tgl_berlaku || '' %>"></td>
+                                                    <td>
+                                                        <% if (item.dokumen) { %>
+                                                        <a href="/uploads/<%= item.dokumen %>" target="_blank" rel="noopener noreferrer" class="badge badge-info" style="background-color:#00bc8c;color:#fff;text-decoration:none;font-size:11px;padding:4px 8px;">
+                                                            <i class="fas fa-eye"></i> Lihat
+                                                        </a>
+                                                        <% } else { %>
+                                                        <span class="text-muted">—</span>
+                                                        <% } %>
+                                                    </td>
+                                                    <td class="text-center">
+                                                        <input type="hidden" name="subklas_id[]" value="<%= item.id || '' %>">
+                                                        <input type="hidden" name="subklas_jenis[]" value="<%= item.jenis_dokumen || t.id %>">
+                                                        <input type="hidden" name="subklas_ijin_id[]" value="<%= item.id_ijin_usaha || '' %>">
+                                                        <input type="hidden" name="subklas_ijin_nama[]" value="<%= item.nama_ijin_usaha || item.nama_ijin || '' %>">
+                                                        <input type="hidden" name="subklas_sub_id[]" value="<%= item.id_sub_klasifikasi || '' %>">
+                                                        <input type="hidden" name="subklas_nama[]" value="<%= item.nama_sub_klasifikasi || item.nama_sub || '' %>">
+                                                        <input type="hidden" name="subklas_kode[]" value="<%= item.kode_sub_klasifikasi || item.kode_sub || '' %>">
+                                                        <input type="hidden" name="subklas_nomor[]" value="<%= item.nomor || '' %>">
+                                                        <input type="hidden" name="subklas_tgl[]" value="<%= item.tgl_berlaku_input || item.tgl_berlaku || '' %>">
+                                                        <input type="hidden" name="subklas_dokumen_lama[]" value="<%= item.dokumen || '' %>">
+                                                        <a href="/perusahaan/edit-sbu/<%= item.id %>?tab=<%= t.id %>" class="btn btn-warning btn-sm" title="Edit"><i class="fas fa-edit"></i></a>
+                                                        <button type="button" class="btn btn-danger btn-sm btn-hapus-ijin" title="Hapus"><i class="fas fa-trash"></i></button>
+                                                    </td>
+                                                </tr>
+                                                <% }); %>
+                                                <% } else { %>
+                                                <tr>
+                                                    <td colspan="<%= t.id === 'legalitas_lainnya' ? 6 : 5 %>" class="text-center text-muted">Belum ada data. Klik "Tambah" untuk menambahkan.</td>
+                                                </tr>
+                                                <% } %>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <% } %>
+
+                                </div>
+                                <% }); %>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Card Footer: Simpan -->
+                    <div class="card">
+                        <div class="card-footer">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save"></i> Simpan
+                            </button>
+                            <a href="/perusahaan" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left"></i> Kembali
+                            </a>
+                        </div>
+                    </div>
+
+                </form>
+            </div>
+        </section>
+    </div>
+
+<!-- Modal Input/Edit NIB -->
+<div class="modal fade" id="modalInputNIB" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalNibTitle"><i class="fas fa-id-card"></i> Input NIB</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="modal_nib_id" value="">
+                <div class="form-group">
+                    <label>Nomor NIB <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="modal_nib_nomor" placeholder="No. NIB">
+                </div>
+                <div class="form-group">
+                    <label>Upload Dokumen <small class="text-muted">(Kosongkan jika tidak ingin mengganti)</small></label>
+                    <div class="custom-file">
+                        <input type="file" class="custom-file-input" id="modal_nib_dokumen" name="nib_dokumen_baru"
+                               accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+                        <label class="custom-file-label" for="modal_nib_dokumen">Pilih file...</label>
+                    </div>
+                    <small class="text-muted mt-1" id="modal_nib_file_info" style="display:none;"><i class="fas fa-file"></i> File saat ini: <span id="modal_nib_file_name"></span></small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
+                <button type="button" class="btn btn-primary" onclick="simpanNIB()">
+                    <i class="fas fa-save"></i> Simpan
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Tambah/Edit KBLI -->
+<div class="modal fade" id="modalTambahKBLI" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalKblTitle"><i class="fas fa-plus-circle"></i> Tambah KBLI</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="modal_kbl_id" value="">
+                <input type="hidden" id="modal_kbl_nib_id" value="">
+                <div id="kblSimpanOk" class="alert alert-success py-2 mb-3" style="display:none;"><i class="fas fa-check-circle"></i> KBLI berhasil disimpan</div>
+                <div class="row">
+                    <div class="col-md-12">
+                        <div class="form-group">
+                            <label>Kode - Judul KBLI <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <select class="form-control" id="modal_kbl_select" required>
+                                    <option value="">-- Pilih KBLI --</option>
+                                    <% if (typeof kbliList !== 'undefined' && kbliList) { %>
+                                    <% kbliList.forEach(function(k) { %>
+                                        <option value="<%= k.id %>" data-kode="<%= k.kode %>" data-judul="<%= k.judul %>"><%= k.kode %> - <%= k.judul %></option>
+                                    <% }); %>
+                                    <% } %>
+                                </select>
+                                <div class="input-group-append">
+                                    <button type="button" class="btn btn-outline-success" data-toggle="modal" data-target="#modalKbliBaru" title="Tambah Kode - Judul KBLI Baru"><i class="fas fa-plus"></i></button>
+                                </div>
+                            </div>
+                            <small class="form-text text-muted">Tidak menemukan kode yang dicari? Klik <i class="fas fa-plus"></i> untuk menambah Kode - Judul KBLI baru.</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label>Tingkat Risiko <span class="text-danger">*</span></label>
+                            <select class="form-control" id="modal_kbl_resiko" required>
+                                <option value="">-- Pilih --</option>
+                                <option value="Rendah">Rendah</option>
+                                <option value="Menengah">Menengah</option>
+                                <option value="Tinggi">Tinggi</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label>Status <span class="text-danger">*</span></label>
+                            <select class="form-control" id="modal_kbl_status" required>
+                                <option value="">-- Pilih --</option>
+                                <option value="Terbit">Terbit</option>
+                                <option value="Telah Terverifikasi">Telah Terverifikasi</option>
+                                <option value="Belum Terverifikasi">Belum Terverifikasi</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-12">
+                        <div class="form-group">
+                            <label>Keterangan</label>
+                            <input type="text" class="form-control" id="modal_kbl_keterangan" placeholder="Keterangan (opsional)">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
+                <button type="button" class="btn btn-success" id="btnSimpanLagi" onclick="simpanKBLILagi()" style="display:none;">
+                    <i class="fas fa-plus"></i> Simpan dan Input Lagi
+                </button>
+                <button type="button" class="btn btn-primary" onclick="simpanKBLI()">
+                    <i class="fas fa-save"></i> Simpan
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Tambah Kode - Judul KBLI Baru -->
+<div class="modal fade" id="modalKbliBaru" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-plus-circle"></i> Tambah Kode - Judul KBLI Baru</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div id="alertKbliBaru" class="alert alert-danger d-none"></div>
+                <div class="form-group">
+                    <label for="baru_kbli_kode">Kode KBLI <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="baru_kbli_kode" placeholder="Contoh: 01111" required>
+                    <small class="form-text text-muted">Kode KBLI sesuai klasifikasi baku kegiatan usaha.</small>
+                </div>
+                <div class="form-group">
+                    <label for="baru_kbli_judul">Judul / Uraian <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="baru_kbli_judul" placeholder="Judul atau uraian kegiatan" required>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
+                <button type="button" class="btn btn-primary" id="btnSimpanKbliBaru">
+                    <i class="fas fa-save"></i> Simpan
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Tambah SBU Non Konstruksi -->
+<div class="modal fade" id="modalSbuNonKonstruksi" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-clipboard-list"></i> Tambah SBU Non Konstruksi</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <form id="formSbuNonKonstruksi" enctype="multipart/form-data">
+                <input type="hidden" name="perusahaan_id" value="<%= perusahaan ? perusahaan.id : '' %>">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="sbu_nk_nomor">Nomor</label>
+                        <input type="text" class="form-control" id="sbu_nk_nomor" name="nomor" placeholder="No. Sertifikat">
+                    </div>
+                    <div class="form-group">
+                        <label for="sbu_nk_bidang">Bidang SBU Non Konstruksi</label>
+                        <select class="form-control" id="sbu_nk_bidang">
+                            <option value="">-- Pilih Bidang --</option>
+                            <% if (typeof sbuNonKonstruksi !== 'undefined' && sbuNonKonstruksi) { %>
+                            <% var bidangan = {}; %>
+                            <% sbuNonKonstruksi.forEach(function(s) { if (s.bidang && !bidangan[s.bidang]) { bidangan[s.bidang] = true; %>
+                            <option value="<%= s.bidang %>"><%= s.bidang %></option>
+                            <% } }); %>
+                            <% } %>
+                        </select>
+                        <input type="hidden" name="layanan" id="sbu_nk_layanan_text" value="">
+                        <small class="form-text text-muted">Bidang SBU Non Konstruksi. Detail sub layanan dilengkapi pada halaman edit layanan.</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="sbu_nk_tgl_berlaku">Tanggal Berlaku <small class="text-muted">(Kosongkan jika seumur hidup)</small></label>
+                        <input type="date" class="form-control" id="sbu_nk_tgl_berlaku" name="tgl_berlaku">
+                    </div>
+                    <div class="form-group">
+                        <label for="sbu_nk_dokumen">Upload Dokumen <small class="text-muted">(PDF, DOC, DOCX, JPG, PNG, maks 5MB)</small></label>
+                        <div class="custom-file">
+                            <input type="file" class="custom-file-input" id="sbu_nk_dokumen" name="dokumen"
+                                   accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+                            <label class="custom-file-label" for="sbu_nk_dokumen">Pilih file...</label>
+                        </div>
+                    </div>
+                    <div id="sbu_nk_alert" class="alert alert-danger d-none mt-2 mb-0"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-primary" id="btnSimpanSbuNk">
+                        <i class="fas fa-save"></i> Simpan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+// NIB Modal functions
+var nibIdGlobal = '';
+
+window.inputNIBModal = function() {
+    document.getElementById('modalNibTitle').innerHTML = '<i class="fas fa-id-card"></i> Input NIB';
+    document.getElementById('modal_nib_nomor').value = '';
+    document.getElementById('modal_nib_id').value = '';
+    document.getElementById('modal_nib_file_info').style.display = 'none';
+    var file = document.getElementById('modal_nib_dokumen');
+    if (file) file.value = '';
+    $('#modalInputNIB').modal('show');
+};
+
+window.editNIBModal = function(nomor, dokumen, id) {
+    nibIdGlobal = id;
+    document.getElementById('modalNibTitle').innerHTML = '<i class="fas fa-id-card"></i> Edit NIB';
+    document.getElementById('modal_nib_nomor').value = nomor;
+    document.getElementById('modal_nib_id').value = id;
+    // Bersihkan input file agar tidak membawa pilihan lama
+    var file = document.getElementById('modal_nib_dokumen');
+    if (file) file.value = '';
+    if (dokumen) {
+        document.getElementById('modal_nib_file_info').style.display = 'block';
+        document.getElementById('modal_nib_file_name').textContent = dokumen;
+    } else {
+        document.getElementById('modal_nib_file_info').style.display = 'none';
+    }
+    $('#modalInputNIB').modal('show');
+};
+
+window.simpanNIB = function() {
+    var nomor = document.getElementById('modal_nib_nomor').value.trim();
+    if (!nomor) {
+        showError('Nomor NIB wajib diisi!');
+        return;
+    }
+    var form = document.querySelector('form');
+    // Remove old hidden inputs
+    form.querySelectorAll('input[name="nib_nomor_baru"], input[name="existing_nib_id"], input[name="nib_dokumen_baru"]').forEach(function(el) { el.remove(); });
+
+    var nomorInput = document.createElement('input');
+    nomorInput.type = 'hidden';
+    nomorInput.name = 'nib_nomor_baru';
+    nomorInput.value = nomor;
+    form.appendChild(nomorInput);
+
+    var existingId = document.getElementById('modal_nib_id').value;
+    if (existingId) {
+        var idInput = document.createElement('input');
+        idInput.type = 'hidden';
+        idInput.name = 'existing_nib_id';
+        idInput.value = existingId;
+        form.appendChild(idInput);
+    }
+
+    // Pindahkan input file ke dalam form agar ikut terkirim (nilai file tetap dipertahankan)
+    var fileInput = document.getElementById('modal_nib_dokumen');
+    if (fileInput && fileInput.files && fileInput.files.length > 0) {
+        form.appendChild(fileInput);
+    }
+
+    form.submit();
+};
+
+window.editKBLIModal = function(detailId, kode, judul, resiko, status, keterangan, nibId) {
+    document.getElementById('modalKblTitle').innerHTML = '<i class="fas fa-edit"></i> Edit KBLI';
+    document.getElementById('modal_kbl_id').value = detailId;
+    document.getElementById('modal_kbl_nib_id').value = nibId;
+    // Set KBLI select (via Tom Select)
+    var select = document.getElementById('modal_kbl_select');
+    var valToSet = '';
+    for (var i = 0; i < select.options.length; i++) {
+        if (select.options[i].getAttribute('data-kode') === kode) {
+            valToSet = select.options[i].value;
+            break;
+        }
+    }
+    if (window.kblTom) {
+        window.kblTom.setValue(valToSet, true);
+    } else {
+        select.value = valToSet;
+    }
+    document.getElementById('modal_kbl_resiko').value = resiko;
+    document.getElementById('modal_kbl_status').value = status;
+    document.getElementById('modal_kbl_keterangan').value = keterangan;
+    // Sembunyikan tombol "Simpan dan Input Lagi" di mode edit
+    var btnLagi = document.getElementById('btnSimpanLagi');
+    if (btnLagi) btnLagi.style.display = 'none';
+    resetNewKbliForm();
+    $('#modalTambahKBLI').modal('show');
+};
+
+window.tambahKBLIModal = function(nibId) {
+    if (!nibId) {
+        showError('NIB belum tersimpan. Simpan dulu form ini, lalu tambahkan KBLI.');
+        return;
+    }
+    document.getElementById('modalKblTitle').innerHTML = '<i class="fas fa-plus-circle"></i> Tambah KBLI';
+    document.getElementById('modal_kbl_id').value = '';
+    document.getElementById('modal_kbl_nib_id').value = nibId;
+    var select = document.getElementById('modal_kbl_select');
+    if (window.kblTom) {
+        window.kblTom.clear();
+    } else if (select.selectedIndex > 0) {
+        select.selectedIndex = 0;
+    }
+    document.getElementById('modal_kbl_resiko').value = '';
+    document.getElementById('modal_kbl_status').value = '';
+    document.getElementById('modal_kbl_keterangan').value = '';
+    // Tampilkan tombol "Simpan dan Input Lagi" (hanya mode tambah)
+    var btnLagi = document.getElementById('btnSimpanLagi');
+    if (btnLagi) btnLagi.style.display = '';
+    resetNewKbliForm();
+    $('#modalTambahKBLI').modal('show');
+};
+
+function escHtml(s) {
+    return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
+function kblResikoBadgeHtml(resiko) {
+    if (!resiko) return '—';
+    var cls = resiko === 'Tinggi' ? 'danger' : (resiko === 'Menengah' ? 'warning' : 'success');
+    return '<span class="badge badge-' + cls + '">' + escHtml(resiko) + '</span>';
+}
+
+function kblStatusBadgeHtml(status) {
+    if (!status) return '-';
+    var cls = status === 'Belum Terverifikasi' ? 'warning' : 'success';
+    return '<span class="badge badge-' + cls + '">' + escHtml(status) + '</span>';
+}
+
+// Pastikan tabel KBLI ada (buat dari empty-state jika NIB belum punya KBLI)
+function ensureKblTable() {
+    var table = document.getElementById('kblTable');
+    if (table) return table.querySelector('tbody');
+    var empty = document.getElementById('kblEmpty');
+    if (!empty) return null;
+    var wrap = document.createElement('div');
+    wrap.className = 'table-responsive';
+    wrap.innerHTML =
+        '<table class="table table-bordered table-striped table-sm mb-0" id="kblTable">' +
+        '<thead><tr><th width="50">No</th><th width="90">Kode KBLI</th><th>Judul KBLI</th>' +
+        '<th width="100">Tingkat Risiko</th><th width="90">Status</th><th>Keterangan</th>' +
+        '<th width="80" class="text-center">Aksi</th></tr></thead><tbody></tbody></table>';
+    empty.parentNode.replaceChild(wrap, empty);
+    return document.getElementById('kblTable').querySelector('tbody');
+}
+
+// Update tabel KBLI di tempat (in-place) setelah simpan via AJAX — tanpa reload halaman
+function updateKbliTable(detail, mode) {
+    var tbody = ensureKblTable();
+    if (!tbody) return;
+
+    if (mode === 'edit') {
+        var row = tbody.querySelector('tr[data-kbl-id="' + detail.id + '"]');
+        if (!row) return;
+        var c = row.cells;
+        if (c[1]) c[1].textContent = detail.kode_kbli || '-';
+        if (c[2]) c[2].textContent = detail.judul_kbli || '-';
+        if (c[3]) c[3].innerHTML = kblResikoBadgeHtml(detail.tingkat_resiko);
+        if (c[4]) c[4].innerHTML = kblStatusBadgeHtml(detail.status);
+        if (c[5]) c[5].textContent = detail.keterangan || '-';
+    } else {
+        var tr = document.createElement('tr');
+        tr.setAttribute('data-kbl-id', detail.id);
+        tr.innerHTML = '<td class="kbl-no"></td><td></td><td></td><td></td><td></td><td></td><td class="text-center"></td>';
+        var c = tr.cells;
+        c[1].textContent = detail.kode_kbli || '-';
+        c[2].textContent = detail.judul_kbli || '-';
+        c[3].innerHTML = kblResikoBadgeHtml(detail.tingkat_resiko);
+        c[4].innerHTML = kblStatusBadgeHtml(detail.status);
+        c[5].textContent = detail.keterangan || '-';
+        // Tombol edit dibangun lewat closure agar aman dari karakter kutip di judul
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn btn-warning btn-sm';
+        btn.innerHTML = '<i class="fas fa-edit"></i>';
+        (function(d) {
+            btn.addEventListener('click', function() {
+                editKBLIModal(d.id, d.kode_kbli, d.judul_kbli, d.tingkat_resiko, d.status, d.keterangan, d.nib_id);
+            });
+        })(detail);
+        c[6].appendChild(btn);
+        tbody.appendChild(tr);
+    }
+
+    // Renumber kolom No
+    var rows = tbody.querySelectorAll('tr[data-kbl-id]');
+    Array.prototype.forEach.call(rows, function(r, i) {
+        var no = r.querySelector('.kbl-no');
+        if (no) no.textContent = i + 1;
+    });
+}
+
+window.simpanKBLI = function() {
+    var select = document.getElementById('modal_kbl_select');
+    var resiko = document.getElementById('modal_kbl_resiko').value;
+    var status = document.getElementById('modal_kbl_status').value;
+
+    if (!select.value) { showError('KBLI wajib dipilih!'); return; }
+    if (!resiko) { showError('Tingkat Risiko wajib dipilih!'); return; }
+    if (!status) { showError('Status wajib dipilih!'); return; }
+
+    var detailId = document.getElementById('modal_kbl_id').value;
+    var nibId = document.getElementById('modal_kbl_nib_id').value || '<%= allNib.length > 0 ? allNib[0].id : "" %>';
+    var selOpt = select.options[select.selectedIndex];
+    var kode = selOpt ? selOpt.getAttribute('data-kode') : '';
+    var judul = selOpt ? selOpt.getAttribute('data-judul') : '';
+    var keterangan = document.getElementById('modal_kbl_keterangan').value;
+
+    // Setelah simpan: tutup modal, pindah ke tab NIB, dan update tabel — semua in-place (tanpa reload)
+    function afterSimpanKbli(detail) {
+        $('#modalTambahKBLI').modal('hide');
+        var nibTab = document.getElementById('tab-nib-tab');
+        if (nibTab && window.jQuery && jQuery.fn.tab) {
+            jQuery(nibTab).tab('show');
+        }
+        updateKbliTable(detail, detailId ? 'edit' : 'add');
+        if (window.Swal) {
+            Swal.fire({
+                icon: 'success',
+                title: 'KBLI tersimpan',
+                toast: true,
+                position: 'top-end',
+                showConfirmButton: false,
+                timer: 1800,
+                timerProgressBar: true
+            });
+        }
+    }
+
+    if (detailId) {
+        // Edit mode - AJAX, jawaban JSON
+        fetch('/perusahaan/edit-kbl/' + detailId, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                detail_id: detailId,
+                nib_id: nibId,
+                kode_kbli: kode,
+                judul_kbli: judul,
+                tingkat_resiko: resiko,
+                status: status,
+                keterangan: keterangan
+            })
+        }).then(function(resp) { return resp.json(); }).then(function(data) {
+            if (data.success) {
+                afterSimpanKbli({ id: detailId, kode_kbli: kode, judul_kbli: judul, tingkat_resiko: resiko, status: status, keterangan: keterangan, nib_id: nibId });
+            } else {
+                showError('Gagal menyimpan KBLI: ' + (data.error || ''));
+            }
+        }).catch(function() { showError('Gagal menyimpan KBLI.'); });
+    } else {
+        // Add mode - AJAX, jawaban JSON berisi id baru untuk update tabel
+        fetch('/perusahaan/tambah-kbl', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                nib_id: nibId,
+                kode_kbli: kode,
+                judul_kbli: judul,
+                tingkat_resiko: resiko,
+                status: status,
+                keterangan: keterangan
+            })
+        }).then(function(resp) { return resp.json(); }).then(function(data) {
+            if (data.success) {
+                afterSimpanKbli({ id: data.id, kode_kbli: kode, judul_kbli: judul, tingkat_resiko: resiko, status: status, keterangan: keterangan, nib_id: nibId });
+            } else {
+                showError('Gagal menyimpan KBLI: ' + (data.error || ''));
+            }
+        }).catch(function() { showError('Gagal menyimpan KBLI.'); });
+    }
+};
+
+window.simpanKBLILagi = function() {
+    var select = document.getElementById('modal_kbl_select');
+    var resiko = document.getElementById('modal_kbl_resiko').value;
+    var status = document.getElementById('modal_kbl_status').value;
+
+    if (!select.value) { showError('KBLI wajib dipilih!'); return; }
+    if (!resiko) { showError('Tingkat Risiko wajib dipilih!'); return; }
+    if (!status) { showError('Status wajib dipilih!'); return; }
+
+    var nibId = document.getElementById('modal_kbl_nib_id').value || '<%= allNib.length > 0 ? allNib[0].id : "" %>';
+    if (!nibId) { showError('NIB belum tersimpan. Simpan dulu form ini.'); return; }
+
+    var selOpt = select.options[select.selectedIndex];
+    var kode = selOpt ? selOpt.getAttribute('data-kode') : '';
+    var judul = selOpt ? selOpt.getAttribute('data-judul') : '';
+    var keterangan = document.getElementById('modal_kbl_keterangan').value;
+
+    fetch('/perusahaan/tambah-kbl', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            nib_id: nibId,
+            kode_kbli: kode,
+            judul_kbli: judul,
+            tingkat_resiko: resiko,
+            status: status,
+            keterangan: keterangan
+        })
+    }).then(function(resp) {
+        return resp.json();
+    }).then(function(data) {
+        if (data.success) {
+            // Indikator sukses sebentar
+            var ok = document.getElementById('kblSimpanOk');
+            if (ok) {
+                ok.style.display = 'block';
+                setTimeout(function() { ok.style.display = 'none'; }, 1500);
+            }
+            // Reset form untuk input berikutnya
+            if (window.kblTom) {
+                window.kblTom.clear();
+            } else {
+                select.value = '';
+            }
+            document.getElementById('modal_kbl_resiko').value = '';
+            document.getElementById('modal_kbl_status').value = '';
+            document.getElementById('modal_kbl_keterangan').value = '';
+            if (window.kblTom) window.kblTom.focus();
+        } else {
+            showError('Gagal menyimpan KBLI: ' + (data.error || ''));
+        }
+    }).catch(function() {
+        showError('Gagal menyimpan KBLI.');
+    });
+};
+
+function resetNewKbliForm() {
+    var k = document.getElementById('baru_kbli_kode');
+    if (k) k.value = '';
+    var j = document.getElementById('baru_kbli_judul');
+    if (j) j.value = '';
+    var a = document.getElementById('alertKbliBaru');
+    if (a) { a.classList.add('d-none'); a.textContent = ''; }
+}
+
+window.simpanKbliBaru = function() {
+    var kode = document.getElementById('baru_kbli_kode').value.trim();
+    var judul = document.getElementById('baru_kbli_judul').value.trim();
+    var alertBox = document.getElementById('alertKbliBaru');
+    if (!kode || !judul) {
+        alertBox.classList.remove('d-none');
+        alertBox.textContent = 'Kode dan Judul wajib diisi!';
+        return;
+    }
+
+    var btn = document.getElementById('btnSimpanKbliBaru');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menyimpan...';
+
+    fetch('/klbi/tambah-ajax', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kode: kode, judul: judul })
+    }).then(function(resp) {
+        return resp.json().then(function(d) { return { ok: resp.ok, data: d }; });
+    }).then(function(res) {
+        if (res.data.success) {
+            var id = String(res.data.id);
+            var label = res.data.kode + ' - ' + res.data.judul;
+            var select = document.getElementById('modal_kbl_select');
+            // Tambah ke native select (untuk baca data-kode/data-judul)
+            var opt = document.createElement('option');
+            opt.value = id;
+            opt.setAttribute('data-kode', res.data.kode);
+            opt.setAttribute('data-judul', res.data.judul);
+            opt.textContent = label;
+            select.appendChild(opt);
+            // Tambah ke Tom Select dan langsung pilih
+            if (window.kblTom) {
+                window.kblTom.addOption({ value: id, text: label });
+                window.kblTom.setValue(id, true);
+            } else {
+                select.value = id;
+            }
+            // Tutup modal KBLI baru & reset
+            $('#modalKbliBaru').modal('hide');
+            resetNewKbliForm();
+            // Feedback di modal KBLI utama
+            var ok = document.getElementById('kblSimpanOk');
+            if (ok) {
+                ok.innerHTML = '<i class="fas fa-check-circle"></i> KBLI baru berhasil dibuat & dipilih';
+                ok.style.display = 'block';
+                setTimeout(function() {
+                    ok.style.display = 'none';
+                    ok.innerHTML = '<i class="fas fa-check-circle"></i> KBLI berhasil disimpan';
+                }, 2500);
+            }
+        } else {
+            alertBox.classList.remove('d-none');
+            alertBox.textContent = 'Gagal membuat KBLI: ' + (res.data.error || '');
+        }
+    }).catch(function() {
+        alertBox.classList.remove('d-none');
+        alertBox.textContent = 'Gagal membuat KBLI.';
+    }).finally(function() {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-save"></i> Simpan';
+    });
+};
+
+function formatTglIndo(tgl, emptyText) {
+    if (!tgl) return emptyText || '-';
+    var bulan = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+    var parts = tgl.split('-');
+    if (parts.length !== 3) return emptyText || '-';
+    return parseInt(parts[2]) + ' ' + bulan[parseInt(parts[1]) - 1] + ' ' + parts[0];
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Format dates - ijin usaha (show "Berlaku Seumur Hidup" if empty)
+    document.querySelectorAll('.td-tgl[data-tgl]').forEach(function(td) {
+        td.textContent = formatTglIndo(td.getAttribute('data-tgl'), 'Berlaku Seumur Hidup');
+    });
+    // Format dates - akta perusahaan (show "-" if empty)
+    document.querySelectorAll('.td-tgl-akta[data-tgl]').forEach(function(td) {
+        td.textContent = formatTglIndo(td.getAttribute('data-tgl'), '-');
+    });
+
+    // Hapus
+    $(document).on('click', '.btn-hapus-ijin', function() {
+        $(this).closest('tr').remove();
+    });
+
+    // File input label update
+    document.querySelectorAll('.custom-file-input').forEach(function(input) {
+        input.addEventListener('change', function(e) {
+            var fileName = e.target.files[0] ? e.target.files[0].name : 'Pilih file...';
+            e.target.nextElementSibling.textContent = fileName;
+        });
+    });
+
+    // Init Tom Select untuk dropdown KBLI di modal
+    var kblSelectEl = document.getElementById('modal_kbl_select');
+    if (kblSelectEl && typeof TomSelect !== 'undefined') {
+        window.kblTom = new TomSelect(kblSelectEl, {
+            placeholder: '-- Pilih KBLI --',
+            allowEmptyOption: true,
+            create: false
+        });
+    }
+
+    // Modal Tambah Kode - Judul KBLI Baru
+    var btnSimpanKbliBaru = document.getElementById('btnSimpanKbliBaru');
+    if (btnSimpanKbliBaru) {
+        btnSimpanKbliBaru.addEventListener('click', simpanKbliBaru);
+    }
+    $('#modalKbliBaru').on('shown.bs.modal', function() {
+        resetNewKbliForm();
+        var kode = document.getElementById('baru_kbli_kode');
+        if (kode) setTimeout(function() { kode.focus(); }, 100);
+    });
+    $('#modalKbliBaru').on('hidden.bs.modal', function() {
+        resetNewKbliForm();
+    });
+
+    // Modal Tambah SBU Non Konstruksi — cukup Bidang; sub layanan diisi di halaman edit layanan
+    var bidangSel = document.getElementById('sbu_nk_bidang');
+
+    function sbuNkCurrentBidang() {
+        if (window.sbuNkBidangTom) return window.sbuNkBidangTom.getValue() || '';
+        return bidangSel ? bidangSel.value : '';
+    }
+
+    if (bidangSel && typeof TomSelect !== 'undefined') {
+        window.sbuNkBidangTom = new TomSelect(bidangSel, {
+            placeholder: '-- Pilih Bidang --',
+            create: true,
+            createOnBlur: true
+        });
+        window.sbuNkBidangTom.on('change', function() {
+            document.getElementById('sbu_nk_layanan_text').value = sbuNkCurrentBidang();
+        });
+    }
+
+    var formSbuNk = document.getElementById('formSbuNonKonstruksi');
+    if (formSbuNk) {
+        // Reset field setiap modal dibuka
+        $('#modalSbuNonKonstruksi').on('show.bs.modal', function() {
+            document.getElementById('sbu_nk_nomor').value = '';
+            if (window.sbuNkBidangTom) { window.sbuNkBidangTom.clear(); } else if (bidangSel) { bidangSel.value = ''; }
+            document.getElementById('sbu_nk_layanan_text').value = '';
+            document.getElementById('sbu_nk_tgl_berlaku').value = '';
+            var f = document.getElementById('sbu_nk_dokumen');
+            if (f) f.value = '';
+            var lbl = document.querySelector('label[for="sbu_nk_dokumen"]');
+            if (lbl) lbl.textContent = 'Pilih file...';
+            document.getElementById('sbu_nk_alert').classList.add('d-none');
+            var btn = document.getElementById('btnSimpanSbuNk');
+            if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-save"></i> Simpan'; }
+        });
+
+        // Riwayat Alamat
+        $('#btnTambahAlamat').on('click', function() {
+            var html = '<div class="input-group mb-2">' +
+                '<input type="text" class="form-control" name="alamat_tahun[]" placeholder="Tahun" style="max-width:100px;">' +
+                '<input type="text" class="form-control" name="alamat_teks[]" placeholder="Alamat">' +
+                '<div class="input-group-append">' +
+                    '<button type="button" class="btn btn-danger btn-hapus-alamat"><i class="fas fa-trash"></i></button>' +
+                '</div>' +
+            '</div>';
+            $('#riwayatAlamatContainer').append(html);
+        });
+
+        $('#riwayatAlamatContainer').on('click', '.btn-hapus-alamat', function() {
+            $(this).closest('.input-group').remove();
+        });
+
+        formSbuNk.addEventListener('submit', function(e) {
+            e.preventDefault();
+            var nomor = document.getElementById('sbu_nk_nomor').value.trim();
+            var bidang = sbuNkCurrentBidang();
+            if (!nomor && !bidang) {
+                showError('Nomor atau Bidang wajib diisi!');
+                return;
+            }
+            // Simpan bidang ke hidden layanan agar tersimpan sebagai teks
+            document.getElementById('sbu_nk_layanan_text').value = bidang;
+
+            var alertBox = document.getElementById('sbu_nk_alert');
+            var btn = document.getElementById('btnSimpanSbuNk');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menyimpan...';
+            alertBox.classList.add('d-none');
+
+            fetch('/perusahaan/tambah-sbu-nk-ajax', {
+                method: 'POST',
+                body: new FormData(formSbuNk)
+            }).then(function(r) {
+                return r.json().catch(function() { return {}; });
+            }).then(function(data) {
+                if (data && data.success) {
+                    $('#modalSbuNonKonstruksi').modal('hide');
+                    window.location.href = '/perusahaan/edit/<%= perusahaan ? perusahaan.id : '' %>?tab=sbu_non_konstruksi';
+                } else {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fas fa-save"></i> Simpan';
+                    showError((data && data.message) || 'Gagal menyimpan data.');
+                }
+            }).catch(function() {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-save"></i> Simpan';
+                showError('Gagal menyimpan data.');
+            });
+        });
+    }
+
+});
+</script>
+
+<%- include('../../partials/footer') %>

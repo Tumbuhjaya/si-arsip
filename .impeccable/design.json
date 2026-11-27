@@ -1,0 +1,123 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-08-08",
+  "title": "Design System: SI Arsip",
+  "extensions": {
+    "colorMeta": {
+      "teal-bright": { "role": "primary", "displayName": "Teal Instansi", "canonical": "#00bc8c", "tonalRamp": ["#052e25", "#0a5c46", "#0e7a5f", "#00a67d", "#00bc8c"] },
+      "teal-action": { "role": "primary", "displayName": "Teal Aksi", "canonical": "#00a67d", "tonalRamp": [] },
+      "teal-mid": { "role": "primary", "displayName": "Teal Menengah", "canonical": "#0e7a5f", "tonalRamp": [] },
+      "teal-dark": { "role": "primary", "displayName": "Teal Tua", "canonical": "#0a5c46", "tonalRamp": [] },
+      "teal-deep": { "role": "primary", "displayName": "Emerald Deep", "canonical": "#052e25", "tonalRamp": [] },
+      "accent-red": { "role": "secondary", "displayName": "Aksen Merah", "canonical": "#e74c3c", "tonalRamp": [] },
+      "ink": { "role": "neutral", "displayName": "Ink", "canonical": "#102A43", "tonalRamp": [] },
+      "ink-deep": { "role": "neutral", "displayName": "Ink Dalam", "canonical": "#0F2233", "tonalRamp": [] },
+      "muted": { "role": "neutral", "displayName": "Muted", "canonical": "#5b6b7a", "tonalRamp": [] },
+      "muted-2": { "role": "neutral", "displayName": "Muted-2", "canonical": "#64748b", "tonalRamp": [] },
+      "surface-mint": { "role": "neutral", "displayName": "Surface Mint", "canonical": "#f7f9f8", "tonalRamp": [] },
+      "surface-tinted": { "role": "neutral", "displayName": "Surface Tinted", "canonical": "#eef3f1", "tonalRamp": [] },
+      "border": { "role": "neutral", "displayName": "Border", "canonical": "#e3e9e7", "tonalRamp": [] },
+      "danger-bg": { "role": "neutral", "displayName": "Danger BG", "canonical": "#fef2f2", "tonalRamp": [] },
+      "danger-border": { "role": "neutral", "displayName": "Danger Border", "canonical": "#fecaca", "tonalRamp": [] },
+      "danger-text": { "role": "neutral", "displayName": "Danger Text", "canonical": "#dc2626", "tonalRamp": [] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Identitas, judul besar, brand. Plus Jakarta Sans 800, hemat." },
+      "body": { "displayName": "Body", "purpose": "Seluruh data operasional dan isi tabel. Inter." }
+    },
+    "shadows": [
+      { "name": "ambient-low", "value": "0 1px 3px rgba(0,0,0,0.05)", "purpose": "Kartu detail modal — paling halus." },
+      { "name": "state-focus", "value": "0 0 0 3px rgba(0,123,255,0.25)", "purpose": "Ring fokus tab & elemen interaktif (legacy Bootstrap)." },
+      { "name": "active-lift", "value": "0 2px 6px rgba(0,123,255,0.3)", "purpose": "Tab aktif terangkat." },
+      { "name": "hover-soft", "value": "0 1px 4px rgba(0,188,140,0.08)", "purpose": "Field detail saat hover (teal samar)." }
+    ],
+    "motion": [
+      { "name": "state-150", "value": "transition: color .15s ease, background-color .15s ease, border-color .15s ease, box-shadow .15s ease", "purpose": "Transisi state default untuk elemen interaktif." },
+      { "name": "dash-fade-up", "value": "fadeUp 0.5s ease both; @keyframes dashFadeUp { from {opacity:0; transform:translateY(14px)} to {opacity:1; transform:translateY(0)} }", "purpose": "Masuk elemen dashboard." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "576px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Aksi utama (Tambah, Simpan). Teal terang + putih.",
+      "html": "<button type=\"button\" class=\"btn btn-primary btn-sm\"><i class=\"fas fa-plus\"></i> Tambah Perusahaan</button>",
+      "css": ".btn-primary { background-color: #00bc8c; border-color: #00bc8c; color: #fff; padding: 6px 14px; border-radius: 6px; transition: background-color .15s ease; } .btn-primary:hover { background-color: #00a67d; border-color: #00a67d; }"
+    },
+    {
+      "name": "Edit Row Button",
+      "kind": "button",
+      "refersTo": "button-warning",
+      "description": "Aksi edit baris tabel.",
+      "html": "<button type=\"button\" class=\"btn btn-warning btn-sm\"><i class=\"fas fa-edit\"></i></button>",
+      "css": ".btn-warning { background-color: #ffc107; border-color: #ffc107; color: #212529; padding: 2px 8px; border-radius: 6px; }"
+    },
+    {
+      "name": "CRUD Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Kontainer standar tiap halaman index: header judul + tools + tabel.",
+      "html": "<div class=\"card\"><div class=\"card-header\"><h3 class=\"card-title\">Daftar Perusahaan</h3><div class=\"card-tools\"><a class=\"btn btn-primary btn-sm\" href=\"#\"><i class=\"fas fa-plus\"></i> Tambah</a></div></div><div class=\"card-body\"><table class=\"table table-bordered table-striped table-datatable\"><thead><tr><th>No</th><th>Nama</th></tr></thead></table></div></div>",
+      "css": ".card { border: 1px solid #e3e9e7; border-radius: 6px; } .card-header .card-title { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; } .card-header .btn { margin-left: 5px; }"
+    },
+    {
+      "name": "Detail Card (Modal)",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Kartu detail di modal pekerjaan/personil: border-kiri teal 4px.",
+      "html": "<div class=\"detail-card\"><div class=\"card-header\"><h6><i class=\"fas fa-building\"></i> Data Perusahaan</h6></div><div class=\"card-body\"><span class=\"detail-field-label\">Nama</span><span class=\"detail-field-value\">PT Contoh</span></div></div>",
+      "css": ".detail-card { border: 1px solid #e9ecef; border-radius: .5rem; box-shadow: 0 1px 3px rgba(0,0,0,.05); overflow: hidden; } .detail-card .card-header { border-left: 4px solid #00bc8c; } .detail-card .card-header h6 { font-weight: 700; color: #343a40; } .detail-field-label { display:block; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.4px; color:#00bc8c; }"
+    },
+    {
+      "name": "Status Badge",
+      "kind": "chip",
+      "refersTo": "badge-ada",
+      "description": "Badge status kelengkapan: Ada (hijau) / Tidak (merah).",
+      "html": "<span class=\"badge badge-ada\">Ada</span>",
+      "css": ".badge-ada { background-color: #28a745; color: #fff; padding: 3px 8px; border-radius: 4px; } .badge-tidak { background-color: #dc3545; color: #fff; padding: 3px 8px; border-radius: 4px; }"
+    },
+    {
+      "name": "Sidebar Brand",
+      "kind": "nav",
+      "refersTo": "sidebar",
+      "description": "Gradien emerald + logo persegi + SI/Arsip dua warna.",
+      "html": "<a class=\"brand-link\" href=\"/\"><div class=\"brand-icon\"><i class=\"fas fa-archive\"></i></div><span class=\"brand-text\"><span style=\"color:#d9fff2\">SI</span><span style=\"color:#e74c3c\">Arsip</span></span></a>",
+      "css": ".main-sidebar { background: linear-gradient(180deg,#052e25 0%,#0a5c46 100%); } .brand-link .brand-icon { width:40px; height:40px; border-radius:12px; background:linear-gradient(140deg,rgba(255,255,255,.28),rgba(255,255,255,.06)); border:1px solid rgba(255,255,255,.35); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Trusted Vault",
+    "overview": "Brankas digital untuk data penyedia jasa konstruksi — arsip legalitas perusahaan, personil, dan pekerjaan disimpan rapi, aman, dan dapat dipercaya. Fondasi emerald tua yang teduh, aksen teal terang yang langka dan disengaja. Operate-first: kecepatan dan keterbacaan menang atas ekspresi; merek hidup pada detail presisi.",
+    "keyCharacteristics": [
+      "Emerald tua sebagai fondasi + teal terang sebagai aksen aksi yang langka",
+      "Permukaan flat dengan layering tone, bayangan hanya saat interaksi",
+      "Plus Jakarta Sans untuk identitas/heading, Inter untuk data",
+      "Radius kecil (6–12px) — solid dan teruji",
+      "Pola CRUD seragam: card-header + card-tools + tabel bergaris + badge status"
+    ],
+    "rules": [
+      { "name": "The Rarity Rule", "body": "Teal #00bc8c hanya pada ≤10% layar; kemunculannya adalah poin yang menandai aksi.", "section": "colors" },
+      { "name": "The One-Tone Rule", "body": "Permukaan arsip tetap netral; hijau/merah Bootstrap hanya untuk badge status semantik.", "section": "colors" },
+      { "name": "The Two-Voice Rule", "body": "Plus Jakarta Sans untuk identitas & heading, Inter untuk semua data; jangan ditukar.", "section": "typography" },
+      { "name": "The Interaction-Only Rule", "body": "Bayangan hanya sebagai respons state; pemisahan statis memakai layering tone + border.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do gunakan #00bc8c hanya untuk aksi & identitas.",
+      "Do pakai Plus Jakarta Sans untuk heading, Inter untuk data.",
+      "Do pertahankan pola card-header + card-tools + tabel seragam di tiap CRUD baru.",
+      "Do gunakan layering tone + border untuk pemisahan statis.",
+      "Do gunakan bahasa Indonesia untuk semua copy."
+    ],
+    "donts": [
+      "Don't tambah warna aksen di luar skala teal + aksen merah.",
+      "Don't pakai radius besar/pill pada tombol atau kartu.",
+      "Don't tambah bayangan permanen pada kartu statis.",
+      "Don't campur font ketiga atau pakai font display untuk isi tabel.",
+      "Don't menambahkan klaim faktual/testimoni tanpa konfirmasi."
+    ]
+  }
+}

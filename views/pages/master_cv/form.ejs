@@ -1,0 +1,174 @@
+<%- include('../../partials/header') %>
+<%- include('../../partials/navbar') %>
+<%- include('../../partials/sidebar') %>
+
+    <div class="content-wrapper">
+        <section class="content-header">
+            <div class="container-fluid">
+                <div class="row mb-2">
+                    <div class="col-sm-6">
+                        <h1><%= masterCv ? 'Edit' : 'Tambah' %> Master CV</h1>
+                    </div>
+                    <div class="col-sm-6">
+                        <ol class="breadcrumb float-sm-right">
+                            <li class="breadcrumb-item"><a href="/">Home</a></li>
+                            <li class="breadcrumb-item"><a href="/master-cv">Master CV</a></li>
+                            <li class="breadcrumb-item active"><%= masterCv ? 'Edit' : 'Tambah' %></li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="content">
+            <div class="container-fluid">
+                <% if (typeof error !== 'undefined' && error) { %>
+                <div class="alert alert-danger"><%= error %></div>
+                <% } %>
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Form Master CV</h3>
+                    </div>
+                    <form action="<%= masterCv ? '/master-cv/edit/' + masterCv.id : '/master-cv/tambah' %>" method="post" enctype="multipart/form-data">
+                        <div class="card-body">
+                            <div class="form-group">
+                                <label for="id_perusahaan">Perusahaan <span class="text-danger">*</span></label>
+                                <select class="form-control" id="id_perusahaan" name="id_perusahaan" required>
+                                    <option value="">-- Pilih Perusahaan --</option>
+                                    <% perusahaan.forEach(function(p) { %>
+                                    <option value="<%= p.id %>" <%= masterCv && masterCv.id_perusahaan == p.id ? 'selected' : '' %>><%= p.nama %></option>
+                                    <% }); %>
+                                </select>
+                            </div>
+                             <div class="form-group">
+                                 <label for="logo">Logo Perusahaan</label>
+                                 <div class="custom-file">
+                                     <input type="file" class="custom-file-input" id="logo" name="logo" accept=".jpg,.jpeg,.png,.svg,.gif">
+                                     <label class="custom-file-label" for="logo">Pilih file logo...</label>
+                                 </div>
+                                 <small class="text-muted">Format: JPG, JPEG, PNG, SVG, GIF (Maks 5MB)</small>
+                                 <% if (masterCv && masterCv.logo) { %>
+                                 <div class="mt-2">
+                                     <span class="badge badge-info">
+                                         <i class="fas fa-paperclip"></i> Logo saat ini: <%= masterCv.logo %>
+                                     </span>
+                                     <img src="/uploads/<%= masterCv.logo %>" alt="Logo" style="max-height:50px;margin-left:10px;">
+                                 </div>
+                                 <% } %>
+                             </div>
+                             <div class="form-group">
+                                 <label for="logo_position">Posisi Logo</label>
+                                 <select class="form-control" id="logo_position" name="logo_position">
+                                     <option value="left" <%= masterCv && masterCv.logo_position === 'left' ? 'selected' : '' %>>Kiri</option>
+                                     <option value="center" <%= masterCv && masterCv.logo_position === 'center' ? 'selected' : '' %>>Tengah</option>
+                                     <option value="right" <%= masterCv && masterCv.logo_position === 'right' ? 'selected' : '' %>>Kanan</option>
+                                     <option value="full" <%= masterCv && masterCv.logo_position === 'full' ? 'selected' : '' %>>Lebar Penuh</option>
+                                 </select>
+                             </div>
+                             <div class="row">
+                                 <div class="col-md-8">
+                                     <div class="form-group">
+                                         <label for="font">Font</label>
+                                         <select class="form-control" id="font" name="font">
+                                             <option value="" <%= masterCv && !masterCv.font ? 'selected' : '' %>>-- Default (Times New Roman) --</option>
+                                             <option value="Arial" <%= masterCv && masterCv.font === 'Arial' ? 'selected' : '' %>>Arial</option>
+                                             <option value="Arial Narrow" <%= masterCv && masterCv.font === 'Arial Narrow' ? 'selected' : '' %>>Arial Narrow</option>
+                                             <option value="Calibri" <%= masterCv && masterCv.font === 'Calibri' ? 'selected' : '' %>>Calibri</option>
+                                             <option value="Cambria" <%= masterCv && masterCv.font === 'Cambria' ? 'selected' : '' %>>Cambria</option>
+                                             <option value="Candara" <%= masterCv && masterCv.font === 'Candara' ? 'selected' : '' %>>Candara</option>
+                                             <option value="Comic Sans MS" <%= masterCv && masterCv.font === 'Comic Sans MS' ? 'selected' : '' %>>Comic Sans MS</option>
+                                             <option value="Consolas" <%= masterCv && masterCv.font === 'Consolas' ? 'selected' : '' %>>Consolas</option>
+                                             <option value="Corbel" <%= masterCv && masterCv.font === 'Corbel' ? 'selected' : '' %>>Corbel</option>
+                                             <option value="Courier New" <%= masterCv && masterCv.font === 'Courier New' ? 'selected' : '' %>>Courier New</option>
+                                             <option value="Franklin Gothic Medium" <%= masterCv && masterCv.font === 'Franklin Gothic Medium' ? 'selected' : '' %>>Franklin Gothic Medium</option>
+                                             <option value="Garamond" <%= masterCv && masterCv.font === 'Garamond' ? 'selected' : '' %>>Garamond</option>
+                                             <option value="Georgia" <%= masterCv && masterCv.font === 'Georgia' ? 'selected' : '' %>>Georgia</option>
+                                             <option value="Impact" <%= masterCv && masterCv.font === 'Impact' ? 'selected' : '' %>>Impact</option>
+                                             <option value="Lucida Console" <%= masterCv && masterCv.font === 'Lucida Console' ? 'selected' : '' %>>Lucida Console</option>
+                                             <option value="Palatino Linotype" <%= masterCv && masterCv.font === 'Palatino Linotype' ? 'selected' : '' %>>Palatino Linotype</option>
+                                             <option value="Segoe UI" <%= masterCv && masterCv.font === 'Segoe UI' ? 'selected' : '' %>>Segoe UI</option>
+                                             <option value="Tahoma" <%= masterCv && masterCv.font === 'Tahoma' ? 'selected' : '' %>>Tahoma</option>
+                                             <option value="Times New Roman" <%= masterCv && masterCv.font === 'Times New Roman' ? 'selected' : '' %>>Times New Roman</option>
+                                             <option value="Trebuchet MS" <%= masterCv && masterCv.font === 'Trebuchet MS' ? 'selected' : '' %>>Trebuchet MS</option>
+                                             <option value="Verdana" <%= masterCv && masterCv.font === 'Verdana' ? 'selected' : '' %>>Verdana</option>
+                                         </select>
+                                     </div>
+                                 </div>
+                                 <div class="col-md-4">
+                                     <div class="form-group">
+                                         <label for="font_size">Ukuran Font (pt)</label>
+                                         <select class="form-control" id="font_size" name="font_size">
+                                             <option value="" <%= masterCv && !masterCv.font_size ? 'selected' : '' %>>-- Default (10 pt) --</option>
+                                             <option value="8" <%= masterCv && masterCv.font_size == 8 ? 'selected' : '' %>>8</option>
+                                             <option value="9" <%= masterCv && masterCv.font_size == 9 ? 'selected' : '' %>>9</option>
+                                             <option value="10" <%= masterCv && masterCv.font_size == 10 ? 'selected' : '' %>>10</option>
+                                             <option value="11" <%= masterCv && masterCv.font_size == 11 ? 'selected' : '' %>>11</option>
+                                             <option value="12" <%= masterCv && masterCv.font_size == 12 ? 'selected' : '' %>>12</option>
+                                             <option value="14" <%= masterCv && masterCv.font_size == 14 ? 'selected' : '' %>>14</option>
+                                             <option value="16" <%= masterCv && masterCv.font_size == 16 ? 'selected' : '' %>>16</option>
+                                             <option value="18" <%= masterCv && masterCv.font_size == 18 ? 'selected' : '' %>>18</option>
+                                             <option value="20" <%= masterCv && masterCv.font_size == 20 ? 'selected' : '' %>>20</option>
+                                             <option value="22" <%= masterCv && masterCv.font_size == 22 ? 'selected' : '' %>>22</option>
+                                             <option value="24" <%= masterCv && masterCv.font_size == 24 ? 'selected' : '' %>>24</option>
+                                             <option value="26" <%= masterCv && masterCv.font_size == 26 ? 'selected' : '' %>>26</option>
+                                             <option value="28" <%= masterCv && masterCv.font_size == 28 ? 'selected' : '' %>>28</option>
+                                             <option value="36" <%= masterCv && masterCv.font_size == 36 ? 'selected' : '' %>>36</option>
+                                             <option value="48" <%= masterCv && masterCv.font_size == 48 ? 'selected' : '' %>>48</option>
+                                             <option value="72" <%= masterCv && masterCv.font_size == 72 ? 'selected' : '' %>>72</option>
+                                         </select>
+                                     </div>
+                                 </div>
+                             </div>
+                             <div class="form-group">
+                                 <label for="uraian">Uraian</label>
+                                 <textarea class="form-control" id="uraian" name="uraian" rows="5"><%= masterCv && masterCv.uraian ? masterCv.uraian : '' %></textarea>
+                             </div>
+                        </div>
+                        <div class="card-footer">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save"></i> Simpan
+                            </button>
+                            <a href="/master-cv" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left"></i> Kembali
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </div>
+
+<%- include('../../partials/footer') %>
+<script src="https://cdn.ckeditor.com/ckeditor5/35.0.0/classic/ckeditor.js"></script>
+<script>
+$(function() {
+    // Tampilkan nama file pada label custom-file
+    $('.custom-file-input').on('change', function() {
+        var fileName = $(this).val().split('\\').pop();
+        if (fileName) $(this).next('.custom-file-label').addClass('selected').text(fileName);
+    });
+
+    // Inisialisasi Tom Select untuk dropdown Perusahaan
+    var perusahaanEl = document.getElementById('id_perusahaan');
+    if (perusahaanEl && typeof TomSelect !== 'undefined' && !perusahaanEl.tomselect) {
+        new TomSelect(perusahaanEl, {
+            allowEmptyOption: false,
+            placeholder: '-- Pilih Perusahaan --'
+        });
+    }
+
+    // Inisialisasi CKEditor untuk textarea uraian dengan plugins tambahan
+    if (document.getElementById('uraian')) {
+        ClassicEditor.create(document.querySelector('#uraian'), {
+            // Enable image upload via base64 (no server needed)
+            image: {
+                toolbar: ['imageTextAlternative', '|', 'imageStyle:alignLeft', 'imageStyle:alignCenter', 'imageStyle:alignRight']
+            },
+            // Enable table
+            table: {
+                contentToolbar: [ 'tableColumn', 'tableRow', 'mergeTableCells' ]
+            }
+        });
+    }
+});
+</script>

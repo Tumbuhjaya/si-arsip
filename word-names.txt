@@ -1,0 +1,120 @@
+1 || Belanja Jasa Konsultansi Perencanaan Penataan Ruang-Jasa Perencanaan Wilayah- Jasa Konsultansi Feasibility Studi Tempat Pengolahan Sampah Terpadu Mojorejo || Badan Perencanaan Pembangunan, Riset dan Inovasi Daerah Kabupaten Sukoharjo
+2 || Penyusunan Kajian Addendum AMDAL SPALD-T Banjardowo || Badan Perencanaan Pembangunan  Daerah Kota Semarang
+3 || Update Database Jaringan Irigasi || Dinas Pekerjaan Umum dan Penataan Ruang Kabupaten Kudus
+4 || Kajian Optimalisasi Biaya Operasional Kendaraan (BOK) Bus Rapid Transit (BRT)  || Badan Riset dan Inovasi Daerah Kota Semarang
+5 || Belanja Jasa Konsultansi Pemutakhiran Database Pertanahan || Dinas Pekerjaan Umum dan Penataan Ruang Kabupaten Sukoharjo
+6 || Masterplan Aglomerasi Rawa Pening - Kopeng - Borobudur Provinsi Jawa Tegah || Dinas Kepemudaan, Olahraga, dan Pariwisata Provinsi Jawa Tengah
+7 || Penyusunan Peta Dasar RDTR Trangkil Kabupaten Pati || Dinas Pekerjaan Umum dan Penataan Ruang Kabupaten Pati
+8 || Studi Perencanaan Lanjutan Trem Kota Semarang || Dinas Perhubungan Kota Semarang
+9 || Penyusunan Masterplan Transportasi Tidak Bermotor || Badan Perencanaan Pembangunan  Daerah Kota Semarang
+10 || Jasa Konaultansi Berorientasi Layanan-Jasa Studi Penelitian dan Bantuan Teknik RTBL Kota Lama Banyumas || Dinas Pekerjaan Umum Kabupaten Banyumas
+11 || Jasa Konsultansi Inventarisasi Infrastruktur Kawasan Perkotaan Sumpiuh || Dinas Perumahan dan Kawasan Permukiman Kabupaten Banyumas
+12 || Studi Potensi Integrasi Trem Tahun Anggaran 2023 || Dinas Perhubungan Kota Semarang
+13 || Inventarisasi Infrastruktur Perkotaan Purwokerto || Dinas Perumahan dan Kawasan Permukiman Kabupaten Banyumas
+14 || Penyusunan Draft Perwal Masterplan Air Limbah Kota Semarang || Badan Perencanaan Pembangunan  Daerah Kota Semarang
+15 || Penyusunan Dokumen Perencanaan Pengadaan Tanah RTH Benoyo Kota Salatiga || Dinas Perumahan dan Kawasan Permukiman Kota Salatiga
+16 || Peta Identifikasi Ruang Milik Jalan Kota Semarang || Dinas Pekerjaan Umum Kota Semarang
+17 || FS Interkoneksi Penghubung Pusat Pelayanan || Dinas Penataan Ruang Kota Semarang
+18 || Basic Design Jalur Trem Trase Timur || Dinas Perhubungan Kota Semarang
+19 || Jasa Konsultansi Penyusunan RDTR || Dinas Pekerjaan Umum dan Penataan Ruang Kabupaten Pekalongan
+20 || Pengolahan Data Citra Satelit dan Peta Dasar Kecamatan Mandiraja Kabupaten Banjarnegara || Dinas Pekerjaan Umum dan Penataan Ruang Kabupaten Banjarnegara
+21 || Belanja Jasa Konsultansi Perencanaan Perencanaan Penyusunan Strategi Sanitasi Kabupaten || Badan Perencanaan, Penelitian dan Pengembangan Daerah Kabupaten Sukoharjo
+22 || Penyusunan Dokumen Perencanaan Pengadaan Tanah Perluasan Makam Blondo Celong || Dinas Perumahan dan Kawasan Permukiman Kota Salatiga
+23 || Penyusunan Dokumen Feasibility Study (FS) Terminal Tipe A Purworejo || Kementerian Perhubungan Direktorat Jenderal Perhubungan Darat Balai Pengelola Transportasi Darat Wilayah X Jawa Tengah dan Daerah Istimewa Yogyakarta
+24 || Penyusunan Dokumen RP2KPKPK (Rencana Pencegahan dan Peningkatan Kualitas Perumahan Kumuh dan Permukiman Kumuh) Kabupaten Banyumas || Dinas Perumahan dan Kawasan Permukiman Kabupaten Banyumas
+25 || Belanja Jasa Konsultansi Perencanaan Penataan Ruang-Jasa Perencanaan Wilayah- Jasa Konsultansi Lingkungan ; Jasa Konsultansi Lingkungan (Penyusunan Dokumen Kebijakan dan Strategi Daerah Bidang Air Minum Kabupaten Sukoharjo Tahun 2022-2026) || Badan Perencanaan, Penelitian dan Pengembangan Daerah Kabupaten Sukoharjo
+26 || Review Masterplan Terminal Kutoarjo || Dinas Perhubungan Provinsi Jawa Tengah
+27 || Survei Usulan Musrenbang || Badan Perencanaan, Penelitian dan Pengembangan Daerah Kota Salatiga
+28 || Belanja Jasa Konsultansi Studi Kelayakan Sistem Pengelolaan Air Limbah Domestik Regional (Kawasan Surakarta, Karanganyar dan Sukoharjo) || Dinas Pekerjaan Umum Bina Marga dan Cipta Karya Provinsi Jawa Tengah
+29 || Penyusunan Rencana Pengelolaan Klinik PKP || Dinas Perumahan Rakyat dan Kawasan Permukiman Provinsi Jawa Tengah
+30 || Belanja Jasa Konsultansi Peyusunan RDTR Kawasan Perkotaan Banyumas Terhadap Pedoman Penyusunan RDTR || Dinas Perumahan dan Kawasan Permukiman Kabupaten Banyumas
+31 || Review Rencana Induk Pengelolaan Persampahan di Kabupaten Jepara || Badan Perencanaan Pembangunan, Penelitian dan Pengembangan Daerah Kabupaten Jepara
+32 || Updating Data Base Jalan || Dinas Pekerjaan Umum dan Penataan Ruang Kabupaten Kudus
+33 || Jasa Konsultansi Penyusunan AMDAL Pasar Weleri || Dinas Lingkungan Hidup Kabupaten Kendal
+34 || Penyusunan Dokumen Environmental Health Risk Assesment (EHRA) Kota Semarang || Badan Perencanaan Pembangunan  Daerah Kota Semarang
+35 || Belanja Jasa Konsultansi Inventarisasi Infrastruktur Perkotaan Ajibarang || Dinas Perumahan dan Kawasan Permukiman Kabupaten Banyumas
+36 || Jasa Konsultansi Penilaian AMDAL Pasar Weleri || Dinas Lingkungan Hidup Kabupaten Kendal
+37 || Perencanaan Pengadaan Tanah Ruang Terbuka Hijau (RTH) Publik Pancuran Kota Salatiga || Dinas Perumahan dan Kawasan Permukiman Kota Salatiga
+38 || Perencanaan Review Rencana Induk Sistem Pengembangan Air Minum (RISPAM) Kabupaten Sukoharjo || Badan Perencanaan, Penelitian dan Pengembangan Daerah Kabupaten Sukoharjo
+39 || Masterplan TPA Ngronggo || Dinas Lingkungan Hidup Kota Salatiga
+40 || Penyusunan RDTR Perkotaan Sokaraja Terhadap Pedoman Penyusunan RDTR || Dinas Perumahan dan Kawasan Permukiman Kabupaten Banyumas
+41 || Studi Kelayakan (FS) Perluasan Lahan TPA || Dinas Perumahan, Kawasan Permukiman dan Lingkungan Hidup Kabupaten Kudus
+42 || DED  Sistem Pengelolaan Limbah Domestik (SPALD) Terpusat Parapat Provinsi Sumatera Utara || Kementerian Pekerjaan Umum Direktorat Jenderal Cipta Karya Satker Direktorat Pengembangan Penyehatan Lingkungan Permukiman
+43 || Penyusunan RDTR Kecamatan Boyolali Tahun 2019 || Dinas Pekerjaan Umum dan Penataan Ruang Kabupaten Boyolali
+44 || Kajian Pengembangan Tempat Pembuangan Akhir (TPA) Kabupaten Jepara || Badan Perencanaan Pembangunan, Penelitian dan Pengembangan Daerah Kabupaten Jepara
+45 || Studi Pengembangan Kawasan Permukiman Perdesaan Pendukung Kawasan Strategis Sosial Budaya Kab. Magelang || Dinas Perumahan Rakyat dan Kawasan Permukiman Kabupaten Magelang
+46 || Perencanaan Teknis Manajemen Persampahan (PTMP) dan Detail Engineering Design (DED) Sistem Penanganan Persampahan Kabupaten Rembang dan Penyusunan DED TPA Kota Tegal dan Kabupaten Blora || Kementerian Pekerjaan Umum dan Perumahan Rakyat Direktorat Jenderal Cipta Karya Direktorat Pengembangan Penyehatan Lingkungan Permukiman Satuan Kerja Pengembangan Sistem Penyehatan Lingkungan Permukiman Provinsi Jawa Tengah
+47 || Penyusunan RDTR Kecamatan Cepogo Tahun 2018 || Dinas Pekerjaan Umum dan Penataan Ruang Kabupaten Boyolali
+48 || Masterplan Agro Edu Wisata Kecamatan Gunungpati dan Kecamatan Mijen Kota Semarang || Badan Perencanaan Pembangunan  Daerah Kota Semarang
+49 || Belanja Jasa Konsultan Penyusunan Masterplan Pengelolaan Limbah Industri Kecil/Menengah Kota Surakarta || Dinas Lingkungan Hidup Kota Surakarta
+50 || Penyusunan Outline Plan dan DED Air Limbah  || Kementerian Pekerjaan Umum dan Perumahan Rakyat Direktorat Jenderal Cipta Karya Direktorat Pengembangan Penyehatan Lingkungan Permukiman Satuan Kerja Pengembangan Sistem Penyehatan Lingkungan Permukiman Provinsi Jawa Tengah
+51 || Review Rencana Tata Ruang Wilayah Kabupaten Penajam Paser Utara || Badan Perencanaan Penelitian dan Pengembangan Kabupaten Penajam Paser Utara
+52 || Penyusunan Masterplan Desa Wisata Kandri dan Sekitarnya Kota Semarang || Badan Perencanaan Pembangunan  Daerah Kota Semarang
+53 || Pembuatan Peta Planning Kota Semarang || Dinas Tata Kota dan Perumahan Kota Semarang
+54 || Faslitiasi Penyusunan PTMP dan RTR Sistem Penanganan Persampahan || Kementerian Pekerjaan Umum dan Perumahan Rakyat Direktorat Jenderal Cipta Karya Direktorat Pengembangan Penyehatan Lingkungan Permukiman Satuan Kerja Pengembangan Sistem Penyehatan Lingkungan Permukiman Provinsi Jawa Tengah
+55 || Jasa Konsultansi Revisi Raperda dan Materi Teknis RDTR Perkotaan Banyumas || Dinas Cipta Karya Kebersihan dan Tata Ruang Kabupaten Banyumas
+56 || Fasilitasi Penyusunan Rancangan Peraturan Daerah Bangunan Gedung Kabupaten Magetan (RPD-13) || Kementrian Pekerjaan Umum Direktorat Jenderal Cipta Karya Satuan Kerja Non Vertikal Tertentu Penataan Bangunan dan Lingkungan Jawa Timur
+57 || Studi Penyusunan Pemetaan Potensi Lahan Pertanian Pangan Berkelanjutan/LP2B || Badan Perencanaan Pembangunan Daerah Kabupaten Pemalang
+58 || Penyusunan Master Plan Pertembakauan di Kabupaten Kendal || Badan Perencanaan Pembangunan Daerah Kabupaten Kendal
+59 || Penyusunan Studi (Lanjutan) RDTR Kecamatan Boja || Dinas Cipta Karya dan Tata Ruang Kabupaten Kendal
+60 || Penyusunan Rencana Strategis (Renstra) Pesisir || Badan Perencanaan dan Pembangunan Daerah Kabupaten Pati
+61 || Penyusunan Database Infrastruktur (Database Jalan) Kota Salatiga || Badan Perencanaan Pembangunan Daerah Kota Salatiga
+62 || Penyusunan Rencana Pengembangan dan Pengelolaan DAS Kabupaten Banyumas || Badan Perencanaan Pembangunan Daerah Kabupaten Banyumas
+63 || Penyusunan Dokumen Kajian Lingkungan Hidup Strategis Rencana Detail Tata Ruang (RDTR) Kawasan Wisata Baturaden || Badan Perencanaan Pembangunan Daerah Kabupaten Banyumas
+64 || Penyusunan Database Bangunan Perumahan dan Permukiman Kelurahan Kauaman Kidul || Dinas Cipta Karya dan Tata Ruang Kota Salatiga
+65 || Monitoring Kegiatan Konstruksi TPA Kabupaten Karanganyar || Kementrian Pekerjaan Umum Direktorat Jenderal Cipta Karya Direktorat Pengembangan Penyehatan Lingkungan Satuan Kerja Pengembangan Penyehatan Lingkungan Permukiman Jawa Tengah
+66 || Studi Evaluasi Jaringan Trayek AKDP Se-Jateng || Dinas Perhubungan, Komunikasi dan Informatika Provinsi Jawa Tengah
+67 || Penyusunan Rencana Zonasi Wilayah Pesisir dan Pulau-Pulau Kecil (RZWP3K) Provinsi Jawa Tengah || Dinas Kelautan dan Perikanan Provinsi Jawa Tengah
+68 || Pembuatan Peta Pembinaan Kompetensi dan Pelatihan Konstruksi || Kementrian Pekerjaan Umum Badan Pembinaan Konstruksi Satuan Kerja Pusat Pembinaan Kompetensi dan Pelatihan Konstruksi
+69 || Penyusunan Sistem Informasi Geografis Permukiman Kumuh Kelurahan Sidorejo Lor dan Bugel || Dinas Cipta Karya dan Tata Ruang Kota Salatiga
+70 || Penyusunan DED Kawasan Minapolitan Kabupaten Banjarnegara || Badan Perencanaan Pembangunan Daerah Kabupaten Banjarnegara
+71 || Perencanaan Teknis Manajemen Persampahan dan DED Kota Magelang, Kab. Temanggung dan Purbalingga || Kementerian Pekerjaan Umum Direktorat Jenderal Cipta Karya Satker Direktorat Pengembangan Penyehatan Lingkungan Permukiman
+72 || DED Permukiman Kumuh dan Nelayan Kecamatan Tugu dan Genuk || Dinas Tata Kota dan Perumahan Kota Semarang
+73 || Penyusunan Sistem Informasi Geografis Sumber Daya Air (Air, Sumber Air dan Daya Air) Berbasis Citra Satelit Kabupaten Jepara Bagian Utara || Dinas Bina Marga Pengairan dan Energi Sumber Daya Mineral
+74 || Penyusunan Studi Masterplan Tembakau (DBHCHT) Kabupaten Demak || Badan Perencanaan Pembangunan Daerah Kabupaten Demak
+75 || AMDAL Jalan Mijen-Manyaran || Dinas Bina Marga Kota Semarang
+76 || Penyusunan Database Sistem Informasi Drainase Kota || Badan Perencanaan Pembangunan Daerah Kabupaten Jepara
+77 || Penyusunan FS Minapolitan di Kecamatan Rowokel dan Ayah || Dinas Peternakan Perikanan dan Kelautan Kabupaten Kebumen
+78 || Studi Inventarisasi Pengembang Perumahan Kota Semarang || Dinas Tata Kota dan Perumahan Kota Semarang
+79 || Study Manajemen dan Rekayasa Lalu Lintas Jalur Semarang-Solo pada Ruas Jalan Semarang-Bawen || Dinas Perhubungan, Komunikasi dan Informatika Provinsi Jawa Tengah
+80 || Pengadaan Jasa Konsultansi Pekerjaan Penyusunan Sistem Informasi Geografis Jalan Kabupaten Jepara Bagian Utara || Dinas Pekerjaan Umum dan Energi Sumber Daya Mineral Kabupaten Jepara
+81 || Studi Inventarisasi Kawasan Kumuh di Lingkungan Permukiman Nelayan di Kecamatan Tugu dan Genuk Kota Semarang || Dinas Tata Kota dan Perumahan Kota Semarang
+82 || Penyusunan Rencana Tata Bangunan dan Lingkungan (RTBL) Kota Ketanggungan Kabupaten Brebes || Dinas Pekerjaan Umum dan Tata Ruang Kabupaten Brebes
+83 || Penyusunan Feasibility Study Terminal Muntilan Kabupaten Magelang TA 2010 || Dinas Perhubungan Kabupaten Magelang
+84 || Pemetaan Tipologi Tanah Pertanian Untuk Pengembangan Produksi Tembakau (Petani Tembakau dan Pengrajin Tembakau) (Peta Tematik dan Peta Screen) || Badan Perencanaan Pembangunan Daerah Kabupaten Demak
+85 || Interpretasi  Citra Satelit Kabupaten Magelang Tahun 2010 || Badan Perencanaan Pembangunan Daerah Kabupaten Magelang
+86 || Pendataan Inventarisasi dan Evaluasi Kawasan Bencana Tanah Longsor Kabupaten Kudus || Dinas Bina Marga, Pengairan, Energi dan Sumber Daya Mineral Kabupaten Kudus
+87 || Perencanaan dan Pengawasan Review RPIJM Keciptakaryaan Kota Salatiga || Dinas Tata Kota Kota Salatiga
+88 || Pekerjaan Jasa Konsultansi Monitoring, Evaluasi dan Pelaporan || Dinas Tata Kota Kota Salatiga
+89 || DED Penataan dan Pengembangan RTBL Jl. Gajahmada Kota Semarang || Dinas Tata Kota dan Perumahan Kota Semarang
+90 || Pengumpulan, Updating dan Analisa Data Informasi Capaian Target Kinerja Program dan Kegiatan || Badan Perencanaan Pembangunan Daerah Kabupaten Semarang
+91 || Penyusunan Raperda Revisi Rencana Tata Ruang Wilayah (RTRW) Kota Pekalongan || Badan Perencanaan Pembangunan Daerah Kota Pekalongan
+92 || Penyusunan Masterplan Pembangunan Ekonomi Daerah || Badan Perencanaan Pembangunan Daerah Kabupaten Pekalongan
+93 || Penyusunan Raperda Revisi Rencana Tata Ruang Wilayah (RTRW) Kabupaten Kendal || Dinas Cipta Karya dan Tata Ruang Kabupaten Kendal
+94 || Evaluasi Kinerja Sanimas 2009 || Kementrian Pekerjaan Umum Direktorat Jenderal Cipta Karya Direktorat Pengembangan Penyehatan Lingkungan Satuan Kerja Pengembangan Penyehatan Lingkungan Permukiman Jawa Tengah
+95 || Penyusunan Rencana Detail Tata Ruang Kawasan Perkotaan || Badan Perencanaan Pembangunan Daerah Kabupaten Aceh Utara
+96 || Penyusunan Master Plan Kawasan Agropolitan  Kabupaten Pekalongan Tahun Anggaran 2008 || Badan Perencanaan Pembangunan Daerah Kabupaten Pekalongan
+97 || Pemetaan Ekonomi Daerah Kabupaten Purworejo Tahun Anggaran 2008 || Badan Perencaan Pembangunan Daerah Kabupaten Purworejo
+98 || Penyusunan Rencana Tata Bangunan dan Lingkungan (RTBL) Kota Semarang || Dinas Tata Kota dan Perumahan Kota Semarang
+99 || Pembuatan Sistem Informasi Geografis || Dinas Bina Marga Provinsi Jawa Tengah
+100 || Penyusunan Revisi Rencana Umum Tata Ruang Kota Ibukota Kecamatan (RUTRK IKK) Muntilan Kabupaten Magelang || Badan Perencanaan Pembangunan Daerah Kabupaten Magelang
+101 || Penyusunan Sistem Informasi/Database Jalan || Dinas Pekerjaan Umum Kabupaten Grobogan
+102 || Penyusunan Sistem Informasi Perencanaan Pembangunan Daerah (SIPPD) Kabupaten Magelang || Badan Perencanaan Pembangunan Daerah Kabupaten Magelang
+103 || Penyusunan Program Pembuatan Neraca Barang Pada Dinas Bina Marga Provinsi Jawa Tengah || Dinas Bina Marga Provinsi Jawa Tengah
+104 || Inventarisasi Data Perumahan dan Permukiman Kabupaten Demak || Badan Perencanaan Pembangunan Daerah Kabupaten Demak
+105 || Penyusunan Sistem Informasi Sarana dan Prasarana Perkotaan Kota Lhokseumawe || Badan Perencanaan Pembangunan Daerah Kota Lhokseumawe
+106 || Penyusunan Rencana Teknis Ruang Kawasan Industri Bawen (Studi Awal) || Badan Perencanaan Pembangunan Daerah Kabupaten Semarang
+107 || Penyusunan Rencana Detail Tata Ruang Kawasan Perkotaan Ibukota Kecamatan Pabelan || Badan Perencanaan Pembangunan Daerah Kabupaten Semarang
+108 || Konsultansi Kajian dan Analisa Pemanfaatan Aset Daerah Pada Kegiatan Kajian Terhadap Pendayagunaan Aset Daerah || Dinas Pendapatan dan Pengelolaan Aset Daerah Provinsi Jawa Tengah
+109 || Pembuatan Pedoman Teknis Pengelolaan Kawasan Lindung di Luar Kawasan Hutan Tahun Anggaran 2008 || Badan Lingkungan Hidup Jawa Tengah
+110 || Penyusunan Profil Daerah Kabupaten Semarang Tahun 2009 || Badan Perencanaan Pembangunan Daerah Kabupaten Semarang
+111 || Penyusunan Fasilitas LLAJ Tahun 2010 - 2014 || Departemen Perhubungan Direktorat Jenderal Perhubungan Darat Satuan Kerja Pengembangan Lalu Lintas dan Angkutan Jalan Jawa Tengah
+112 || Survey Unjuk Kerja Jalur Alternatif di Wilayah Perhubungan Brebes dan Cilacap (GIS) || Dinas Perhubungan, Komunikasi dan Informatika Provinsi Jawa Tengah
+113 || Penyusunan Rencana Detail Tata Ruang (RDTR) Kawasan Industri Tengaran || Badan Perencanaan Pembangunan Daerah Kabupaten Semarang
+114 || Penyusunan Rencana Detail Tata Ruang Wilayah Kota Salatiga || Dinas Tata Kota Kota Salatiga
+115 || Masterplan Drainase Kota Salatiga || Badan Perencanaan Pembangunan Daerah Kota Salatiga
+116 || Penyusunan Database Bangunan Perumahan dan Permukiman Kelurahan Ledok || Dinas Cipta Karya dan Tata Ruang Kota Salatiga
+117 || Penyusunan Studi Masterplan Pengelolaan DAS Comal || Badan Perencanaan Pembangunan Daerah Kabupaten Pemalang
+118 || Jasa Konsultansi Penyusunan Profil Hasil Pencapaian Pembinaan Kompetensi dan Pelatihan Konstruksi 2010-2014 || Kementrian Pekerjaan Umum Badan Pembinaan Konstruksi Satuan Kerja Pusat Pembinaan Kompetensi dan Pelatihan Konstruksi
+119 || Jasa Konsultansi Penyusunan Kajian Limbah Pencemar Lingkungan dan Strategi Penanganannya di Kota Surakarta Tahun 2014 || Badan Perencanaan Pembangunan Daerah Kota Surakarta
+120 || Penyusunan Rencana Wilayah Tambang Bahan Galian Golongan C Di Kabupaten Brebes || Dinas Pengairan Energi dan Sumber Daya Mineral Kabupaten Brebes

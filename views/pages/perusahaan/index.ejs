@@ -1,0 +1,75 @@
+<%- include('../../partials/header') %>
+<%- include('../../partials/navbar') %>
+<%- include('../../partials/sidebar') %>
+
+    <div class="content-wrapper">
+        <section class="content-header">
+            <div class="container-fluid">
+                <div class="row mb-2">
+                    <div class="col-sm-6">
+                        <h1>Data Perusahaan</h1>
+                    </div>
+                    <div class="col-sm-6">
+                        <ol class="breadcrumb float-sm-right">
+                            <li class="breadcrumb-item"><a href="/">Home</a></li>
+                            <li class="breadcrumb-item active">Perusahaan</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="content">
+            <div class="container-fluid">
+                <% if (typeof error !== 'undefined' && error) { %>
+                <div class="alert alert-danger"><%= error %></div>
+                <% } %>
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Daftar Perusahaan</h3>
+                        <div class="card-tools">
+                            <a href="/perusahaan/tambah" class="btn btn-primary btn-sm">
+                                <i class="fas fa-plus"></i> Tambah Perusahaan
+                            </a>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <table class="table table-bordered table-striped table-datatable">
+                            <thead>
+                                <tr>
+                                    <th width="50">No</th>
+                                    <th>Nama Perusahaan</th>
+                                    <th width="1">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% if (perusahaan.length > 0) { %>
+                                <% perusahaan.forEach(function(item, index) { %>
+                                <tr>
+                                    <td><%= index + 1 %></td>
+                                    <td><%= item.nama %></td>
+                                    <td class="table-actions">
+                                        <a href="/perusahaan/edit/<%= item.id %>" class="btn btn-warning btn-sm" title="Edit">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        <a href="/perusahaan/hapus/<%= item.id %>" class="btn btn-danger btn-sm" title="Hapus"
+                                           onclick="event.preventDefault(); var _url=this.href; confirmDelete('Data ini akan dihapus permanen.', function(){ window.location=_url; })">
+                                            <i class="fas fa-trash"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                <% }); %>
+                                <% } else { %>
+                                <tr>
+                                    <td colspan="3" class="text-center">Belum ada data perusahaan.</td>
+                                </tr>
+                                <% } %>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+<%- include('../../partials/footer') %>

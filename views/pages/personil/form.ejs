@@ -1,0 +1,1897 @@
+<%- include('../../partials/header') %>
+<link rel="stylesheet" href="/vendor/tom-select/css/tom-select.bootstrap4.min.css">
+<script src="/vendor/tom-select/js/tom-select.complete.min.js"></script>
+<style>
+    .ttd-grid { display: flex; flex-wrap: wrap; gap: .75rem; }
+    .ttd-item { position: relative; width: 150px; padding: .35rem; border: 1px solid #dee2e6; border-radius: .5rem; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+    .ttd-item-link { display: flex; align-items: center; justify-content: center; height: 90px; overflow: hidden; border-radius: .35rem; background: #f8f9fa; }
+    .ttd-item-link img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .ttd-item-nama { margin-top: .35rem; font-size: .75rem; color: #6c757d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ttd-item .btn-hapus-ttd, .ttd-item .btn-batal-ttd { position: absolute; top: -.55rem; right: -.55rem; width: 26px; height: 26px; padding: 0; border-radius: 50%; line-height: 1; }
+    .ttd-item.ttd-pending { border-style: dashed; border-color: #17a2b8; }
+    .ttd-item-badge { position: absolute; left: .35rem; top: .35rem; font-size: .65rem; }
+</style>
+<%- include('../../partials/navbar') %>
+<%- include('../../partials/sidebar') %>
+
+    <div class="content-wrapper">
+        <section class="content-header">
+            <div class="container-fluid">
+                <div class="row mb-2">
+                    <div class="col-sm-6">
+                        <h1><%= personil ? 'Edit' : 'Tambah' %> Personil</h1>
+                    </div>
+                    <div class="col-sm-6">
+                        <ol class="breadcrumb float-sm-right">
+                            <li class="breadcrumb-item"><a href="/">Home</a></li>
+                            <li class="breadcrumb-item"><a href="/personil">Personil</a></li>
+                            <li class="breadcrumb-item active"><%= personil ? 'Edit' : 'Tambah' %></li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="content">
+            <div class="container-fluid">
+                <% if (typeof error !== 'undefined' && error) { %>
+                <div class="alert alert-danger"><%= error %></div>
+                <% } %>
+                <form action="<%= personil ? '/personil/edit/' + personil.id : '/personil/tambah' %>" method="post" enctype="multipart/form-data">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">Form Personil</h3>
+                            <div class="card-tools">
+                                <% if (personil) { %>
+                                <a href="/personil/berkas/gabung/<%= personil.id %>" target="_blank" rel="noopener" class="btn btn-info btn-sm" id="btnGabungBerkas" title="Gabungkan dokumen pendidikan, sertifikat, KTP, NPWP, dan informal ke satu PDF">
+                                    <i class="fas fa-file-pdf"></i> Berkas
+                                </a>
+                                <% } %>
+                                <button type="submit" class="btn btn-primary btn-sm">
+                                    <i class="fas fa-save"></i> Simpan
+                                </button>
+                                <a href="/personil" class="btn btn-secondary btn-sm">
+                                    <i class="fas fa-arrow-left"></i> Kembali
+                                </a>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <ul class="nav nav-tabs" id="custom-tabs-personil" role="tablist">
+                                <li class="nav-item">
+                                    <a class="nav-link active" id="tab-data-tab" data-toggle="pill" href="#tab-data" role="tab" aria-controls="tab-data" aria-selected="true">
+                                        <i class="fas fa-user"></i> Data Personil
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" id="tab-pendidikan-tab" data-toggle="pill" href="#tab-pendidikan" role="tab" aria-controls="tab-pendidikan" aria-selected="false">
+                                        <i class="fas fa-graduation-cap"></i> Pendidikan
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" id="tab-sertifikat-tab" data-toggle="pill" href="#tab-sertifikat" role="tab" aria-controls="tab-sertifikat" aria-selected="false">
+                                        <i class="fas fa-certificate"></i> Sertifikat Keahlian
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" id="tab-informal-tab" data-toggle="pill" href="#tab-informal" role="tab" aria-controls="tab-informal" aria-selected="false">
+                                        <i class="fas fa-award"></i> Informal
+                                    </a>
+                                </li>
+                            </ul>
+                            <div class="tab-content pt-3" id="custom-tabs-personil-content">
+                                <div class="tab-pane fade show active" id="tab-data" role="tabpanel" aria-labelledby="tab-data-tab">
+                                    <div class="form-group">
+                                        <label for="nama">Nama Lengkap <span class="text-danger">*</span></label>
+                                        <input type="text" class="form-control" id="nama" name="nama"
+                                               value="<%= personil ? personil.nama : '' %>" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="alamat">Alamat</label>
+                                        <textarea class="form-control" id="alamat" name="alamat" rows="3"><%= personil ? personil.alamat || '' : '' %></textarea>
+                                    </div>
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="form-group">
+                                                <label>Tempat Lahir</label>
+                                                <select id="lokasi" name="lokasi" class="form-control form-control-select2" placeholder="Pilih Tempat Lahir...">
+                                                    <% var lokasiRows = (typeof lokasiRows !== 'undefined' && lokasiRows) ? lokasiRows : []; %>
+                                                    <% if (!personil) { %>
+                                                    <option value="">-- Pilih Lokasi --</option>
+                                                    <% } %>
+                                                    <option value="nasional" <%= lokasiType === 'nasional' ? 'selected' : '' %>>Republik Indonesia</option>
+                                                    <% var grouped = {}; lokasiRows.forEach(function(r) { if (!grouped[r.provinsi]) grouped[r.provinsi] = []; grouped[r.provinsi].push(r); }); %>
+                                                    <% var selIds = (typeof selectedLokasi !== 'undefined' && selectedLokasi) ? selectedLokasi : []; %>
+                                                    <% Object.keys(grouped).forEach(function(prov) { %>
+                                                    <optgroup label="Provinsi <%= prov %>">
+                                                        <option value="<%= prov %>" <%= selIds.indexOf(prov) !== -1 ? 'selected' : '' %>>Provinsi <%= prov %></option>
+                                                        <% grouped[prov].forEach(function(r) { %>
+                                                        <option value="<%= r.id %>" <%= selIds.indexOf(String(r.id)) !== -1 ? 'selected' : '' %>><%= r.kabupaten_kota %> (<%= r.provinsi %>)</option>
+                                                        <% }); %>
+                                                    </optgroup>
+                                                    <% }); %>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="form-group">
+                                                <label for="tanggal_lahir">Tanggal Lahir</label>
+                                                <input type="date" class="form-control" id="tanggal_lahir" name="tanggal_lahir"
+                                                       value="<%= personil ? personil.tanggal_lahir || '' : '' %>">
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="row">
+                                        <div class="col-md-4">
+                                            <div class="form-group">
+                                                <label>Dokumen KTP</label>
+                                                <div class="custom-file">
+                                                    <input type="file" class="custom-file-input" id="berkas_ktp" name="berkas_ktp" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+                                                    <label class="custom-file-label" for="berkas_ktp" data-placeholder="Upload KTP">Upload KTP</label>
+                                                </div>
+                                                <% if (personil && personil.berkas_ktp) { %>
+                                                <a href="/personil/ktp/<%= personil.id %>/download" target="_blank" rel="noopener" class="btn btn-info btn-sm btn-ktp-lihat mt-2">
+                                                    <i class="fas fa-file-pdf"></i> Lihat dokumen KTP
+                                                </a>
+                                                <% } %>
+                                                <small class="text-muted d-block mt-1">Format: PDF, DOC, DOCX, JPG, PNG. Maks 50MB.</small>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="form-group">
+                                                <label>Dokumen NPWP</label>
+                                                <div class="custom-file">
+                                                    <input type="file" class="custom-file-input" id="berkas_npwp" name="berkas_npwp" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+                                                    <label class="custom-file-label" for="berkas_npwp" data-placeholder="Upload NPWP">Upload NPWP</label>
+                                                </div>
+                                                <% if (personil && personil.berkas_npwp) { %>
+                                                <a href="/personil/npwp/<%= personil.id %>/download" target="_blank" rel="noopener" class="btn btn-info btn-sm btn-npwp-lihat mt-2">
+                                                    <i class="fas fa-file-pdf"></i> Lihat dokumen NPWP
+                                                </a>
+                                                <% } %>
+                                                <small class="text-muted d-block mt-1">Format: PDF, DOC, DOCX, JPG, PNG. Maks 50MB.</small>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="form-group">
+                                                <label>Status Personil <span class="text-danger">*</span></label>
+                                                <div class="d-flex flex-wrap">
+                                                    <div class="custom-control custom-radio mr-3">
+                                                        <input class="custom-control-input" type="radio" id="status_utama" name="status_personil" value="utama"
+                                                            <%= !personil || personil.status_personil === 'utama' ? 'checked' : '' %> required>
+                                                        <label for="status_utama" class="custom-control-label">Utama</label>
+                                                    </div>
+                                                    <div class="custom-control custom-radio mr-3">
+                                                        <input class="custom-control-input" type="radio" id="status_cadangan" name="status_personil" value="cadangan"
+                                                            <%= personil && personil.status_personil === 'cadangan' ? 'checked' : '' %>>
+                                                        <label for="status_cadangan" class="custom-control-label">Cadangan</label>
+                                                    </div>
+                                                    <div class="custom-control custom-radio">
+                                                        <input class="custom-control-input" type="radio" id="status_pendukung" name="status_personil" value="pendukung"
+                                                            <%= personil && personil.status_personil === 'pendukung' ? 'checked' : '' %>>
+                                                        <label for="status_pendukung" class="custom-control-label">Pendukung</label>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="form-group mt-4 mb-0">
+                                        <label for="ttd_files">Tanda Tangan (TTD)</label>
+                                        <div class="custom-file">
+                                            <input type="file" class="custom-file-input" id="ttd_files" name="ttd_files" accept="image/jpeg,image/png,image/webp,image/gif" multiple>
+                                            <label class="custom-file-label" for="ttd_files" data-placeholder="Pilih gambar TTD (bisa lebih dari satu)">Pilih gambar TTD (bisa lebih dari satu)</label>
+                                        </div>
+                                        <small class="text-muted d-block mt-1">Bisa mengunggah lebih dari 1 gambar sekaligus. Format: JPG, PNG, WEBP, GIF. Maks 50MB per file.</small>
+                                        <% var daftarTtd = (typeof ttdList !== 'undefined' && ttdList) ? ttdList : []; %>
+                                        <div id="ttdEmpty" class="text-muted small mt-2 <%= daftarTtd.length ? 'd-none' : '' %>">Belum ada gambar TTD.</div>
+                                        <div id="ttdGrid" class="ttd-grid mt-2">
+                                            <% daftarTtd.forEach(function(t) { %>
+                                            <div class="ttd-item" data-ttd-id="<%= t.id %>">
+                                                <a href="/personil/ttd/<%= t.id %>/download" target="_blank" rel="noopener" class="ttd-item-link" title="Lihat gambar TTD">
+                                                    <img src="/personil/ttd/<%= t.id %>/download" alt="TTD">
+                                                </a>
+                                                <button type="button" class="btn btn-danger btn-sm btn-hapus-ttd" title="Hapus gambar TTD"><i class="fas fa-trash"></i></button>
+                                                <div class="ttd-item-nama" title="<%= t.nama_berkas_ttd || t.berkas_ttd %>"><%= t.nama_berkas_ttd || t.berkas_ttd %></div>
+                                            </div>
+                                            <% }); %>
+                                        </div>
+                                        <div id="ttdPendingGrid" class="ttd-grid mt-2"></div>
+                                    </div>
+                                </div>
+                                <div class="tab-pane fade" id="tab-pendidikan" role="tabpanel" aria-labelledby="tab-pendidikan-tab">
+                                    <div class="d-flex justify-content-between align-items-center mb-3">
+                                        <h5 class="mb-0">Riwayat Pendidikan</h5>
+                                        <div class="d-flex align-items-center">
+                                            <button type="button" class="btn btn-primary btn-sm" id="btnTambahPendidikan">
+                                                <i class="fas fa-plus"></i> Tambah Pendidikan
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="table-responsive">
+                                        <table class="table table-bordered table-striped" id="tabelPendidikan">
+                                            <thead>
+                                                <tr>
+                                                    <th width="140">Tingkat Pendidikan</th>
+                                                    <th>Jurusan</th>
+                                                    <th>Universitas/Sekolah</th>
+                                                    <th>No. Ijazah</th>
+                                                    <th width="110">Tahun Lulus</th>
+                                                    <th width="150" class="text-center">Aksi</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <% if (typeof pendidikan !== 'undefined' && pendidikan && pendidikan.length > 0) { %>
+                                                <% pendidikan.forEach(function(p) { %>
+                                                <tr>
+                                                    <td class="td-tingkat"><%= p.tingkat_pendidikan || '-' %></td>
+                                                    <td class="td-jurusan"><%= p.jurusan || '-' %></td>
+                                                    <td class="td-universitas"><%= p.universitas || '-' %></td>
+                                                    <td class="td-no-ijazah"><%= p.no_ijazah || '-' %></td>
+                                                    <td class="td-tahun"><%= p.tahun_lulus || '-' %></td>
+                                                    <td class="text-center">
+                                                        <input type="hidden" name="pendidikan_id[]" value="<%= p.id %>">
+                                                        <input type="hidden" name="pendidikan_tingkat[]" value="<%= p.tingkat_pendidikan || '' %>">
+                                                        <input type="hidden" name="pendidikan_jurusan[]" value="<%= p.jurusan || '' %>">
+                                                        <input type="hidden" name="pendidikan_universitas[]" value="<%= p.universitas || '' %>">
+                                                        <input type="hidden" name="pendidikan_no_ijazah[]" value="<%= p.no_ijazah || '' %>">
+                                                        <input type="hidden" name="pendidikan_tahun_lulus[]" value="<%= p.tahun_lulus || '' %>">
+                                                        <input type="hidden" name="pendidikan_key[]" value="c<%= p.id %>">
+                                                        <% if (p.berkas_pendidikan) { %>
+                                                        <a href="/personil/pendidikan/<%= p.id %>/download" target="_blank" rel="noopener" class="btn btn-info btn-sm btn-pendidikan-lihat" data-nama-berkas="<%= p.nama_berkas_pendidikan || '' %>" title="Lihat dokumen"><i class="fas fa-file-pdf"></i></a>
+                                                        <% } %>
+                                                        <button type="button" class="btn btn-warning btn-sm btn-edit-pendidikan" title="Edit"><i class="fas fa-edit"></i></button>
+                                                        <button type="button" class="btn btn-danger btn-sm btn-hapus-pendidikan" title="Hapus"><i class="fas fa-trash"></i></button>
+                                                        <span class="badge badge-info d-none" data-role="pending-pendidikan"></span>
+                                                    </td>
+                                                </tr>
+                                                <% }); %>
+                                                <% } %>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <!-- Penampung file dokumen ijazah (input file dibuat otomatis saat file dipilih) -->
+                                    <div id="pendidikanBerkasCarriers" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;" aria-hidden="true"></div>
+                                    <small class="text-muted">Data pendidikan dikelola lewat tombol "Tambah Pendidikan". Jurusan dan universitas/sekolah bisa dibuat baru lewat form "Tambah Pendidikan". Dokumen ijazah (PDF/DOC/DOCX/JPG/PNG, maks 50MB) dipilih pada modal Tambah/Edit Pendidikan.</small>
+                                </div>
+                                <div class="tab-pane fade" id="tab-sertifikat" role="tabpanel" aria-labelledby="tab-sertifikat-tab">
+                                    <div class="d-flex justify-content-between align-items-center mb-3">
+                                        <h5 class="mb-0">Sertifikat Keahlian</h5>
+                                        <button type="button" class="btn btn-success btn-sm" id="btnTambahSertifikat">
+                                            <i class="fas fa-plus"></i> Tambah Sertifikat
+                                        </button>
+                                    </div>
+                                    <div class="table-responsive">
+                                        <table class="table table-bordered table-striped" id="tabelSertifikat">
+                                            <thead>
+                                                <tr>
+                                                    <th width="120">Tingkat</th>
+                                                    <th>Kualifikasi SKA</th>
+                                                    <th width="120">Jenjang</th>
+                                                    <th width="140">Tgl. Berlaku</th>
+                                                    <th width="150" class="text-center">Aksi</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <% if (typeof sertifikat !== 'undefined' && sertifikat && sertifikat.length > 0) { %>
+                                                <% var todayDate = new Date().toISOString().split('T')[0]; %>
+                                                <% sertifikat.forEach(function(s) { %>
+                                                <% var sertKey = 'c' + s.id; %>
+                                                <tr>
+                                                    <td class="td-sert-tingkat"><%= s.tingkat ? s.tingkat.charAt(0).toUpperCase() + s.tingkat.slice(1) : '-' %></td>
+                                                    <td class="td-sert-kualifikasi"><%= s.nama_kualifikasi || '-' %></td>
+                                                    <td class="td-sert-jenjang"><%= s.jenjang || '-' %></td>
+                                                    <% var tglClass = (s.tanggal_berlaku && s.tanggal_berlaku < todayDate) ? 'badge-danger' : 'badge-success'; %>
+                                                    <td class="td-sert-tgl"><span class="badge <%= tglClass %>" style="font-size:0.92em"><%= s.tanggal_berlaku || '-' %></span></td>
+                                                    <td class="text-center">
+                                                        <input type="hidden" name="sertifikat_id[]" value="<%= s.id %>">
+                                                        <input type="hidden" name="sertifikat_tingkat[]" value="<%= s.tingkat || '' %>">
+                                                        <input type="hidden" name="sertifikat_kualifikasi[]" value="<%= s.id_kualifikasi_ska || '' %>">
+                                                        <input type="hidden" name="sertifikat_jenjang[]" value="<%= s.jenjang || '' %>">
+                                                        <input type="hidden" name="sertifikat_tanggal_berlaku[]" value="<%= s.tanggal_berlaku || '' %>">
+                                                        <input type="hidden" name="sertifikat_key[]" value="<%= sertKey %>">
+                                                        <% if (s.berkas_sertifikat) { %>
+                                                        <a href="/personil/sertifikat/<%= s.id %>/download" target="_blank" rel="noopener" class="btn btn-info btn-sm btn-sert-lihat" data-nama-berkas="<%= s.nama_berkas_sertifikat || '' %>" title="Lihat dokumen"><i class="fas fa-file-pdf"></i></a>
+                                                        <% } %>
+                                                        <button type="button" class="btn btn-warning btn-sm btn-edit-sertifikat" title="Edit"><i class="fas fa-edit"></i></button>
+                                                        <button type="button" class="btn btn-danger btn-sm btn-hapus-sertifikat" title="Hapus"><i class="fas fa-trash"></i></button>
+                                                        <span class="badge badge-info d-none" data-role="pending-sertifikat"></span>
+                                                    </td>
+                                                </tr>
+                                                <% }); %>
+                                                <% } %>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <!-- Penampung file dokumen sertifikat (input file dibuat otomatis saat file dipilih) -->
+                                    <div id="sertifikatBerkasCarriers" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;" aria-hidden="true"></div>
+                                    <small class="text-muted">Data sertifikat keahlian dikelola lewat tombol "Tambah Sertifikat". Dokumen (PDF/DOC/DOCX/JPG/PNG, maks 50MB) dipilih pada modal Tambah/Edit Sertifikat.</small>
+                                </div>
+                                <div class="tab-pane fade" id="tab-informal" role="tabpanel" aria-labelledby="tab-informal-tab">
+                                    <div class="d-flex justify-content-between align-items-center mb-3">
+                                        <h5 class="mb-0">Riwayat Pendidikan Informal / Pelatihan</h5>
+                                        <button type="button" class="btn btn-success btn-sm" id="btnTambahInformal">
+                                            <i class="fas fa-plus"></i> Tambah Informal
+                                        </button>
+                                    </div>
+                                    <div class="table-responsive">
+                                        <table class="table table-bordered table-striped" id="tabelInformal">
+                                            <thead>
+                                                <tr>
+                                                    <th>Informal</th>
+                                                    <th width="130">Tahun</th>
+                                                    <th width="150" class="text-center">Aksi</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <% if (typeof informal !== 'undefined' && informal && informal.length > 0) { %>
+                                                <% informal.forEach(function(it) { %>
+                                                <tr>
+                                                    <td class="td-informal"><%= it.informal || '-' %></td>
+                                                    <td class="td-informal-tahun"><%= it.tahun || '-' %></td>
+                                                    <td class="text-center">
+                                                        <input type="hidden" name="informal_id[]" value="<%= it.id %>">
+                                                        <input type="hidden" name="informal_nama[]" value="<%= it.informal || '' %>">
+                                                        <input type="hidden" name="informal_tahun[]" value="<%= it.tahun || '' %>">
+                                                        <input type="hidden" name="informal_key[]" value="c<%= it.id %>">
+                                                        <% if (it.berkas_informal) { %>
+                                                        <a href="/personil/informal/<%= it.id %>/download" target="_blank" rel="noopener" class="btn btn-info btn-sm btn-informal-lihat" data-nama-berkas="<%= it.nama_berkas_informal || '' %>" title="Lihat dokumen"><i class="fas fa-file-pdf"></i></a>
+                                                        <% } %>
+                                                        <button type="button" class="btn btn-warning btn-sm btn-edit-informal" title="Edit"><i class="fas fa-edit"></i></button>
+                                                        <button type="button" class="btn btn-danger btn-sm btn-hapus-informal" title="Hapus"><i class="fas fa-trash"></i></button>
+                                                        <span class="badge badge-info d-none" data-role="pending-informal"></span>
+                                                    </td>
+                                                </tr>
+                                                <% }); %>
+                                                <% } %>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <!-- Penampung file dokumen informal (input file dibuat otomatis saat file dipilih) -->
+                                    <div id="informalBerkasCarriers" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;" aria-hidden="true"></div>
+                                    <small class="text-muted">Data informal / pelatihan dikelola lewat tombol "Tambah Informal". Dokumen (PDF/DOC/DOCX/JPG/PNG, maks 50MB) dipilih pada modal Tambah/Edit Informal.</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </div>
+
+<!-- Modal Tambah Jurusan Baru -->
+<div class="modal fade" id="modalJurusanBaru" tabindex="-1" role="dialog" style="z-index: 1060;">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Tambah Jurusan Baru</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span>&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <div id="alertJurusanBaru" class="alert alert-danger d-none"></div>
+                <div class="form-group">
+                    <label for="namaJurusanBaru">Nama Jurusan <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="namaJurusanBaru" placeholder="cth: Teknik Sipil" required>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
+                <button type="button" class="btn btn-primary" id="btnSimpanJurusanBaru">
+                    <i class="fas fa-save"></i> Simpan
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Tambah Universitas Baru -->
+<div class="modal fade" id="modalUniversitasBaru" tabindex="-1" role="dialog" style="z-index: 1060;">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Tambah Universitas/Sekolah Baru</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span>&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <div id="alertUniversitasBaru" class="alert alert-danger d-none"></div>
+                <div class="form-group">
+                    <label>Jenis</label>
+                    <div>
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" name="jenisUniversitasBaru" id="jenisUnivBaru" value="universitas" checked>
+                            <label class="form-check-label" for="jenisUnivBaru">Universitas</label>
+                        </div>
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" name="jenisUniversitasBaru" id="jenisSekolahBaru" value="sekolah">
+                            <label class="form-check-label" for="jenisSekolahBaru">Sekolah</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="namaUniversitasBaru">Nama Universitas/Sekolah <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="namaUniversitasBaru" placeholder="cth: Universitas Diponegoro" required>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
+                <button type="button" class="btn btn-primary" id="btnSimpanUniversitasBaru">
+                    <i class="fas fa-save"></i> Simpan
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Tambah/Edit Pendidikan -->
+<div class="modal fade" id="modalPendidikan" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalPendidikanTitle">Tambah Pendidikan</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span>&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <div id="alertPendidikan" class="alert alert-danger d-none"></div>
+                <div class="form-group">
+                    <label for="pendidikan_tingkat">Tingkat Pendidikan <span class="text-danger">*</span></label>
+                    <select class="form-control form-control-select2" id="pendidikan_tingkat" data-tomselect-initialized="true">
+                        <option value="">-- Pilih --</option>
+                        <option value="SD">SD</option>
+                        <option value="SMP">SMP</option>
+                        <option value="SMA">SMA</option>
+                        <option value="SMK">SMK</option>
+                        <option value="D1">D1</option>
+                        <option value="D2">D2</option>
+                        <option value="D3">D3</option>
+                        <option value="D4">D4</option>
+                        <option value="S1">S1</option>
+                        <option value="S2">S2</option>
+                        <option value="S3">S3</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="pendidikan_jurusan">Jurusan</label>
+                    <div class="input-group">
+                        <select class="form-control form-control-select2" id="pendidikan_jurusan" data-tomselect-initialized="true">
+                            <option value="">-- Pilih --</option>
+                            <% if (typeof jurusan !== 'undefined' && jurusan && jurusan.length > 0) { %>
+                            <% jurusan.forEach(function(j) { %>
+                            <option value="<%= j.nama %>"><%= j.nama %></option>
+                            <% }); %>
+                            <% } %>
+                        </select>
+                    <div class="input-group-append">
+                        <button type="button" class="btn btn-success" data-toggle="modal" data-target="#modalJurusanBaru" title="Tambah Jurusan Baru" aria-label="Tambah Jurusan Baru"><i class="fas fa-plus"></i></button>
+                    </div>
+                    </div>
+                    <small class="text-muted">Belum ada di daftar? Ketik nama baru, atau klik <i class="fas fa-plus"></i> untuk menambah jurusan.</small>
+                </div>
+                <div class="form-group">
+                    <label for="pendidikan_universitas">Universitas/Sekolah</label>
+                    <div class="input-group">
+                        <select class="form-control form-control-select2" id="pendidikan_universitas" data-tomselect-initialized="true">
+                            <option value="">- Pilih -</option>
+                            <% if (typeof universitas !== 'undefined' && universitas && universitas.length > 0) { %>
+                            <% universitas.forEach(function(u) { %>
+                            <option value="<%= u.nama %>"><%= u.nama %></option>
+                            <% }); %>
+                            <% } %>
+                        </select>
+                        <div class="input-group-append">
+                            <button type="button" class="btn btn-success" id="btnTambahUnivPendidikan" data-toggle="modal" data-target="#modalUniversitasBaru" title="Tambah Universitas/Sekolah Baru"><i class="fas fa-plus"></i></button>
+                        </div>
+                    </div>
+                    <small class="text-muted" id="helpPendidikanUniversitas">Belum ada di daftar? Ketik nama baru, atau klik <i class="fas fa-plus"></i> untuk menambah universitas/sekolah.</small>
+                </div>
+                <div class="form-group">
+                    <label for="pendidikan_no_ijazah">No. Ijazah</label>
+                    <input type="text" class="form-control" id="pendidikan_no_ijazah">
+                </div>
+                <div class="form-group">
+                    <label for="pendidikan_tahun_lulus">Tahun Lulus</label>
+                    <input type="number" class="form-control" id="pendidikan_tahun_lulus" min="1900" max="2100">
+                </div>
+                <div class="form-group mb-0">
+                    <label for="pendidikan_berkas_modal">Dokumen Ijazah</label>
+                    <div id="pendidikan_dokumen_info" class="mb-2"></div>
+                    <div class="custom-file">
+                        <input type="file" class="custom-file-input" id="pendidikan_berkas_modal" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+                        <label class="custom-file-label" for="pendidikan_berkas_modal" data-placeholder="Pilih file">Pilih file</label>
+                    </div>
+                    <small class="text-muted">Format: PDF, DOC, DOCX, JPG, PNG. Maks 50MB. Berkas tersimpan saat form disimpan.</small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
+                <button type="button" class="btn btn-primary" id="btnSimpanPendidikan">
+                    <i class="fas fa-save"></i> Simpan
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Tambah/Edit Informal -->
+<div class="modal fade" id="modalInformal" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalInformalTitle">Tambah Informal</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span>&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <div id="alertInformal" class="alert alert-danger d-none"></div>
+                <div class="form-group">
+                    <label for="informal_nama">Pendidikan Informal / Pelatihan <span class="text-danger">*</span></label>
+                    <textarea class="form-control" id="informal_nama" rows="2" placeholder="cth: Kursus Komputer, Pelatihan Manajemen"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="informal_tahun">Tahun</label>
+                    <input type="text" class="form-control" id="informal_tahun" placeholder="cth: 2016 atau 2016-2018">
+                </div>
+                <div class="form-group mb-0">
+                    <label for="informal_berkas_modal">Dokumen Informal</label>
+                    <div id="informal_dokumen_info" class="mb-2"></div>
+                    <div class="custom-file">
+                        <input type="file" class="custom-file-input" id="informal_berkas_modal" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+                        <label class="custom-file-label" for="informal_berkas_modal" data-placeholder="Pilih file">Pilih file</label>
+                    </div>
+                    <small class="text-muted">Format: PDF, DOC, DOCX, JPG, PNG. Maks 50MB. Berkas tersimpan saat form disimpan.</small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
+                <button type="button" class="btn btn-primary" id="btnSimpanInformal">
+                    <i class="fas fa-save"></i> Simpan
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Tambah/Edit Sertifikat Keahlian -->
+<div class="modal fade" id="modalSertifikat" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalSertifikatTitle">Tambah Sertifikat Keahlian</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span>&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <div id="alertSertifikat" class="alert alert-danger d-none"></div>
+                <div class="form-group">
+                    <label for="sertifikat_tingkat">Tingkat <span class="text-danger">*</span></label>
+                    <select class="form-control form-control-select2" id="sertifikat_tingkat" data-tomselect-initialized="true">
+                        <option value="">-- Pilih --</option>
+                        <option value="muda">Muda</option>
+                        <option value="madya">Madya</option>
+                        <option value="utama">Utama</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="sertifikat_kualifikasi">Kualifikasi SKA</label>
+                    <div class="input-group">
+                        <select class="form-control form-control-select2" id="sertifikat_kualifikasi" data-tomselect-initialized="true">
+                            <option value="">- Pilih -</option>
+                            <% if (typeof kualifikasiSka !== 'undefined' && kualifikasiSka && kualifikasiSka.length > 0) { %>
+                            <% kualifikasiSka.forEach(function(k) { %>
+                            <option value="<%= k.id %>"><%= k.nama %></option>
+                            <% }); %>
+                            <% } %>
+                        </select>
+                        <div class="input-group-append">
+                            <button type="button" class="btn btn-success" id="btnTambahKualifikasiDariSertifikat" title="Tambah Kualifikasi SKA Baru"><i class="fas fa-plus"></i></button>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="sertifikat_jenjang">Jenjang</label>
+                    <input type="text" class="form-control" id="sertifikat_jenjang">
+                </div>
+                <div class="form-group">
+                    <label for="sertifikat_tanggal_berlaku">Tanggal Berlaku</label>
+                    <input type="date" class="form-control" id="sertifikat_tanggal_berlaku">
+                </div>
+                <div class="form-group mb-0">
+                    <label for="sertifikat_berkas_modal">Dokumen Sertifikat</label>
+                    <div id="sertifikat_dokumen_info" class="mb-2"></div>
+                    <div class="custom-file">
+                        <input type="file" class="custom-file-input" id="sertifikat_berkas_modal" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+                        <label class="custom-file-label" for="sertifikat_berkas_modal" data-placeholder="Pilih file">Pilih file</label>
+                    </div>
+                    <small class="text-muted">Format: PDF, DOC, DOCX, JPG, PNG. Maks 50MB. Berkas tersimpan saat form disimpan.</small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
+                <button type="button" class="btn btn-primary" id="btnSimpanSertifikat">
+                    <i class="fas fa-save"></i> Simpan
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Tambah Kualifikasi SKA Baru -->
+<div class="modal fade" id="modalKualifikasiBaru" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Tambah Kualifikasi SKA Baru</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span>&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <div id="alertKualifikasiBaru" class="alert alert-danger d-none"></div>
+                <div class="form-group">
+                    <label for="namaKualifikasiBaru">Nama Kualifikasi SKA <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="namaKualifikasiBaru" placeholder="cth: Ahli K3 Konstruksi" required>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
+                <button type="button" class="btn btn-primary" id="btnSimpanKualifikasiBaru">
+                    <i class="fas fa-save"></i> Simpan
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    var jurusanList = <%- JSON.stringify(typeof jurusan !== 'undefined' ? (jurusan || []) : []).replace(/</g, '\\u003c') %>;
+    var universitasList = <%- JSON.stringify(typeof universitas !== 'undefined' ? (universitas || []) : []).replace(/</g, '\\u003c') %>;
+    var kualifikasiSkaList = <%- JSON.stringify(typeof kualifikasiSka !== 'undefined' ? (kualifikasiSka || []) : []).replace(/</g, '\\u003c') %>;
+    var tingkatList = ['SD', 'SMP', 'SMA', 'SMK', 'D1', 'D2', 'D3', 'D4', 'S1', 'S2', 'S3'];
+    var todayDate = new Date().toISOString().split('T')[0];
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return String(str).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function rowPendidikanHtml(data) {
+        data = data || {};
+        var key = data.key || newPendidikanKey();
+        var adaDokumen = !!data.berkas_pendidikan;
+        return '<tr>' +
+            '<td class="td-tingkat">' + escapeHtml(data.tingkat_pendidikan || '-') + '</td>' +
+            '<td class="td-jurusan">' + escapeHtml(data.jurusan || '-') + '</td>' +
+            '<td class="td-universitas">' + escapeHtml(data.universitas || '-') + '</td>' +
+            '<td class="td-no-ijazah">' + escapeHtml(data.no_ijazah || '-') + '</td>' +
+            '<td class="td-tahun">' + escapeHtml(data.tahun_lulus || '-') + '</td>' +
+            '<td class="text-center">' +
+                '<input type="hidden" name="pendidikan_id[]" value="' + escapeHtml(data.id || '') + '">' +
+                '<input type="hidden" name="pendidikan_tingkat[]" value="' + escapeHtml(data.tingkat_pendidikan || '') + '">' +
+                '<input type="hidden" name="pendidikan_jurusan[]" value="' + escapeHtml(data.jurusan || '') + '">' +
+                '<input type="hidden" name="pendidikan_universitas[]" value="' + escapeHtml(data.universitas || '') + '">' +
+                '<input type="hidden" name="pendidikan_no_ijazah[]" value="' + escapeHtml(data.no_ijazah || '') + '">' +
+                '<input type="hidden" name="pendidikan_tahun_lulus[]" value="' + escapeHtml(data.tahun_lulus || '') + '">' +
+                '<input type="hidden" name="pendidikan_key[]" value="' + escapeHtml(key) + '">' +
+                (adaDokumen
+                    ? '<a href="/personil/pendidikan/' + escapeHtml(data.id || '') + '/download" target="_blank" rel="noopener" class="btn btn-info btn-sm btn-pendidikan-lihat" data-nama-berkas="' + escapeHtml(data.nama_berkas_pendidikan || '') + '" title="Lihat dokumen"><i class="fas fa-file-pdf"></i></a>'
+                    : '') +
+                '<button type="button" class="btn btn-warning btn-sm btn-edit-pendidikan" title="Edit"><i class="fas fa-edit"></i></button> ' +
+                '<button type="button" class="btn btn-danger btn-sm btn-hapus-pendidikan" title="Hapus"><i class="fas fa-trash"></i></button>' +
+                '<span class="badge badge-info d-none" data-role="pending-pendidikan"></span>' +
+            '</td>' +
+        '</tr>';
+    }
+
+    // Penanda unik per baris pendidikan (dipakai untuk memetakan file ke baris)
+    var pendidikanKeyCounter = 0;
+
+    function newPendidikanKey() {
+        pendidikanKeyCounter++;
+        return 'n' + pendidikanKeyCounter;
+    }
+
+    // Simpan file terpilih ke input file tersembunyi (carrier) di dalam form.
+    function attachFileToPendidikanRow(key, file) {
+        if (!key || !file) return false;
+        var carriers = document.getElementById('pendidikanBerkasCarriers');
+        if (!carriers) return false;
+        var id = 'pendidikan_berkas_' + key;
+        var input = document.getElementById(id);
+        if (!input) {
+            input = document.createElement('input');
+            input.type = 'file';
+            input.id = id;
+            input.name = id;
+            input.className = 'custom-file-input';
+            input.accept = '.pdf,.doc,.docx,.jpg,.jpeg,.png';
+            carriers.appendChild(input);
+        }
+        try {
+            var dt = new DataTransfer();
+            dt.items.add(file);
+            input.files = dt.files;
+        } catch (e) {
+            return false;
+        }
+        return true;
+    }
+
+    // Nama file yang sudah dipilih untuk sebuah baris (belum tersimpan di server)
+    function getPendingPendidikanFileName(key) {
+        if (!key) return null;
+        var input = document.getElementById('pendidikan_berkas_' + key);
+        if (input && input.files && input.files.length) return input.files[0].name;
+        return null;
+    }
+
+    // Tampilkan file baru yang menunggu penyimpanan pada baris terkait
+    // (ikon saja supaya kolom Aksi tetap ringkas; nama file ada di tooltip)
+    function setPendidikanPending($row, namaFile) {
+        if (!$row || !$row.length) return;
+        var $badge = $row.find('[data-role="pending-pendidikan"]');
+        if (!$badge.length) return;
+        if (namaFile) {
+            $badge.removeClass('d-none').attr('title', namaFile).html('<i class="fas fa-file-upload"></i>');
+        } else {
+            $badge.addClass('d-none').text('').removeAttr('title');
+        }
+    }
+
+    function rowInformalHtml(data) {
+        data = data || {};
+        var key = data.key || newInformalKey();
+        var adaDokumen = !!data.berkas_informal;
+        return '<tr>' +
+            '<td class="td-informal">' + escapeHtml(data.informal || '-') + '</td>' +
+            '<td class="td-informal-tahun">' + escapeHtml(data.tahun || '-') + '</td>' +
+            '<td class="text-center">' +
+                '<input type="hidden" name="informal_id[]" value="' + escapeHtml(data.id || '') + '">' +
+                '<input type="hidden" name="informal_nama[]" value="' + escapeHtml(data.informal || '') + '">' +
+                '<input type="hidden" name="informal_tahun[]" value="' + escapeHtml(data.tahun || '') + '">' +
+                '<input type="hidden" name="informal_key[]" value="' + escapeHtml(key) + '">' +
+                (adaDokumen
+                    ? '<a href="/personil/informal/' + escapeHtml(data.id || '') + '/download" target="_blank" rel="noopener" class="btn btn-info btn-sm btn-informal-lihat" data-nama-berkas="' + escapeHtml(data.nama_berkas_informal || '') + '" title="Lihat dokumen"><i class="fas fa-file-pdf"></i></a>'
+                    : '') +
+                '<button type="button" class="btn btn-warning btn-sm btn-edit-informal" title="Edit"><i class="fas fa-edit"></i></button> ' +
+                '<button type="button" class="btn btn-danger btn-sm btn-hapus-informal" title="Hapus"><i class="fas fa-trash"></i></button>' +
+                '<span class="badge badge-info d-none" data-role="pending-informal"></span>' +
+            '</td>' +
+        '</tr>';
+    }
+
+    // Penanda unik per baris informal (dipakai untuk memetakan file ke baris)
+    var informalKeyCounter = 0;
+
+    function newInformalKey() {
+        informalKeyCounter++;
+        return 'n' + informalKeyCounter;
+    }
+
+    // Simpan file terpilih ke input file tersembunyi (carrier) di dalam form.
+    // Carrier dibuat saat file dipilih sehingga tidak ada input file di baris tabel.
+    function attachFileToInformalRow(key, file) {
+        if (!key || !file) return false;
+        var carriers = document.getElementById('informalBerkasCarriers');
+        if (!carriers) return false;
+        var id = 'informal_berkas_' + key;
+        var input = document.getElementById(id);
+        if (!input) {
+            input = document.createElement('input');
+            input.type = 'file';
+            input.id = id;
+            input.name = id;
+            input.className = 'custom-file-input';
+            input.accept = '.pdf,.doc,.docx,.jpg,.jpeg,.png';
+            carriers.appendChild(input);
+        }
+        try {
+            var dt = new DataTransfer();
+            dt.items.add(file);
+            input.files = dt.files;
+        } catch (e) {
+            return false;
+        }
+        return true;
+    }
+
+    // Nama file yang sudah dipilih untuk sebuah baris (belum tersimpan di server)
+    function getPendingInformalFileName(key) {
+        if (!key) return null;
+        var input = document.getElementById('informal_berkas_' + key);
+        if (input && input.files && input.files.length) return input.files[0].name;
+        return null;
+    }
+
+    // Tampilkan file baru yang menunggu penyimpanan pada baris terkait
+    // (ikon saja supaya kolom Aksi tetap ringkas; nama file ada di tooltip)
+    function setInformalPending($row, namaFile) {
+        if (!$row || !$row.length) return;
+        var $badge = $row.find('[data-role="pending-informal"]');
+        if (!$badge.length) return;
+        if (namaFile) {
+            $badge.removeClass('d-none').attr('title', namaFile).html('<i class="fas fa-file-upload"></i>');
+        } else {
+            $badge.addClass('d-none').text('').removeAttr('title');
+        }
+    }
+
+    // Penanda unik per baris sertifikat (dipakai untuk memetakan file ke baris)
+    var sertifikatKeyCounter = 0;
+
+    function newSertifikatKey() {
+        sertifikatKeyCounter++;
+        return 'n' + sertifikatKeyCounter;
+    }
+
+    // Simpan file terpilih ke input file tersembunyi (carrier) di dalam form.
+    // Carrier dibuat saat file dipilih sehingga tidak ada input file di baris tabel.
+    function attachFileToRow(key, file) {
+        if (!key || !file) return false;
+        var carriers = document.getElementById('sertifikatBerkasCarriers');
+        if (!carriers) return false;
+        var id = 'sertifikat_berkas_' + key;
+        var input = document.getElementById(id);
+        if (!input) {
+            input = document.createElement('input');
+            input.type = 'file';
+            input.id = id;
+            input.name = id;
+            input.className = 'custom-file-input';
+            input.accept = '.pdf,.doc,.docx,.jpg,.jpeg,.png';
+            carriers.appendChild(input);
+        }
+        try {
+            var dt = new DataTransfer();
+            dt.items.add(file);
+            input.files = dt.files;
+        } catch (e) {
+            return false;
+        }
+        return true;
+    }
+
+    // Nama file yang sudah dipilih untuk sebuah baris (belum tersimpan di server)
+    function getPendingFileName(key) {
+        if (!key) return null;
+        var input = document.getElementById('sertifikat_berkas_' + key);
+        if (input && input.files && input.files.length) return input.files[0].name;
+        return null;
+    }
+
+    // Tampilkan file baru yang menunggu penyimpanan pada baris terkait
+    // (ikon saja supaya kolom Aksi tetap ringkas; nama file ada di tooltip)
+    function setSertifikatPending($row, namaFile) {
+        if (!$row || !$row.length) return;
+        var $badge = $row.find('[data-role="pending-sertifikat"]');
+        if (!$badge.length) return;
+        if (namaFile) {
+            $badge.removeClass('d-none').attr('title', namaFile).html('<i class="fas fa-file-upload"></i>');
+        } else {
+            $badge.addClass('d-none').text('').removeAttr('title');
+        }
+    }
+
+    function rowSertifikatHtml(data) {
+        data = data || {};
+        var key = data.key || newSertifikatKey();
+        var adaDokumen = !!data.berkas_sertifikat;
+        return '<tr>' +
+            '<td class="td-sert-tingkat">' + escapeHtml(data.tingkat ? data.tingkat.charAt(0).toUpperCase() + data.tingkat.slice(1) : '-') + '</td>' +
+            '<td class="td-sert-kualifikasi">' + escapeHtml(data.nama_kualifikasi || '-') + '</td>' +
+            '<td class="td-sert-jenjang">' + escapeHtml(data.jenjang || '-') + '</td>' +
+            '<td class="td-sert-tgl"><span class="badge ' + ((data.tanggal_berlaku && data.tanggal_berlaku < todayDate) ? 'badge-danger' : 'badge-success') + '" style="font-size:0.92em">' + escapeHtml(data.tanggal_berlaku || '-') + '</span></td>' +
+            '<td class="text-center">' +
+                '<input type="hidden" name="sertifikat_id[]" value="' + escapeHtml(data.id || '') + '">' +
+                '<input type="hidden" name="sertifikat_tingkat[]" value="' + escapeHtml(data.tingkat || '') + '">' +
+                '<input type="hidden" name="sertifikat_kualifikasi[]" value="' + escapeHtml(data.id_kualifikasi_ska || '') + '">' +
+                '<input type="hidden" name="sertifikat_jenjang[]" value="' + escapeHtml(data.jenjang || '') + '">' +
+                '<input type="hidden" name="sertifikat_tanggal_berlaku[]" value="' + escapeHtml(data.tanggal_berlaku || '') + '">' +
+                '<input type="hidden" name="sertifikat_key[]" value="' + key + '">' +
+                (adaDokumen
+                    ? '<a href="/personil/sertifikat/' + escapeHtml(data.id || '') + '/download" target="_blank" rel="noopener" class="btn btn-info btn-sm btn-sert-lihat" data-nama-berkas="' + escapeHtml(data.nama_berkas_sertifikat || '') + '" title="Lihat dokumen"><i class="fas fa-file-pdf"></i></a>'
+                    : '') +
+                '<button type="button" class="btn btn-warning btn-sm btn-edit-sertifikat" title="Edit"><i class="fas fa-edit"></i></button> ' +
+                '<button type="button" class="btn btn-danger btn-sm btn-hapus-sertifikat" title="Hapus"><i class="fas fa-trash"></i></button>' +
+                '<span class="badge badge-info d-none" data-role="pending-sertifikat"></span>' +
+            '</td>' +
+        '</tr>';
+    }
+
+    // Tampilkan nama file pada custom-file (termasuk input di baris yang dibuat lewat JS)
+    document.addEventListener('change', function(e) {
+        var input = e.target;
+        if (!input || !input.classList || !input.classList.contains('custom-file-input')) return;
+        var wrapper = input.parentElement;
+        if (!wrapper) return;
+        var label = wrapper.querySelector('.custom-file-label');
+        if (!label) return;
+        var fileName;
+        if (input.files && input.files.length > 1) {
+            fileName = input.files.length + (input.id === 'ttd_files' ? ' gambar dipilih' : ' file dipilih');
+        } else if (input.files && input.files.length === 1) {
+            fileName = input.files[0].name;
+        } else {
+            fileName = label.getAttribute('data-placeholder') || 'Pilih file';
+        }
+        label.textContent = fileName;
+    });
+
+    // jQuery dimuat di footer (setelah script ini), jadi tunggu DOMContentLoaded
+    document.addEventListener('DOMContentLoaded', function() {
+        var pendidikanEditId = null;
+        var pendidikanEditRow = null;
+        var pendidikanEditKey = null;
+
+        // Aktifkan tab sesuai hash URL (mis. /personil/edit/11#tab-informal)
+        // agar deep-link langsung membuka tab yang dituju.
+        function activateTabFromHash() {
+            var hash = (window.location.hash || '').replace('#', '');
+            if (!hash) return;
+            var $pane = $('#' + hash);
+            if (!$pane.length || !$pane.hasClass('tab-pane')) return;
+            var $tab = $('a[href="#' + hash + '"]');
+            if (!$tab.length) return;
+            $tab.trigger('click');
+        }
+        activateTabFromHash();
+        window.addEventListener('hashchange', activateTabFromHash);
+
+        function ensureEmptyState() {
+            if ($('#tabelPendidikan tbody tr:not(.empty-state)').length === 0 &&
+                $('#tabelPendidikan tbody tr.empty-state').length === 0) {
+                $('#tabelPendidikan tbody').append('<tr class="empty-state"><td colspan="6" class="text-center text-muted">Belum ada data pendidikan. Klik "Tambah Pendidikan" untuk menambahkan.</td></tr>');
+            }
+        }
+
+        function removeEmptyState() {
+            $('#tabelPendidikan tbody tr.empty-state').remove();
+        }
+
+        function ensureOption($select, value, text) {
+            if (!value) return;
+            var id = String(value);
+            var label = text;
+            if (!label) {
+                if ($select.attr('id') === 'pendidikan_jurusan') {
+                    for (var ji = 0; ji < jurusanList.length; ji++) {
+                        if (String(jurusanList[ji].id) === id || jurusanList[ji].nama === value) { label = jurusanList[ji].nama; break; }
+                    }
+                } else if ($select.attr('id') === 'pendidikan_universitas') {
+                    for (var ui = 0; ui < universitasList.length; ui++) {
+                        if (String(universitasList[ui].id) === id || universitasList[ui].nama === value) { label = universitasList[ui].nama; break; }
+                    }
+                } else if ($select.attr('id') === 'sertifikat_kualifikasi') {
+                    label = kualifikasiNama(value);
+                }
+            }
+            if (!label) label = value;
+            var el = $select[0];
+            if (el && el.tomselect) {
+                if (!el.tomselect.options[id]) {
+                    el.tomselect.addOption({ value: id, text: label });
+                } else if (label && el.tomselect.options[id].text !== label) {
+                    try { el.tomselect.updateOption(id, { value: id, text: label }); } catch(e) {}
+                }
+            } else {
+                var exists = $select.find('option').filter(function() {
+                    return String(this.value) === id;
+                }).length > 0;
+                if (!exists) $select.append(new Option(label, id));
+                else if (label) {
+                    $select.find('option[value="' + id.replace(/"/g, '\\"') + '"]').text(label);
+                }
+            }
+        }
+
+        function setSelectValue($select, value) {
+            var el = $select[0];
+            if (el && el.tomselect) {
+                el.tomselect.setValue(value ? String(value) : '', true);
+            } else {
+                $select.val(value || '').trigger('change');
+            }
+        }
+
+        // Reset input file pada modal pendidikan
+        function resetModalBerkasPendidikan() {
+            var $input = $('#pendidikan_berkas_modal');
+            $input.val('');
+            var $label = $input.parent().find('.custom-file-label');
+            $label.text($label.attr('data-placeholder') || 'Pilih file');
+        }
+
+        // Tampilkan info dokumen yang tersimpan (jika ada) dan file yang menunggu simpan
+        // Tombol "Lihat" hanya ada di kolom Aksi tabel, jadi di modal cukup nama filenya.
+        function renderPendidikanDokumenInfo(data) {
+            var $info = $('#pendidikan_dokumen_info');
+            var pending = getPendingPendidikanFileName(data && data.key ? data.key : '');
+            if (pending) {
+                $info.html('<span class="badge badge-info mr-1"><i class="fas fa-file-upload"></i> ' + escapeHtml(pending) + '</span>' +
+                    '<span class="text-muted small">dokumen baru, akan menggantikan dokumen saat ini</span>');
+            } else if (data && data.id && data.berkas_pendidikan) {
+                var nama = data.nama_berkas_pendidikan || data.berkas_pendidikan;
+                $info.html('<span class="badge badge-success mr-1"><i class="fas fa-file-pdf"></i> ' + escapeHtml(nama) + '</span>' +
+                    '<span class="text-muted small">dokumen tersimpan</span>');
+            } else {
+                $info.html('<span class="text-muted small">Belum ada dokumen.</span>');
+            }
+        }
+
+        function filterPendidikanUniversitas() {
+            var t = ($('#pendidikan_tingkat').val() || '').toString().toUpperCase();
+            var wantSekolah = (t === 'SD' || t === 'SMP' || t === 'SMA' || t === 'SMK');
+            var $sel = $('#pendidikan_universitas');
+            var el = $sel[0];
+            if (el && el.tomselect) {
+                var ts = el.tomselect;
+                ts.clearOptions();
+                ts.addOption({ value: '', text: '- Pilih -' });
+                for (var i = 0; i < universitasList.length; i++) {
+                    var u = universitasList[i];
+                    var jenis = (u.jenis || '').toString().toLowerCase();
+                    if (wantSekolah) {
+                        if (jenis === 'sekolah' || (!jenis && /SMA|SMK|SMP|SD/i.test(u.nama))) {
+                            ts.addOption({ value: u.nama, text: u.nama });
+                        }
+                    } else {
+                        if (jenis === 'universitas' || (!jenis && !/SMA|SMK|SMP|SD/i.test(u.nama))) {
+                            ts.addOption({ value: u.nama, text: u.nama });
+                        }
+                    }
+                }
+                ts.refreshOptions(false);
+            }
+        }
+
+        function updatePendidikanUnivLabel() {
+            var t = ($('#pendidikan_tingkat').val() || '').toString().toUpperCase();
+            if (t === 'SD' || t === 'SMP' || t === 'SMA' || t === 'SMK') {
+                $('#helpPendidikanUniversitas').html('Belum ada di daftar? Ketik nama baru, atau klik <i class="fas fa-plus"></i> untuk menambah sekolah.');
+                $('#modalUniversitasBaru .modal-title').text('Tambah Sekolah Baru');
+                $('#namaUniversitasBaru').attr('placeholder', 'cth: SMA Negeri 1 Jakarta');
+                $('#btnTambahUnivPendidikan').attr('title', 'Tambah Sekolah Baru');
+                $('input[name="jenisUniversitasBaru"][value="sekolah"]').prop('checked', true);
+            } else if (t === 'LAINNYA') {
+                $('#helpPendidikanUniversitas').html('Belum ada di daftar? Ketik nama baru, atau klik <i class="fas fa-plus"></i> untuk menambah data.');
+                $('#modalUniversitasBaru .modal-title').text('Tambah Data Baru');
+                $('#namaUniversitasBaru').attr('placeholder', 'cth: Nama lembaga');
+                $('#btnTambahUnivPendidikan').attr('title', 'Tambah Data Baru');
+                $('input[name="jenisUniversitasBaru"][value="universitas"]').prop('checked', true);
+            } else {
+                $('#helpPendidikanUniversitas').html('Belum ada di daftar? Ketik nama baru, atau klik <i class="fas fa-plus"></i> untuk menambah universitas/sekolah.');
+                $('#modalUniversitasBaru .modal-title').text('Tambah Universitas/Sekolah Baru');
+                $('#namaUniversitasBaru').attr('placeholder', 'cth: Universitas Diponegoro');
+                $('#btnTambahUnivPendidikan').attr('title', 'Tambah Universitas/Sekolah Baru');
+                $('input[name="jenisUniversitasBaru"][value="universitas"]').prop('checked', true);
+            }
+            filterPendidikanUniversitas();
+        }
+
+        function openPendidikanModal(data) {
+            pendidikanEditId = (data && data.id) ? data.id : null;
+            pendidikanEditKey = (data && data.key) ? data.key : null;
+            $('#alertPendidikan').addClass('d-none').text('');
+            $('#modalPendidikanTitle').text(data ? 'Edit Pendidikan' : 'Tambah Pendidikan');
+            setSelectValue($('#pendidikan_tingkat'), data ? (data.tingkat_pendidikan || '') : '');
+            updatePendidikanUnivLabel();
+            $('#pendidikan_tingkat').off('change.pendidikanUniv').on('change.pendidikanUniv', updatePendidikanUnivLabel);
+            setTimeout(function(){ filterPendidikanUniversitas(); setSelectValue($('#pendidikan_universitas'), data ? (data.universitas || '') : ''); }, 0);
+            var jurusanVal = data ? (data.jurusan || '') : '';
+            var univVal = data ? (data.universitas || '') : '';
+            ensureOption($('#pendidikan_jurusan'), jurusanVal);
+            ensureOption($('#pendidikan_universitas'), univVal);
+            setSelectValue($('#pendidikan_jurusan'), jurusanVal);
+            setTimeout(function(){ filterPendidikanUniversitas(); setSelectValue($('#pendidikan_universitas'), univVal); ensureOption($('#pendidikan_universitas'), univVal); setSelectValue($('#pendidikan_universitas'), univVal); }, 50);
+            $('#pendidikan_no_ijazah').val(data ? (data.no_ijazah || '') : '');
+            $('#pendidikan_tahun_lulus').val(data ? (data.tahun_lulus || '') : '');
+            resetModalBerkasPendidikan();
+            renderPendidikanDokumenInfo(data);
+            $('#modalPendidikan').modal('show');
+        }
+
+        function readPendidikanModal() {
+            return {
+                id: pendidikanEditId || '',
+                key: pendidikanEditKey || '',
+                tingkat_pendidikan: $('#pendidikan_tingkat').val(),
+                jurusan: $('#pendidikan_jurusan').val(),
+                universitas: $('#pendidikan_universitas').val(),
+                no_ijazah: $('#pendidikan_no_ijazah').val().trim(),
+                tahun_lulus: $('#pendidikan_tahun_lulus').val().trim()
+            };
+        }
+
+        // Tambah Pendidikan -> buka modal mode tambah
+        $('#btnTambahPendidikan').on('click', function() {
+            pendidikanEditRow = null;
+            openPendidikanModal(null);
+        });
+
+        // Edit -> buka modal mode edit dengan data baris
+        $(document).on('click', '.btn-edit-pendidikan', function() {
+            var $row = $(this).closest('tr');
+            var $lihat = $row.find('.btn-pendidikan-lihat');
+            pendidikanEditRow = $row;
+            openPendidikanModal({
+                id: $row.find('input[name="pendidikan_id[]"]').val(),
+                key: $row.find('input[name="pendidikan_key[]"]').val(),
+                tingkat_pendidikan: $row.find('input[name="pendidikan_tingkat[]"]').val(),
+                jurusan: $row.find('input[name="pendidikan_jurusan[]"]').val(),
+                universitas: $row.find('input[name="pendidikan_universitas[]"]').val(),
+                no_ijazah: $row.find('input[name="pendidikan_no_ijazah[]"]').val(),
+                tahun_lulus: $row.find('input[name="pendidikan_tahun_lulus[]"]').val(),
+                berkas_pendidikan: $lihat.length ? 'ada' : '',
+                nama_berkas_pendidikan: $lihat.length ? $lihat.attr('data-nama-berkas') : ''
+            });
+        });
+
+        // Simpan dari modal -> tambah baris baru atau perbarui baris yang diedit
+        $('#btnSimpanPendidikan').on('click', function() {
+            var data = readPendidikanModal();
+            var alertBox = $('#alertPendidikan');
+
+            if (!data.tingkat_pendidikan) {
+                alertBox.removeClass('d-none').text('Tingkat pendidikan wajib diisi!');
+                return;
+            }
+
+            // File yang dipilih pada modal ditampung di input file tersembunyi milik baris
+            var modalInput = document.getElementById('pendidikan_berkas_modal');
+            var pickedFile = (modalInput && modalInput.files && modalInput.files.length) ? modalInput.files[0] : null;
+            var pesanGagal = 'Browser Anda tidak mendukung upload dokumen dari modal. Gunakan Chrome/Edge terbaru.';
+
+            if (pendidikanEditRow && pendidikanEditRow.length) {
+                var $target = pendidikanEditRow;
+                if (pickedFile) {
+                    if (!attachFileToPendidikanRow(data.key, pickedFile)) {
+                        alertBox.removeClass('d-none').text(pesanGagal);
+                        return;
+                    }
+                    setPendidikanPending($target, pickedFile.name);
+                }
+                $target.find('input[name="pendidikan_id[]"]').val(data.id);
+                $target.find('input[name="pendidikan_tingkat[]"]').val(data.tingkat_pendidikan);
+                $target.find('input[name="pendidikan_jurusan[]"]').val(data.jurusan);
+                $target.find('input[name="pendidikan_universitas[]"]').val(data.universitas);
+                $target.find('input[name="pendidikan_no_ijazah[]"]').val(data.no_ijazah);
+                $target.find('input[name="pendidikan_tahun_lulus[]"]').val(data.tahun_lulus);
+                $target.find('.td-tingkat').text(data.tingkat_pendidikan);
+                $target.find('.td-jurusan').text(data.jurusan || '-');
+                $target.find('.td-universitas').text(data.universitas || '-');
+                $target.find('.td-no-ijazah').text(data.no_ijazah || '-');
+                $target.find('.td-tahun').text(data.tahun_lulus || '-');
+            } else {
+                removeEmptyState();
+                if (!data.key) data.key = newPendidikanKey();
+                var $newRow = $(rowPendidikanHtml(data));
+                $('#tabelPendidikan tbody').append($newRow);
+                if (pickedFile) {
+                    if (!attachFileToPendidikanRow(data.key, pickedFile)) {
+                        alertBox.removeClass('d-none').text(pesanGagal);
+                        return;
+                    }
+                    setPendidikanPending($newRow, pickedFile.name);
+                }
+            }
+
+            pendidikanEditId = null;
+            pendidikanEditRow = null;
+            pendidikanEditKey = null;
+            resetModalBerkasPendidikan();
+            $('#modalPendidikan').modal('hide');
+        });
+
+        // Hapus baris pendidikan
+        $(document).on('click', '.btn-hapus-pendidikan', function(e) {
+            e.preventDefault();
+            var $row = $(this).closest('tr');
+            var key = $row.find('input[name="pendidikan_key[]"]').val();
+            confirmDelete('Data pendidikan ini akan dihapus permanen.', function() {
+                // Buang file yang dipilih untuk baris ini (bila ada)
+                if (key) {
+                    var carrier = document.getElementById('pendidikan_berkas_' + key);
+                    if (carrier) carrier.parentNode.removeChild(carrier);
+                }
+                $row.remove();
+                ensureEmptyState();
+            });
+        });
+
+        // Tampilkan state kosong jika tidak ada baris
+        ensureEmptyState();
+
+        // ===== INFORMAL =====
+        var informalEditId = null;
+        var informalEditRow = null;
+        var informalEditKey = null;
+
+        function ensureEmptyStateInformal() {
+            if ($('#tabelInformal tbody tr:not(.empty-state-informal)').length === 0 &&
+                $('#tabelInformal tbody tr.empty-state-informal').length === 0) {
+                $('#tabelInformal tbody').append('<tr class="empty-state-informal"><td colspan="3" class="text-center text-muted">Belum ada data informal. Klik "Tambah Informal" untuk menambahkan.</td></tr>');
+            }
+        }
+
+        function removeEmptyStateInformal() {
+            $('#tabelInformal tbody tr.empty-state-informal').remove();
+        }
+
+        // Reset input file pada modal informal
+        function resetModalBerkasInformal() {
+            var $input = $('#informal_berkas_modal');
+            $input.val('');
+            var $label = $input.parent().find('.custom-file-label');
+            $label.text($label.attr('data-placeholder') || 'Pilih file');
+        }
+
+        // Tampilkan info dokumen yang tersimpan (jika ada) dan file yang menunggu simpan
+        // Tombol "Lihat" hanya ada di kolom Aksi tabel, jadi di modal cukup nama filenya.
+        function renderInformalDokumenInfo(data) {
+            var $info = $('#informal_dokumen_info');
+            var pending = getPendingInformalFileName(data && data.key ? data.key : '');
+            if (pending) {
+                $info.html('<span class="badge badge-info mr-1"><i class="fas fa-file-upload"></i> ' + escapeHtml(pending) + '</span>' +
+                    '<span class="text-muted small">dokumen baru, akan menggantikan dokumen saat ini</span>');
+            } else if (data && data.id && data.berkas_informal) {
+                var nama = data.nama_berkas_informal || data.berkas_informal;
+                $info.html('<span class="badge badge-success mr-1"><i class="fas fa-file-pdf"></i> ' + escapeHtml(nama) + '</span>' +
+                    '<span class="text-muted small">dokumen tersimpan</span>');
+            } else {
+                $info.html('<span class="text-muted small">Belum ada dokumen.</span>');
+            }
+        }
+
+        function openInformalModal(data) {
+            informalEditId = (data && data.id) ? data.id : null;
+            informalEditKey = (data && data.key) ? data.key : null;
+            $('#alertInformal').addClass('d-none').text('');
+            $('#modalInformalTitle').text(data ? 'Edit Informal' : 'Tambah Informal');
+            $('#informal_nama').val(data ? (data.informal || '') : '');
+            $('#informal_tahun').val(data ? (data.tahun || '') : '');
+            resetModalBerkasInformal();
+            renderInformalDokumenInfo(data);
+            $('#modalInformal').modal('show');
+        }
+
+        function readInformalModal() {
+            return {
+                id: informalEditId || '',
+                key: informalEditKey || '',
+                informal: $('#informal_nama').val().trim(),
+                tahun: $('#informal_tahun').val().trim()
+            };
+        }
+
+        // Tambah Informal -> buka modal mode tambah
+        $('#btnTambahInformal').on('click', function() {
+            informalEditRow = null;
+            openInformalModal(null);
+        });
+
+        // Edit -> buka modal mode edit dengan data baris
+        $(document).on('click', '.btn-edit-informal', function() {
+            var $row = $(this).closest('tr');
+            var $lihat = $row.find('.btn-informal-lihat');
+            informalEditRow = $row;
+            openInformalModal({
+                id: $row.find('input[name="informal_id[]"]').val(),
+                key: $row.find('input[name="informal_key[]"]').val(),
+                informal: $row.find('input[name="informal_nama[]"]').val(),
+                tahun: $row.find('input[name="informal_tahun[]"]').val(),
+                berkas_informal: $lihat.length ? 'ada' : '',
+                nama_berkas_informal: $lihat.length ? $lihat.attr('data-nama-berkas') : ''
+            });
+        });
+
+        // Simpan dari modal -> tambah baris baru atau perbarui baris yang diedit
+        $('#btnSimpanInformal').on('click', function() {
+            var data = readInformalModal();
+            var alertBox = $('#alertInformal');
+
+            if (!data.informal) {
+                alertBox.removeClass('d-none').text('Nama informal / pelatihan wajib diisi!');
+                return;
+            }
+
+            // File yang dipilih pada modal ditampung di input file tersembunyi milik baris
+            var modalInput = document.getElementById('informal_berkas_modal');
+            var pickedFile = (modalInput && modalInput.files && modalInput.files.length) ? modalInput.files[0] : null;
+            var pesanGagal = 'Browser Anda tidak mendukung upload dokumen dari modal. Gunakan Chrome/Edge terbaru.';
+
+            if (informalEditRow && informalEditRow.length) {
+                var $target = informalEditRow;
+                if (pickedFile) {
+                    if (!attachFileToInformalRow(data.key, pickedFile)) {
+                        alertBox.removeClass('d-none').text(pesanGagal);
+                        return;
+                    }
+                    setInformalPending($target, pickedFile.name);
+                }
+                $target.find('input[name="informal_id[]"]').val(data.id);
+                $target.find('input[name="informal_nama[]"]').val(data.informal);
+                $target.find('input[name="informal_tahun[]"]').val(data.tahun);
+                $target.find('.td-informal').text(data.informal);
+                $target.find('.td-informal-tahun').text(data.tahun || '-');
+            } else {
+                removeEmptyStateInformal();
+                if (!data.key) data.key = newInformalKey();
+                var $newRow = $(rowInformalHtml(data));
+                $('#tabelInformal tbody').append($newRow);
+                if (pickedFile) {
+                    if (!attachFileToInformalRow(data.key, pickedFile)) {
+                        alertBox.removeClass('d-none').text(pesanGagal);
+                        return;
+                    }
+                    setInformalPending($newRow, pickedFile.name);
+                }
+            }
+
+            informalEditId = null;
+            informalEditRow = null;
+            informalEditKey = null;
+            resetModalBerkasInformal();
+            $('#modalInformal').modal('hide');
+        });
+
+        // Hapus baris informal
+        $(document).on('click', '.btn-hapus-informal', function(e) {
+            e.preventDefault();
+            var $row = $(this).closest('tr');
+            var key = $row.find('input[name="informal_key[]"]').val();
+            confirmDelete('Data informal ini akan dihapus permanen.', function() {
+                // Buang file yang dipilih untuk baris ini (bila ada)
+                if (key) {
+                    var carrier = document.getElementById('informal_berkas_' + key);
+                    if (carrier) carrier.parentNode.removeChild(carrier);
+                }
+                $row.remove();
+                ensureEmptyStateInformal();
+            });
+        });
+
+        // Tampilkan state kosong jika tidak ada baris
+        ensureEmptyStateInformal();
+
+        // ===== SERTIFIKAT KEHAHLIAN =====
+        var sertifikatEditId = null;
+        var sertifikatEditRow = null;
+        var sertifikatEditKey = null;
+
+        function kualifikasiNama(id) {
+            for (var i = 0; i < kualifikasiSkaList.length; i++) {
+                if (String(kualifikasiSkaList[i].id) === String(id)) return kualifikasiSkaList[i].nama;
+            }
+            return '';
+        }
+
+        function ensureEmptyStateSertifikat() {
+            if ($('#tabelSertifikat tbody tr:not(.empty-state-sertifikat)').length === 0 &&
+                $('#tabelSertifikat tbody tr.empty-state-sertifikat').length === 0) {
+                $('#tabelSertifikat tbody').append('<tr class="empty-state-sertifikat"><td colspan="5" class="text-center text-muted">Belum ada data sertifikat. Klik "Tambah Sertifikat" untuk menambahkan.</td></tr>');
+            }
+        }
+
+        function removeEmptyStateSertifikat() {
+            $('#tabelSertifikat tbody tr.empty-state-sertifikat').remove();
+        }
+
+        // Reset input file pada modal
+        function resetModalBerkas() {
+            var $input = $('#sertifikat_berkas_modal');
+            $input.val('');
+            var $label = $input.parent().find('.custom-file-label');
+            $label.text($label.attr('data-placeholder') || 'Pilih file');
+        }
+
+        // Tampilkan info dokumen yang tersimpan (jika ada) dan file yang menunggu simpan
+        // Tombol "Lihat" hanya ada di kolom Aksi tabel, jadi di modal cukup nama filenya.
+        function renderSertifikatDokumenInfo(data) {
+            var $info = $('#sertifikat_dokumen_info');
+            var pending = getPendingFileName(data && data.key ? data.key : '');
+            if (pending) {
+                $info.html('<span class="badge badge-info mr-1"><i class="fas fa-file-upload"></i> ' + escapeHtml(pending) + '</span>' +
+                    '<span class="text-muted small">dokumen baru, akan menggantikan dokumen saat ini</span>');
+            } else if (data && data.id && data.berkas_sertifikat) {
+                var nama = data.nama_berkas_sertifikat || data.berkas_sertifikat;
+                $info.html('<span class="badge badge-success mr-1"><i class="fas fa-file-pdf"></i> ' + escapeHtml(nama) + '</span>' +
+                    '<span class="text-muted small">dokumen tersimpan</span>');
+            } else {
+                $info.html('<span class="text-muted small">Belum ada dokumen.</span>');
+            }
+        }
+
+        function openSertifikatModal(data) {
+            sertifikatEditId = (data && data.id) ? data.id : null;
+            sertifikatEditKey = (data && data.key) ? data.key : null;
+            $('#alertSertifikat').addClass('d-none').text('');
+            $('#modalSertifikatTitle').text(data ? 'Edit Sertifikat Keahlian' : 'Tambah Sertifikat Keahlian');
+            setSelectValue($('#sertifikat_tingkat'), data ? (data.tingkat || '') : '');
+            ensureOption($('#sertifikat_kualifikasi'), data ? (data.id_kualifikasi_ska || '') : '', data ? kualifikasiNama(data.id_kualifikasi_ska) : '');
+            setSelectValue($('#sertifikat_kualifikasi'), data ? (data.id_kualifikasi_ska || '') : '');
+            $('#sertifikat_jenjang').val(data ? (data.jenjang || '') : '');
+            $('#sertifikat_tanggal_berlaku').val(data ? (data.tanggal_berlaku || '') : '');
+            resetModalBerkas();
+            renderSertifikatDokumenInfo(data);
+            $('#modalSertifikat').modal('show');
+        }
+
+        function readSertifikatModal() {
+            return {
+                id: sertifikatEditId || '',
+                key: sertifikatEditKey || '',
+                tingkat: $('#sertifikat_tingkat').val(),
+                id_kualifikasi_ska: $('#sertifikat_kualifikasi').val(),
+                jenjang: $('#sertifikat_jenjang').val().trim(),
+                tanggal_berlaku: $('#sertifikat_tanggal_berlaku').val()
+            };
+        }
+
+        // Tambah Sertifikat -> buka modal mode tambah
+        $('#btnTambahSertifikat').on('click', function() {
+            sertifikatEditRow = null;
+            openSertifikatModal(null);
+        });
+
+        // Edit -> buka modal mode edit dengan data baris
+        $(document).on('click', '.btn-edit-sertifikat', function() {
+            var $row = $(this).closest('tr');
+            var $lihat = $row.find('.btn-sert-lihat');
+            sertifikatEditRow = $row;
+            openSertifikatModal({
+                id: $row.find('input[name="sertifikat_id[]"]').val(),
+                key: $row.find('input[name="sertifikat_key[]"]').val(),
+                tingkat: $row.find('input[name="sertifikat_tingkat[]"]').val(),
+                id_kualifikasi_ska: $row.find('input[name="sertifikat_kualifikasi[]"]').val(),
+                jenjang: $row.find('input[name="sertifikat_jenjang[]"]').val(),
+                tanggal_berlaku: $row.find('input[name="sertifikat_tanggal_berlaku[]"]').val(),
+                berkas_sertifikat: $lihat.length ? 'ada' : '',
+                nama_berkas_sertifikat: $lihat.length ? $lihat.attr('data-nama-berkas') : ''
+            });
+        });
+
+        // Simpan dari modal -> tambah baris baru atau perbarui baris yang diedit
+        $('#btnSimpanSertifikat').on('click', function() {
+            var data = readSertifikatModal();
+            var alertBox = $('#alertSertifikat');
+
+            if (!data.tingkat) {
+                alertBox.removeClass('d-none').text('Tingkat wajib diisi!');
+                return;
+            }
+
+            data.nama_kualifikasi = kualifikasiNama(data.id_kualifikasi_ska);
+
+            // File yang dipilih pada modal ditampung di input file tersembunyi milik baris
+            var modalInput = document.getElementById('sertifikat_berkas_modal');
+            var pickedFile = (modalInput && modalInput.files && modalInput.files.length) ? modalInput.files[0] : null;
+            var pesanGagal = 'Browser Anda tidak mendukung upload dokumen dari modal. Gunakan Chrome/Edge terbaru.';
+
+            if (sertifikatEditRow && sertifikatEditRow.length) {
+                var $target = sertifikatEditRow;
+                if (pickedFile) {
+                    if (!attachFileToRow(data.key, pickedFile)) {
+                        alertBox.removeClass('d-none').text(pesanGagal);
+                        return;
+                    }
+                    setSertifikatPending($target, pickedFile.name);
+                }
+                $target.find('input[name="sertifikat_id[]"]').val(data.id);
+                $target.find('input[name="sertifikat_tingkat[]"]').val(data.tingkat);
+                $target.find('input[name="sertifikat_kualifikasi[]"]').val(data.id_kualifikasi_ska);
+                $target.find('input[name="sertifikat_jenjang[]"]').val(data.jenjang);
+                $target.find('input[name="sertifikat_tanggal_berlaku[]"]').val(data.tanggal_berlaku);
+                $target.find('.td-sert-tingkat').text(data.tingkat ? data.tingkat.charAt(0).toUpperCase() + data.tingkat.slice(1) : '-');
+                $target.find('.td-sert-kualifikasi').text(data.nama_kualifikasi || '-');
+                $target.find('.td-sert-jenjang').text(data.jenjang || '-');
+                $target.find('.td-sert-tgl').html('<span class="badge ' + ((data.tanggal_berlaku && data.tanggal_berlaku < todayDate) ? 'badge-danger' : 'badge-success') + '" style="font-size:0.92em">' + escapeHtml(data.tanggal_berlaku || '-') + '</span>');
+            } else {
+                removeEmptyStateSertifikat();
+                if (!data.key) data.key = newSertifikatKey();
+                var $newRow = $(rowSertifikatHtml(data));
+                $('#tabelSertifikat tbody').append($newRow);
+                if (pickedFile) {
+                    if (!attachFileToRow(data.key, pickedFile)) {
+                        alertBox.removeClass('d-none').text(pesanGagal);
+                        return;
+                    }
+                    setSertifikatPending($newRow, pickedFile.name);
+                }
+            }
+
+            sertifikatEditId = null;
+            sertifikatEditRow = null;
+            sertifikatEditKey = null;
+            resetModalBerkas();
+            $('#modalSertifikat').modal('hide');
+        });
+
+        // Hapus baris sertifikat
+        $(document).on('click', '.btn-hapus-sertifikat', function(e) {
+            e.preventDefault();
+            var $row = $(this).closest('tr');
+            var key = $row.find('input[name="sertifikat_key[]"]').val();
+            confirmDelete('Data sertifikat ini akan dihapus permanen.', function() {
+                // Buang file yang dipilih untuk baris ini (bila ada)
+                if (key) {
+                    var carrier = document.getElementById('sertifikat_berkas_' + key);
+                    if (carrier) carrier.parentNode.removeChild(carrier);
+                }
+                $row.remove();
+                ensureEmptyStateSertifikat();
+            });
+        });
+
+        // Tampilkan state kosong jika tidak ada baris
+        ensureEmptyStateSertifikat();
+
+        // Buka modal tambah kualifikasi SKA langsung dari modal sertifikat
+        $('#btnTambahKualifikasiDariSertifikat').on('click', function() {
+            $('#namaKualifikasiBaru').val('');
+            $('#alertKualifikasiBaru').addClass('d-none').text('');
+            $('#modalKualifikasiBaru').modal('show');
+        });
+
+        // Tambah Kualifikasi SKA Baru (modal) — nilai baru masuk ke dropdown sertifikat
+        $('#btnSimpanKualifikasiBaru').on('click', function() {
+            var nama = $('#namaKualifikasiBaru').val().trim();
+            var alertBox = $('#alertKualifikasiBaru');
+            var btn = $(this);
+
+            alertBox.addClass('d-none').text('');
+
+            if (!nama) {
+                alertBox.removeClass('d-none').text('Nama kualifikasi SKA wajib diisi!');
+                return;
+            }
+
+            btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Menyimpan...');
+
+            $.ajax({
+                url: '/kualifikasi-ska/tambah',
+                method: 'POST',
+                data: { nama: nama },
+                dataType: 'json',
+                headers: { 'Accept': 'application/json' }
+            })
+            .done(function(resp) {
+                kualifikasiSkaList.push({ id: resp.id, nama: resp.nama });
+                ensureOption($('#sertifikat_kualifikasi'), resp.id, resp.nama);
+                setSelectValue($('#sertifikat_kualifikasi'), resp.id);
+                $('#modalKualifikasiBaru').modal('hide');
+                $('#namaKualifikasiBaru').val('');
+                btn.prop('disabled', false).html('<i class="fas fa-save"></i> Simpan');
+            })
+            .fail(function(xhr) {
+                var msg = 'Gagal menyimpan data.';
+                if (xhr.responseJSON && xhr.responseJSON.error) msg = xhr.responseJSON.error;
+                alertBox.removeClass('d-none').text(msg);
+                btn.prop('disabled', false).html('<i class="fas fa-save"></i> Simpan');
+            });
+        });
+
+        // Reset modal Kualifikasi setiap kali dibuka
+        $('#modalKualifikasiBaru').on('shown.bs.modal', function() {
+            $('#namaKualifikasiBaru').val('').focus();
+            $('#alertKualifikasiBaru').addClass('d-none').text('');
+            $('#btnSimpanKualifikasiBaru').prop('disabled', false).html('<i class="fas fa-save"></i> Simpan');
+        });
+
+        // Tambah Jurusan Baru (modal)
+        $('#btnSimpanJurusanBaru').on('click', function() {
+            var nama = $('#namaJurusanBaru').val().trim();
+            var alertBox = $('#alertJurusanBaru');
+            var btn = $(this);
+
+            alertBox.addClass('d-none').text('');
+
+            if (!nama) {
+                alertBox.removeClass('d-none').text('Nama jurusan wajib diisi!');
+                return;
+            }
+
+            btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Menyimpan...');
+
+            $.ajax({
+                url: '/jurusan/tambah',
+                method: 'POST',
+                data: { nama: nama },
+                dataType: 'json',
+                headers: { 'Accept': 'application/json' }
+            })
+            .done(function(resp) {
+                jurusanList.push({ id: resp.id, nama: resp.nama });
+                ensureOption($('#pendidikan_jurusan'), resp.nama);
+                setSelectValue($('#pendidikan_jurusan'), resp.nama);
+                $('#modalJurusanBaru').modal('hide');
+                $('#namaJurusanBaru').val('');
+                btn.prop('disabled', false).html('<i class="fas fa-save"></i> Simpan');
+            })
+            .fail(function(xhr) {
+                var msg = 'Gagal menyimpan data.';
+                if (xhr.responseJSON && xhr.responseJSON.error) msg = xhr.responseJSON.error;
+                alertBox.removeClass('d-none').text(msg);
+                btn.prop('disabled', false).html('<i class="fas fa-save"></i> Simpan');
+            });
+        });
+
+        // Reset modal Jurusan setiap kali dibuka
+        $('#modalJurusanBaru').on('shown.bs.modal', function() {
+            $('#namaJurusanBaru').val('').focus();
+            $('#alertJurusanBaru').addClass('d-none').text('');
+            $('#btnSimpanJurusanBaru').prop('disabled', false).html('<i class="fas fa-save"></i> Simpan');
+        });
+        $('#modalUniversitasBaru').on('shown.bs.modal', function() {
+            updatePendidikanUnivLabel();
+            $('#alertUniversitasBaru').addClass('d-none').text('');
+            $('#btnSimpanUniversitasBaru').prop('disabled', false).html('<i class="fas fa-save"></i> Simpan');
+            $('#namaUniversitasBaru').focus();
+        });
+
+        // Tambah Universitas Baru (modal)
+        $('#btnSimpanUniversitasBaru').on('click', function() {
+            var nama = $('#namaUniversitasBaru').val().trim();
+            var jenisUniv = $('input[name="jenisUniversitasBaru"]:checked').val() || 'universitas';
+            var alertBox = $('#alertUniversitasBaru');
+            var btn = $(this);
+
+            alertBox.addClass('d-none').text('');
+
+            if (!nama) {
+                alertBox.removeClass('d-none').text('Nama universitas/sekolah wajib diisi!');
+                return;
+            }
+
+            btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Menyimpan...');
+
+            $.ajax({
+                url: '/universitas/tambah',
+                method: 'POST',
+                data: { nama: nama, jenis: jenisUniv },
+                dataType: 'json',
+                headers: { 'Accept': 'application/json' }
+            })
+            .done(function(resp) {
+                if (!Array.isArray(universitasList)) universitasList = [];
+                if (!universitasList.find(function(x){ return String(x.id) === String(resp.id) || x.nama === resp.nama; })) {
+                    universitasList.push({ id: resp.id, nama: resp.nama, jenis: jenisUniv });
+                }
+                ensureOption($('#pendidikan_universitas'), resp.nama);
+                setTimeout(function(){ filterPendidikanUniversitas(); ensureOption($('#pendidikan_universitas'), resp.nama); setSelectValue($('#pendidikan_universitas'), resp.nama); }, 10);
+                setSelectValue($('#pendidikan_universitas'), resp.nama);
+                $('#modalUniversitasBaru').modal('hide');
+                $('#namaUniversitasBaru').val('');
+                btn.prop('disabled', false).html('<i class="fas fa-save"></i> Simpan');
+            })
+            .fail(function(xhr) {
+                var msg = 'Gagal menyimpan data.';
+                if (xhr.responseJSON && xhr.responseJSON.error) msg = xhr.responseJSON.error;
+                alertBox.removeClass('d-none').text(msg);
+                btn.prop('disabled', false).html('<i class="fas fa-save"></i> Simpan');
+            });
+        });
+
+        // Reset modal Universitas setiap kali dibuka
+        $('#modalUniversitasBaru').on('shown.bs.modal', function() {
+            $('#namaUniversitasBaru').val('').focus();
+            $('#alertUniversitasBaru').addClass('d-none').text('');
+            $('#btnSimpanUniversitasBaru').prop('disabled', false).html('<i class="fas fa-save"></i> Simpan');
+        });
+
+        // ===== TomSelect untuk dropdown di dalam modal =====
+        // Bug TomSelect v2.6.2: options tidak dirender ke DOM saat init.
+        // Fix: panggil refreshOptions(true) setelah new TomSelect().
+        // Dropdown di-append ke body (tanpa dropdownParent) supaya tidak
+        // ter-clipping oleh overflow modal. Z-index diatur via CSS (.ts-dropdown).
+        var pendidikanTomSelectInit = false;
+        var sertifikatTomSelectInit = false;
+
+        function initPendidikanTomSelect() {
+            // Tingkat Pendidikan (modal Pendidikan)
+            $('#pendidikan_tingkat').each(function() {
+                if (this.tomselect) this.tomselect.destroy();
+                var ts = new TomSelect(this, {
+                    placeholder: '-- Pilih --',
+                    allowEmptyOption: false
+                });
+                ts.refreshOptions(false);
+            });
+            $('#pendidikan_jurusan, #pendidikan_universitas').each(function() {
+                if (this.tomselect) this.tomselect.destroy();
+                var ts = new TomSelect(this, {
+                    placeholder: '-- Pilih --',
+                    allowEmptyOption: false,
+                    plugins: { clear_button: {} },
+                    create: true,
+                    createOnBlur: true,
+                    render: {
+                        option_create: function(data, escape) {
+                            return '<div class="create">Tambah "' + escape(data.input) + '"</div>';
+                        }
+                    }
+                });
+                ts.refreshOptions(false);
+            });
+            pendidikanTomSelectInit = true;
+        }
+
+        function initSertifikatTomSelect() {
+            $('#sertifikat_tingkat').each(function() {
+                if (this.tomselect) this.tomselect.destroy();
+                var ts = new TomSelect(this, {
+                    placeholder: '-- Pilih --',
+                    allowEmptyOption: false,
+                    plugins: { clear_button: {} }
+                });
+                ts.refreshOptions(false);
+            });
+            $('#sertifikat_kualifikasi').each(function() {
+                if (this.tomselect) this.tomselect.destroy();
+                var ts = new TomSelect(this, {
+                    placeholder: '-- Pilih --',
+                    allowEmptyOption: false,
+                    plugins: { clear_button: {} },
+                    create: true,
+                    createOnBlur: true,
+                    render: {
+                        option_create: function(data, escape) {
+                            return '<div class="create">Tambah "' + escape(data.input) + '"</div>';
+                        }
+                    }
+                });
+                ts.refreshOptions(false);
+            });
+            sertifikatTomSelectInit = true;
+        }
+
+        // Init saat modal Pendidikan ditampilkan
+        $('#modalPendidikan').on('shown.bs.modal', function() {
+            if (!pendidikanTomSelectInit) {
+                initPendidikanTomSelect();
+            }
+        });
+
+        // Init saat modal Sertifikat ditampilkan
+        $('#modalSertifikat').on('shown.bs.modal', function() {
+            if (!sertifikatTomSelectInit) {
+                initSertifikatTomSelect();
+            }
+        });
+
+          // ===== SELECT2 FOR LOKASI (single-select) =====
+          var lokasiEl = document.getElementById('lokasi');
+          if (lokasiEl && typeof $ !== 'undefined' && typeof $.fn.select2 === 'function') {
+              $(lokasiEl).select2({
+                  placeholder: <%- JSON.stringify(lokasiType === 'nasional' ? 'Republik Indonesia' : 'Pilih Tempat Lahir...') %>,
+                  allowClear: true
+              });
+          }
+
+        // ===== TANDA TANGAN (TTD) =====
+        var ttdInput = document.getElementById('ttd_files');
+        var ttdGrid = document.getElementById('ttdGrid');
+        var ttdPendingGrid = document.getElementById('ttdPendingGrid');
+        var ttdEmpty = document.getElementById('ttdEmpty');
+        var ttdPreviewUrls = [];
+
+        function updateTtdLabel() {
+            if (!ttdInput) return;
+            var wrapper = ttdInput.parentElement;
+            var label = wrapper ? wrapper.querySelector('.custom-file-label') : null;
+            if (!label) return;
+            var jumlah = (ttdInput.files && ttdInput.files.length) ? ttdInput.files.length : 0;
+            if (jumlah === 0) label.textContent = label.getAttribute('data-placeholder') || 'Pilih gambar TTD (bisa lebih dari satu)';
+            else if (jumlah === 1) label.textContent = ttdInput.files[0].name;
+            else label.textContent = jumlah + ' gambar dipilih';
+        }
+
+        function updateTtdEmpty() {
+            if (!ttdEmpty) return;
+            var adaTersimpan = ttdGrid && ttdGrid.querySelectorAll('.ttd-item').length > 0;
+            var adaBaru = ttdPendingGrid && ttdPendingGrid.querySelectorAll('.ttd-item').length > 0;
+            if (adaTersimpan || adaBaru) ttdEmpty.classList.add('d-none');
+            else ttdEmpty.classList.remove('d-none');
+        }
+
+        // Lepas object URL lama supaya tidak menahan memori
+        function resetTtdPreviewUrls() {
+            for (var pu = 0; pu < ttdPreviewUrls.length; pu++) {
+                try { URL.revokeObjectURL(ttdPreviewUrls[pu]); } catch (e) {}
+            }
+            ttdPreviewUrls = [];
+        }
+
+        // Tampilkan pratinjau gambar yang baru dipilih (belum disimpan)
+        function renderTtdPending() {
+            if (!ttdInput || !ttdPendingGrid) return;
+            resetTtdPreviewUrls();
+            ttdPendingGrid.innerHTML = '';
+            var files = ttdInput.files || [];
+            for (var ti = 0; ti < files.length; ti++) {
+                var url = URL.createObjectURL(files[ti]);
+                ttdPreviewUrls.push(url);
+                var item = document.createElement('div');
+                item.className = 'ttd-item ttd-pending';
+                item.innerHTML =
+                    '<div class="ttd-item-link"><img src="' + url + '" alt="TTD baru"></div>' +
+                    '<button type="button" class="btn btn-warning btn-sm btn-batal-ttd" data-index="' + ti + '" title="Batalkan gambar ini"><i class="fas fa-times"></i></button>' +
+                    '<span class="badge badge-info ttd-item-badge">Baru</span>' +
+                    '<div class="ttd-item-nama" title="' + escapeHtml(files[ti].name) + '">' + escapeHtml(files[ti].name) + '</div>';
+                ttdPendingGrid.appendChild(item);
+            }
+            updateTtdEmpty();
+        }
+
+        if (ttdInput) {
+            ttdInput.addEventListener('change', function() {
+                renderTtdPending();
+                updateTtdLabel();
+            });
+        }
+
+        // Batalkan salah satu gambar yang baru dipilih (belum disimpan)
+        if (ttdPendingGrid) {
+            ttdPendingGrid.addEventListener('click', function(e) {
+                var btn = e.target.closest ? e.target.closest('.btn-batal-ttd') : null;
+                if (!btn || !ttdInput) return;
+                var index = parseInt(btn.getAttribute('data-index'), 10);
+                var dt = new DataTransfer();
+                var files = ttdInput.files || [];
+                for (var fi = 0; fi < files.length; fi++) {
+                    if (fi !== index) dt.items.add(files[fi]);
+                }
+                try {
+                    ttdInput.files = dt.files;
+                } catch (err) {
+                    return;
+                }
+                renderTtdPending();
+                updateTtdLabel();
+            });
+        }
+
+        // Hapus gambar TTD yang sudah tersimpan
+        $(document).on('click', '.btn-hapus-ttd', function(e) {
+            e.preventDefault();
+            var $item = $(this).closest('.ttd-item');
+            var id = $item.attr('data-ttd-id');
+            if (!id) return;
+            confirmDelete('Gambar tanda tangan ini akan dihapus permanen.', function() {
+                $.ajax({
+                    url: '/personil/ttd/' + id + '/hapus',
+                    method: 'POST',
+                    dataType: 'json',
+                    headers: { 'Accept': 'application/json' }
+                }).done(function() {
+                    $item.remove();
+                    updateTtdEmpty();
+                }).fail(function(xhr) {
+                    var msg = (xhr.responseJSON && xhr.responseJSON.error) ? xhr.responseJSON.error : 'Gagal menghapus gambar TTD.';
+                    showError(msg);
+                });
+            });
+        });
+
+        updateTtdEmpty();
+        updateTtdLabel();
+
+        // Fix Bootstrap modal focus stealing issue for Select2 search
+        // This allows the search input in Select2 dropdown to receive focus
+        $.fn.modal.Constructor.prototype.enforceFocus = function() {};
+
+        // Ensure Jurusan/Universitas modals appear above Pendidikan modal
+        $('#modalJurusanBaru, #modalUniversitasBaru').on('show.bs.modal', function() {
+            $(this).css('z-index', 1070); // Higher than Pendidikan modal (1050-1060)
+        });
+
+        // Backdrop modal anak (Jurusan/Universitas) juga dinaikkan agar
+        // menutupi modal Pendidikan saat modal kedua terbuka (nested modal Bootstrap 4)
+        $('#modalJurusanBaru, #modalUniversitasBaru').on('shown.bs.modal', function() {
+            $('.modal-backdrop').last().css('z-index', 1065);
+        });
+
+        // Reset Pendidikan modal z-index when child modals close
+        $('#modalJurusanBaru, #modalUniversitasBaru').on('hidden.bs.modal', function() {
+            $('#modalPendidikan').css('z-index', 1055);
+        });
+
+        // Ensure Pendidikan modal has proper base z-index
+        $('#modalPendidikan').on('show.bs.modal', function() {
+            $(this).css('z-index', 1055);
+        });
+    });
+</script>
+
+<%- include('../../partials/footer') %>

@@ -1,0 +1,591 @@
+<%
+/* ============================================================
+   SI Arsip — Dashboard
+   "The Trusted Vault" — sapaan, komposisi arsip, dan tren
+   pekerjaan dalam satu layar operasi.
+   ============================================================ */
+function fmt(n) {
+    return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+function safeCount(key) {
+    return (typeof counts !== 'undefined' && counts && typeof counts[key] !== 'undefined') ? Number(counts[key]) || 0 : 0;
+}
+
+var now = new Date();
+var h = now.getHours();
+var greeting = h < 11 ? 'Selamat Pagi' : (h < 15 ? 'Selamat Siang' : (h < 18 ? 'Selamat Sore' : 'Selamat Malam'));
+var days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+var months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+var today = days[now.getDay()] + ', ' + now.getDate() + ' ' + months[now.getMonth()] + ' ' + now.getFullYear();
+var userName = (typeof user !== 'undefined' && user) ? (user.nama_lengkap || user.username || 'Pengguna') : 'Pengguna';
+
+var listPekerjaan = (typeof pekerjaanPerTahun !== 'undefined' && pekerjaanPerTahun) ? pekerjaanPerTahun : [];
+
+console.log('listPekerjaan length:', listPekerjaan.length);
+console.log('listPekerjaan data:', listPekerjaan);
+
+var totalData = safeCount('pekerjaan') + safeCount('dinas') + safeCount('personil') + safeCount('klasifikasi') +
+                safeCount('subKlasifikasi') + safeCount('perusahaan') + safeCount('jurusan') +
+                safeCount('universitas') + safeCount('kualifikasi');
+
+/* Komposisi arsip untuk dial di hero — hanya keluarga teal + netral */
+var komposisi = [
+    { label: 'Pekerjaan',      value: safeCount('pekerjaan'),     color: '#00bc8c' },
+    { label: 'Dinas',          value: safeCount('dinas'),         color: '#34d399' },
+    { label: 'Personil',       value: safeCount('personil'),      color: '#a7f3d0' },
+    { label: 'Master lainnya', value: Math.max(0, totalData - safeCount('pekerjaan') - safeCount('dinas') - safeCount('personil')), color: 'rgba(255,255,255,.38)' }
+];
+var DIAL_C = 364.42;
+var dialSegs = [];
+var dialAcc = 0;
+komposisi.forEach(function (c) {
+    var frac = totalData > 0 ? (c.value / totalData) : 0;
+    dialSegs.push({
+        color: c.color,
+        dash: (frac * DIAL_C).toFixed(2),
+        offset: (-dialAcc * DIAL_C).toFixed(2)
+    });
+    dialAcc += frac;
+});
+
+/* Bar chart: skala & rata-rata */
+var barMax = 1;
+listPekerjaan.forEach(function (p) { 
+    var maxVal = Math.max(p.hrv || 0, p.tumbuh || 0);
+    if (maxVal > barMax) barMax = maxVal; 
+});
+var totalTahun = 0;
+listPekerjaan.forEach(function (p) { totalTahun += (p.hrv || 0) + (p.tumbuh || 0); });
+var rataTahun = listPekerjaan.length ? Math.round(totalTahun / listPekerjaan.length) : 0;
+var tahunAwal = listPekerjaan.length ? listPekerjaan[0].tahun : null;
+var tahunAkhir = listPekerjaan.length ? listPekerjaan[listPekerjaan.length - 1].tahun : null;
+var tahunSekarang = now.getFullYear();
+var puncakTahun = null;
+var puncakTotal = 0;
+listPekerjaan.forEach(function (p) {
+    var yearTotal = (p.hrv || 0) + (p.tumbuh || 0);
+    if (yearTotal > puncakTotal) { puncakTotal = yearTotal; puncakTahun = p.tahun; }
+});
+%>
+<%- include('../partials/header') %>
+<%- include('../partials/navbar') %>
+<%- include('../partials/sidebar') %>
+
+<style>
+    /* ============================================================
+       Dashboard SI Arsip — "The Trusted Vault"
+       Operate-first: data memimpin, teal hanya untuk aksi.
+       ============================================================ */
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
+
+    .dash {
+        --teal:        #00bc8c;
+        --teal-bright: #00a67d;
+        --teal-mid:    #0e7a5f;
+        --teal-dark:   #0a5c46;
+        --teal-deep:   #052e25;
+        --red:         #e74c3c;
+        --ink:         #102A43;
+        --ink-deep:    #0F2233;
+        --muted:       #5b6b7a;
+        --muted-2:     #64748b;
+        --surface:     #f7f9f8;
+        --border:      #e3e9e7;
+        --font-display: 'Plus Jakarta Sans', sans-serif;
+        --font-body:    'Inter', sans-serif;
+
+        font-family: var(--font-body);
+        color: var(--ink);
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+
+        max-width: 100%;
+        margin: 0;
+        padding: clamp(20px, 2.6vw, 34px);
+    }
+
+    .content-wrapper {
+        background: #eef3f1;
+        background-image:
+            radial-gradient(circle at 4% 0%, rgba(0, 188, 140, 0.07), transparent 420px),
+            radial-gradient(circle at 97% 2%, rgba(14, 122, 95, 0.06), transparent 400px);
+    }
+
+    @keyframes dashDialGrow {
+        from { stroke-dasharray: 0 364.42; }
+        to   { stroke-dasharray: var(--dash-val) 364.42; }
+    }
+
+    .dash-dial circle:not([stroke="rgba(255,255,255,.10)"]) {
+        animation: dashDialGrow 1.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* ============ Hero ============ */
+    .dash-hero {
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: clamp(24px, 3vw, 46px);
+        padding: clamp(26px, 3.2vw, 42px) clamp(24px, 3.2vw, 44px);
+        border-radius: 12px;
+        color: #fff;
+        background: linear-gradient(118deg, #04261f 0%, #063b2e 52%, #0a5c46 100%);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        box-shadow: 0 14px 32px -22px rgba(4, 38, 31, 0.75);
+        animation: dashFadeUp 0.45s ease backwards;
+    }
+    .dash-hero::after {
+        content: '';
+        position: absolute;
+        right: -150px;
+        top: -230px;
+        width: 520px;
+        height: 520px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(0, 188, 140, 0.34) 0%, transparent 64%);
+        pointer-events: none;
+    }
+    @keyframes meshMove {
+        0%   { background-position: 0 0; }
+        100% { background-position: 54px 54px; }
+    }
+
+    .dash-hero__mesh {
+        animation: meshMove 4s linear infinite;
+    }
+    .dash-hero__main {
+        position: relative;
+        z-index: 2;
+        flex: 1;
+        text-align: left;
+    }
+    .dash-hero__visual { position: relative; z-index: 2; }
+
+    .dash-hero__eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.03em;
+        color: rgba(255, 255, 255, 0.82);
+        background: rgba(255, 255, 255, 0.10);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        border-radius: 6px;
+        padding: 6px 12px;
+        margin-bottom: 16px;
+    }
+    .dash-hero__title {
+        font-family: var(--font-display);
+        font-weight: 800;
+        font-size: clamp(1.6rem, 2.6vw, 2.15rem);
+        letter-spacing: -0.025em;
+        line-height: 1.16;
+        margin: 0 0 10px;
+    }
+    .dash-hero__name { color: #8ef0d2; }
+    .dash-hero__sub {
+        font-size: 14.5px;
+        line-height: 1.65;
+        color: rgba(255, 255, 255, 0.82);
+        max-width: 520px;
+        margin: 0 0 24px;
+    }
+    .dash-hero__actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    .dash-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 18px;
+        border-radius: 8px;
+        font-family: var(--font-display);
+        font-weight: 700;
+        font-size: 13.5px;
+        text-decoration: none;
+        transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .dash-btn--solid {
+        color: var(--teal-deep);
+        background: #fff;
+        box-shadow: 0 6px 16px rgba(2, 20, 16, 0.20);
+    }
+    .dash-btn--solid:hover { color: var(--teal-deep); transform: translateY(-2px); box-shadow: 0 10px 22px rgba(2, 20, 16, 0.26); }
+    .dash-btn--ghost {
+        color: #fff;
+        background: rgba(255, 255, 255, 0.10);
+        border: 1px solid rgba(255, 255, 255, 0.26);
+    }
+    .dash-btn--ghost:hover { color: #fff; background: rgba(255, 255, 255, 0.18); transform: translateY(-2px); }
+    .dash-btn:focus-visible { outline: 2px solid #8ef0d2; outline-offset: 3px; }
+
+    /* Dial komposisi arsip */
+    .dash-hero__visual {
+        display: flex;
+        align-items: center;
+        gap: clamp(20px, 2.5vw, 32px);
+        padding: 20px 24px;
+        border-radius: 14px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: rgba(255, 255, 255, 0.06);
+        backdrop-filter: blur(8px);
+    }
+    .dash-legend {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        min-width: 160px;
+    }
+    .dash-legend li {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 12.5px;
+        color: rgba(255, 255, 255, 0.8);
+        white-space: nowrap;
+    }
+    .dash-legend__dot { flex: 0 0 8px; width: 8px; height: 8px; border-radius: 2px; background: var(--dot); }
+    .dash-legend__value { margin-left: auto; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
+
+    /* ============ Bagian umum ============ */
+    .dash-section { margin-top: 30px; animation: dashFadeUp 0.5s ease backwards; }
+    .dash-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 6px 11px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.7);
+        color: var(--teal-dark);
+        font-size: 12px;
+        font-weight: 700;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* ============ Kartu umum ============ */
+    .dash-card {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        overflow: hidden;
+    }
+    .dash-card__head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 18px 20px 0;
+    }
+    .dash-card__title {
+        font-family: var(--font-display);
+        font-weight: 800;
+        font-size: 15.5px;
+        letter-spacing: -0.01em;
+        color: var(--ink);
+        margin: 0 0 3px;
+    }
+    .dash-card__sub { font-size: 12px; color: var(--muted); margin: 0; }
+
+    /* Line chart */
+    .dash-chart__body { padding: clamp(18px, 2vw, 28px) clamp(20px, 2.4vw, 32px) 20px; }
+    .dash-chart__canvas {
+        position: relative;
+        height: 300px;
+        width: 100%;
+    }
+    .dash-chart-legend {
+        display: flex;
+        justify-content: center;
+        gap: 30px;
+        margin-top: 20px;
+    }
+    .dash-legend-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        color: var(--ink);
+    }
+    .dash-legend-dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+    }
+    .dash-legend-dot--hrv { background: #e74c3c; }
+    .dash-legend-dot--tumbuh { background: #00c997; }
+
+    .dash-chart__meta {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 8px 24px;
+        margin-top: 18px;
+        padding-top: 14px;
+        border-top: 1px solid var(--border);
+    }
+    .dash-meta { font-size: 12px; color: var(--muted); }
+    .dash-meta strong { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+    /* Empty state */
+    .dash-empty {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 34px 20px;
+        text-align: center;
+        color: var(--muted);
+        font-size: 13px;
+    }
+    .dash-empty i { font-size: 24px; color: rgba(0, 188, 140, 0.45); }
+
+    /* ============ Responsif ============ */
+    @media (max-width: 1199.98px) {
+        .dash-hero { flex-direction: column; }
+        .dash-hero__visual { justify-content: center; }
+    }
+    @media (max-width: 991.98px) {
+        .dash-bars { height: 260px; gap: clamp(8px, 2vw, 20px); }
+        .dash-chart__canvas { height: 260px !important; }
+    }
+    @media (max-width: 575.98px) {
+        .dash-hero { padding: 24px 20px; }
+        .dash-hero__visual { flex-direction: column; gap: 16px; }
+        .dash-legend { width: 100%; }
+        .dash-chart__meta { gap: 6px 14px; }
+        .dash-chart__canvas { height: 200px !important; }
+        .dash-chart-legend { flex-direction: column; align-items: center; gap: 12px; }
+    }
+    @media (max-width: 575.98px) {
+        .dash-hero { padding: 24px 20px; }
+        .dash-hero__visual { flex-direction: column; gap: 16px; }
+        .dash-legend { width: 100%; }
+        .dash-bars { height: 178px; gap: 8px; }
+        .dash-bar__value { font-size: 10px; }
+        .dash-bar__track { max-width: 40px; }
+        .dash-chart__meta { gap: 6px 14px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .dash-hero, .dash-section, .dash-bar__fill { animation: none !important; }
+        .dash-btn, .dash-bar__fill { transition: none !important; }
+        .dash-btn:hover { transform: none; }
+    }
+</style>
+
+<div class="content-wrapper">
+    <div class="dash">
+
+        <!-- ============ Hero ============ -->
+        <section class="dash-hero" aria-label="Sambutan">
+            <div class="dash-hero__mesh" aria-hidden="true"></div>
+
+            <div class="dash-hero__main">
+                <span class="dash-hero__eyebrow">
+                    <i class="far fa-calendar-alt" aria-hidden="true"></i> <%= today %>
+                </span>
+                <h1 class="dash-hero__title">
+                    <%= greeting %>, <span class="dash-hero__name"><%= userName %></span>
+                </h1>
+                <div class="dash-hero__actions">
+                    <a href="/pekerjaan" class="dash-btn dash-btn--solid">
+                        <i class="fas fa-briefcase" aria-hidden="true"></i> Lihat Data Pekerjaan
+                    </a>
+                    <a href="/personil/tambah" class="dash-btn dash-btn--ghost">
+                        <i class="fas fa-user-plus" aria-hidden="true"></i> Tambah Personil
+                    </a>
+                </div>
+            </div>
+
+            <div class="dash-hero__visual">
+                <div class="dash-dial" role="img" aria-label="Komposisi arsip: <%= fmt(safeCount('pekerjaan')) %> pekerjaan, <%= fmt(safeCount('dinas')) %> dinas, <%= fmt(safeCount('personil')) %> personil, dan master lainnya. Total <%= fmt(totalData) %> entri.">
+                    <svg viewBox="0 0 140 140" aria-hidden="true" focusable="false">
+                        <circle cx="70" cy="70" r="58" fill="none" stroke="rgba(255,255,255,.10)" stroke-width="12"></circle>
+                        <% dialSegs.forEach(function (s) { %>
+                        <circle cx="70" cy="70" r="58" fill="none"
+                                stroke="<%= s.color %>" stroke-width="12"
+                                style="--dash-val: <%= s.dash %>"
+                                stroke-dasharray="0 <%= DIAL_C %>"
+                                stroke-dashoffset="<%= s.offset %>"
+                                transform="rotate(-90 70 70)"></circle>
+                        <% }); %>
+                    </svg>
+                    <div class="dash-dial__center">
+                        <span class="dash-dial__value"><%= fmt(totalData) %></span>
+                        <span class="dash-dial__label">Entri arsip</span>
+                    </div>
+                </div>
+
+                <ul class="dash-legend">
+                    <% komposisi.forEach(function (c) { %>
+                    <li>
+                        <span class="dash-legend__dot" style="--dot: <%= c.color %>;" aria-hidden="true"></span>
+                        <span class="dash-legend__label"><%= c.label %></span>
+                        <span class="dash-legend__value"><%= fmt(c.value) %></span>
+                    </li>
+                    <% }); %>
+                </ul>
+            </div>
+        </section>
+
+        <!-- ============ Tren pekerjaan per tahun ============ -->
+        <section class="dash-section" aria-label="Tren pekerjaan per tahun">
+            <div class="dash-card">
+                <div class="dash-card__head">
+                    <div>
+                        <h2 class="dash-card__title">Pekerjaan per Tahun</h2>
+                        <p class="dash-card__sub">Berdasarkan tanggal kontrak, 8 tahun terakhir.</p>
+                    </div>
+                    <span class="dash-chip"><i class="fas fa-chart-line" aria-hidden="true"></i> <%= fmt(totalTahun) %> pekerjaan</span>
+                </div>
+                <div class="dash-chart__body">
+                    <% if (listPekerjaan.length) { %>
+                    <div class="dash-chart__canvas">
+                        <canvas id="pekerjaanChart"></canvas>
+                    </div>
+                    <div class="dash-chart-legend">
+                        <div class="dash-legend-item">
+                            <span class="dash-legend-dot dash-legend-dot--hrv"></span>
+                            <span>HRV Planner Consultant</span>
+                            <strong><%= fmt(listPekerjaan.reduce((sum, p) => sum + p.hrv, 0)) %> total</strong>
+                        </div>
+                        <div class="dash-legend-item">
+                            <span class="dash-legend-dot dash-legend-dot--tumbuh"></span>
+                            <span>Tumbuh Jaya Desain</span>
+                            <strong><%= fmt(listPekerjaan.reduce((sum, p) => sum + p.tumbuh, 0)) %> total</strong>
+                        </div>
+                    </div>
+                    <div class="dash-chart__meta">
+                        <span class="dash-meta">Rata-rata <strong><%= fmt(rataTahun) %></strong> pekerjaan/tahun</span>
+                        <span class="dash-meta">Rentang <strong><%= tahunAwal %>–<%= tahunAkhir %></strong></span>
+                        <span class="dash-meta">Puncak <strong><%= puncakTahun %> (<%= fmt(puncakTotal) %>)</strong></span>
+                    </div>
+                    <% } else { %>
+                    <div class="dash-empty">
+                        <i class="fas fa-chart-line" aria-hidden="true"></i>
+                        <span>Belum ada data pekerjaan untuk ditampilkan.</span>
+                    </div>
+                    <% } %>
+                </div>
+            </div>
+
+        </section>
+
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+(function() {
+    // Tunggu sampai Chart.js tersedia
+    if (typeof Chart === 'undefined') {
+        console.error('Chart.js not loaded');
+        return;
+    }
+    
+    var ctx = document.getElementById('pekerjaanChart');
+    if (!ctx) {
+        console.error('Chart canvas not found - listPekerjaan:', typeof listPekerjaan !== 'undefined' ? listPekerjaan : 'undefined');
+        return;
+    }
+    
+    console.log('Canvas found, creating chart...');
+    ctx = ctx.getContext('2d');
+    var tahunLabels = <%= JSON.stringify(listPekerjaan.map(p => p.tahun)) %>;
+    var hrvData = <%= JSON.stringify(listPekerjaan.map(p => p.hrv)) %>;
+    var tumbuhData = <%= JSON.stringify(listPekerjaan.map(p => p.tumbuh)) %>;
+    
+    console.log('Labels:', tahunLabels);
+    console.log('HRV Data:', hrvData);
+    console.log('Tumbuh Data:', tumbuhData);
+    
+    // Cek apakah data valid
+    if (tahunLabels.length === 0 || !tahunLabels.some(t => t)) {
+        console.warn('No valid data for chart');
+        return;
+    }
+    
+    try {
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: tahunLabels,
+                datasets: [
+                    {
+                        label: 'HRV Planner Consultant',
+                        data: hrvData,
+                        backgroundColor: 'rgba(231, 76, 60, 0.1)',
+                        borderColor: '#e74c3c',
+                        borderWidth: 3,
+                        fill: true,
+                        pointRadius: 4,
+                        pointBackgroundColor: '#e74c3c',
+                        tension: 0.3
+                    },
+                    {
+                        label: 'Tumbuh Jaya Desain',
+                        data: tumbuhData,
+                        backgroundColor: 'rgba(0, 201, 151, 0.1)',
+                        borderColor: '#00c997',
+                        borderWidth: 3,
+                        fill: true,
+                        pointRadius: 4,
+                        pointBackgroundColor: '#00c997',
+                        tension: 0.3
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: {
+                    mode: 'index',
+                    intersect: false
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(16, 42, 67, 0.9)',
+                        titleFont: { size: 13, weight: 'bold' },
+                        bodyFont: { size: 12 },
+                        padding: 12,
+                        callbacks: {
+                            label: function(context) {
+                                return context.dataset.label + ': ' + context.raw;
+                            }
+                        }
+                    }
+                },
+                animation: {
+                    duration: 2500,
+                    easing: 'easeInOutQuart'
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: '#e3e9e7' },
+                        ticks: { callback: function(value) { return value; } }
+                    },
+                    x: {
+                        grid: { display: false }
+                    }
+                }
+            }
+        });
+        console.log('Chart created successfully!');
+    } catch (err) {
+        console.error('Chart error:', err);
+    }
+})();
+</script>
+
+<%- include('../partials/footer') %>

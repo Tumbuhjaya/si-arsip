@@ -1,0 +1,101 @@
+<%- include('../../partials/header') %>
+<%- include('../../partials/navbar') %>
+<%- include('../../partials/sidebar') %>
+
+    <div class="content-wrapper">
+        <section class="content-header">
+            <div class="container-fluid">
+                <div class="row mb-2">
+                    <div class="col-sm-6">
+                        <h1>Data Master CV</h1>
+                    </div>
+                    <div class="col-sm-6">
+                        <ol class="breadcrumb float-sm-right">
+                            <li class="breadcrumb-item"><a href="/">Home</a></li>
+                            <li class="breadcrumb-item active">Master CV</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="content">
+            <div class="container-fluid">
+                <% if (typeof error !== 'undefined' && error) { %>
+                <div class="alert alert-danger"><%= error %></div>
+                <% } %>
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Daftar Master CV</h3>
+                        <div class="card-tools">
+                            <a href="/master-cv/tambah" class="btn btn-primary btn-sm">
+                                <i class="fas fa-plus"></i> Tambah Master CV
+                            </a>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <table class="table table-bordered table-striped table-datatable">
+                            <thead>
+                                <tr>
+                                    <th width="50">No</th>
+                                    <th>Perusahaan</th>
+                                    <th width="130">Logo</th>
+                                    <th width="120">Font</th>
+                                    <th width="110">Ukuran Font</th>
+                                    <th>Uraian</th>
+                                    <th width="120">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% if (masterCv.length > 0) { %>
+                                <% masterCv.forEach(function(item, index) { %>
+                                <tr>
+                                    <td><%= index + 1 %></td>
+                                    <td><%= item.nama_perusahaan || '-' %></td>
+                                    <td>
+                                        <% if (item.logo) { %>
+                                        <a href="/uploads/<%= item.logo %>" target="_blank" title="Logo">
+                                            <img src="/uploads/<%= item.logo %>" alt="Logo" style="max-height:40px;max-width:100px;">
+                                        </a>
+                                        <div class="small text-muted"><%= item.logo_position || 'center' %></div>
+                                        <% } else { %>
+                                        <span class="text-muted">-</span>
+                                        <% } %>
+                                    </td>
+                                    <td><%= item.font || 'Default' %></td>
+                                    <td><%= item.font_size ? item.font_size + ' pt' : 'Default' %></td>
+                                    <td>
+                                        <%
+                                            var uraianText = String(item.uraian || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+                                        %>
+                                        <% if (uraianText) { %>
+                                        <span title="<%= uraianText %>"><%= uraianText.length > 80 ? uraianText.slice(0, 80) + '…' : uraianText %></span>
+                                        <% } else { %>
+                                        <span class="text-muted">-</span>
+                                        <% } %>
+                                    </td>
+                                    <td class="table-actions">
+                                        <a href="/master-cv/edit/<%= item.id %>" class="btn btn-warning btn-sm" title="Edit">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        <a href="/master-cv/hapus/<%= item.id %>" class="btn btn-danger btn-sm" title="Hapus"
+                                           onclick="event.preventDefault(); var _url=this.href; confirmDelete('Data ini akan dihapus permanen.', function(){ window.location=_url; })">
+                                            <i class="fas fa-trash"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                <% }); %>
+                                <% } else { %>
+                                <tr>
+                                    <td colspan="7" class="text-center">Belum ada data master CV.</td>
+                                </tr>
+                                <% } %>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+<%- include('../../partials/footer') %>

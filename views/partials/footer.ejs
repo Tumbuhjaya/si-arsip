@@ -1,0 +1,159 @@
+</div>
+<!-- ./wrapper -->
+
+<!-- Back to Top -->
+<button id="back-to-top" class="btn btn-primary rounded-circle" title="Kembali ke atas" aria-label="Kembali ke atas" style="position:fixed;bottom:20px;left:20px;width:40px;height:40px;display:none;align-items:center;justify-content:center;z-index:9999;padding:0;">
+    <i class="fas fa-arrow-up"></i>
+</button>
+
+<!-- jQuery -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+<!-- Bootstrap 4 -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/4.6.2/js/bootstrap.bundle.min.js"></script>
+<!-- AdminLTE -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/admin-lte/3.2.0/js/adminlte.min.js"></script>
+<!-- DataTables -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/datatables/1.10.21/js/jquery.dataTables.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/datatables/1.10.21/js/dataTables.bootstrap4.min.js"></script>
+<!-- DataTables Responsive -->
+<script src="https://cdn.datatables.net/responsive/2.2.9/js/dataTables.responsive.min.js"></script>
+<script src="https://cdn.datatables.net/responsive/2.2.9/js/responsive.bootstrap4.min.js"></script>
+<!-- Tom Select -->
+<script src="/vendor/tom-select/js/tom-select.complete.min.js"></script>
+<!-- SweetAlert2 -->
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+    // Global helper: konfirmasi hapus dengan SweetAlert2
+    // callback: function yang dijalankan jika user menekan "Ya, Hapus!"
+    // Global helper: umpan balik error menggantikan alert() — konsisten & tidak memblokir
+    function showError(message) {
+        Swal.fire({
+            icon: 'error',
+            title: 'Perhatian',
+            text: message,
+            confirmButtonColor: '#00bc8c',
+            confirmButtonText: 'OK'
+        });
+    }
+
+    function confirmDelete(message, callback) {
+        Swal.fire({
+            title: 'Yakin ingin menghapus?',
+            text: message,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d33',
+            cancelButtonColor: '#6c757d',
+            confirmButtonText: '<i class="fas fa-trash mr-1"></i> Ya, Hapus!',
+            cancelButtonText: 'Batal'
+        }).then(function(result) {
+            if (result.isConfirmed) callback();
+        });
+    }
+
+    function logoutConfirm() {
+        Swal.fire({
+            title: 'Konfirmasi Logout',
+            text: 'Apakah Anda yakin ingin logout?',
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#d33',
+            cancelButtonColor: '#6c757d',
+            confirmButtonText: '<i class="fas fa-sign-out-alt mr-1"></i> Ya, Logout',
+            cancelButtonText: 'Batal'
+        }).then(function(result) {
+            if (result.isConfirmed) window.location.href = '/logout';
+        });
+    }
+
+    $(function () {
+        // Aksesibilitas: beri aria-label untuk tombol ikon-only yang punya title
+        $('.btn[title]').each(function () {
+            var $b = $(this);
+            if (!$b.attr('aria-label') && !$b.text().trim()) {
+                $b.attr('aria-label', $b.attr('title'));
+            }
+        });
+
+        // Back to Top
+        var btn = $('#back-to-top');
+        $(window).on('scroll', function () {
+            if ($(this).scrollTop() > 300) {
+                btn.fadeIn();
+            } else {
+                btn.fadeOut();
+            }
+        });
+        btn.on('click', function () {
+            $('html, body').animate({ scrollTop: 0 }, 500);
+        });
+
+        // Tom Select untuk semua dropdown KECUALI yang di dalam modal (sudah di-handle di form masing-masing)
+        // Exclude elements that are initialized with dropdownParent in their respective forms
+        $('.form-control-select2').filter('select').not('[data-tomselect-initialized]').each(function () {
+            var $el = $(this);
+            var options = {
+                allowEmptyOption: true,
+                placeholder: $el.attr('placeholder') || '-- Pilih --'
+            };
+            if ($el.prop('multiple')) {
+                options.plugins = { remove_button: {} };
+            }
+            new TomSelect(this, options);
+            $el.attr('data-tomselect-initialized', 'true');
+        });
+
+        // Trigger event to notify that global tom select init is complete
+        $(document).trigger('tomselect:global-init-complete');
+
+        $('.table-datatable').each(function () {
+            var options = {
+                "language": {
+                    "lengthMenu": "Tampilkan _MENU_ data per halaman",
+                    "zeroRecords": "Data tidak ditemukan",
+                    "emptyTable": "Belum ada data CV pekerjaan.",
+                    "info": "Menampilkan _TOTAL_ data",
+                    "infoEmpty": "0 data",
+                    "infoFiltered": "(difilter dari _MAX_ total data)",
+                    "search": "Cari:",
+                    "paginate": {
+                        "first": "Pertama",
+                        "last": "Terakhir",
+                        "next": "Selanjutnya",
+                        "previous": "Sebelumnya"
+                    }
+                },
+                "columnDefs": [
+                    { "searchable": true, "targets": "_all" }
+                ]
+            };
+            // Responsive (kolom menyusut menjadi tombol "+") hanya untuk tabel yang diberi class table-responsive-dt
+            if ($(this).hasClass('table-responsive-dt')) {
+                options.responsive = true;
+            }
+            $(this).DataTable(options);
+        });
+    });
+    // Share Modal
+    var shareModalScript = document.createElement('script');
+    // v=2: paksa browser mengambil versi terbaru (versi lama yang ter-cache
+    // masih memanggil addEventListener pada elemen null).
+    shareModalScript.src = '/js/share-modal.js?v=2';
+    shareModalScript.defer = true;
+    document.body.appendChild(shareModalScript);
+
+    // Bersihkan service worker lama (tidak lagi dipakai aplikasi ini)
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then(function(regs) {
+            regs.forEach(function(r) { r.unregister(); });
+        });
+        if (window.caches && caches.keys) {
+            caches.keys().then(function(keys) {
+                keys.forEach(function(k) { caches.delete(k); });
+            });
+        }
+    }
+</script>
+</body>
+</html>

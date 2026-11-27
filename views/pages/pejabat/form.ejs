@@ -1,0 +1,169 @@
+<%- include('../../partials/header') %>
+<%- include('../../partials/navbar') %>
+<%- include('../../partials/sidebar') %>
+
+    <div class="content-wrapper">
+        <section class="content-header">
+            <div class="container-fluid">
+                <div class="row mb-2">
+                    <div class="col-sm-6">
+                        <h1><%= pejabat ? 'Edit' : 'Tambah' %> Pejabat</h1>
+                    </div>
+                    <div class="col-sm-6">
+                        <ol class="breadcrumb float-sm-right">
+                            <li class="breadcrumb-item"><a href="/">Home</a></li>
+                            <li class="breadcrumb-item"><a href="/dinas/pejabat">Pejabat</a></li>
+                            <li class="breadcrumb-item active"><%= pejabat ? 'Edit' : 'Tambah' %></li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="content">
+            <div class="container-fluid">
+                <% if (typeof error !== 'undefined' && error) { %>
+                <div class="alert alert-danger"><%= error %></div>
+                <% } %>
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Form Pejabat</h3>
+                    </div>
+                    <form action="<%= pejabat ? '/dinas/pejabat/edit/' + pejabat.id : '/dinas/pejabat/tambah' %>" method="post" enctype="multipart/form-data">
+                        <div class="card-body">
+                            <div class="form-group">
+                                <label for="nama">Nama <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="nama" name="nama"
+                                       value="<%= pejabat ? pejabat.nama : '' %>" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="id_dinas">Dinas</label>
+                                <select class="form-control" id="id_dinas" name="id_dinas">
+                                    <option value="">-- Pilih Dinas --</option>
+                                    <% if (typeof dinas !== 'undefined' && dinas && dinas.length > 0) { %>
+                                        <% dinas.forEach(function(d) { %>
+                                            <option value="<%= d.id %>" <%= (pejabat && (pejabat.id_dinas == d.id || pejabat.id_dinas === d.id)) ? 'selected' : '' %>><%= d.nama %></option>
+                                        <% }); %>
+                                    <% } %>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="nip">NIP</label>
+                                <input type="text" class="form-control" id="nip" name="nip"
+                                       value="<%= pejabat && pejabat.nip ? pejabat.nip : '' %>">
+                            </div>
+                            <div class="form-group">
+                                <label for="periode">Periode</label>
+                                <input type="text" class="form-control" id="periode" name="periode"
+                                       placeholder="Contoh: 2020 - 2024"
+                                       value="<%= pejabat && pejabat.periode ? pejabat.periode : '' %>">
+                            </div>
+                            <div class="form-group">
+                                <label for="tanda_tangan">Tanda Tangan</label>
+                                <div class="custom-file">
+                                    <input type="file" class="custom-file-input" id="tanda_tangan" name="tanda_tangan" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+                                    <label class="custom-file-label" for="tanda_tangan">Pilih file</label>
+                                </div>
+                                <small class="text-muted">Format: PDF, DOC, DOCX, JPG, PNG. Maks 5MB.</small>
+                                <% if (pejabat && pejabat.tanda_tangan) { %>
+                                <div class="mt-2">
+                                    <a href="/dinas/pejabat/download/<%= pejabat.id %>" class="btn btn-info btn-sm">
+                                        <i class="fas fa-download"></i> Download file saat ini
+                                    </a>
+                                </div>
+                                <% } %>
+                            </div>
+                            <div class="form-group">
+                                <label>Atau Paste Gambar dari Clipboard</label>
+                                <div id="pasteArea" style="border: 2px dashed #ccc; padding: 20px; text-align: center; cursor: pointer; border-radius: 4px; background: #f9f9f9;">
+                                    <p class="mb-0 text-muted">Klik di sini lalu tekan Ctrl+V untuk paste gambar</p>
+                                </div>
+                                <div id="pastePreview" class="mt-2" style="display: none;">
+                                    <img id="pasteImg" style="max-width: 300px; max-height: 200px; border: 1px solid #ddd; border-radius: 4px;">
+                                    <br>
+                                    <button type="button" class="btn btn-sm btn-danger mt-2" id="clearPaste">
+                                        <i class="fas fa-times"></i> Hapus
+                                    </button>
+                                </div>
+                                <input type="hidden" id="pastedImage" name="pasted_image">
+                            </div>
+                        </div>
+                        <div class="card-footer">
+                            <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Simpan</button>
+                            <a href="/dinas/pejabat" class="btn btn-secondary"><i class="fas fa-arrow-left"></i> Kembali</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </div>
+
+<%- include('../../partials/footer') %>
+
+<script>
+    $(function() {
+        // Tampilkan nama file pada label custom-file
+        $('.custom-file-input').on('change', function() {
+            var fileName = $(this).val().split('\\').pop();
+            $(this).next('.custom-file-label').addClass('selected').text(fileName);
+        });
+
+        // Inisialisasi Tom Select untuk dropdown Dinas (placeholder saja, tidak ada opsi kosong)
+        var dinasEl = document.getElementById('id_dinas');
+        if (dinasEl && typeof TomSelect !== 'undefined' && !dinasEl.tomselect) {
+            new TomSelect(dinasEl, {
+                allowEmptyOption: false,
+                placeholder: '-- Pilih Dinas --'
+            });
+        }
+
+        // Paste image handler (listen globally on document or paste area)
+        var pasteArea = $('#pasteArea');
+        var pastePreview = $('#pastePreview');
+        var pasteImg = $('#pasteImg');
+        var pastedImageInput = $('#pastedImage');
+
+        function handleImageFile(file) {
+            if (!file || file.type.indexOf('image') === -1) return;
+            var reader = new FileReader();
+            reader.onload = function(event) {
+                var img = new Image();
+                img.onload = function() {
+                    var canvas = document.createElement('canvas');
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+                    var ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0);
+                    var dataURL = canvas.toDataURL('image/jpeg', 0.9);
+                    
+                    pasteImg.attr('src', dataURL);
+                    pastedImageInput.val(dataURL);
+                    pastePreview.show();
+                    pasteArea.find('p').html('<i class="fas fa-check-circle text-success"></i> Gambar berhasil di-paste!').removeClass('text-muted').addClass('text-success');
+                };
+                img.src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        $(document).on('paste', function(e) {
+            var clipboardData = (e.originalEvent || e).clipboardData;
+            if (!clipboardData || !clipboardData.items) return;
+            var items = clipboardData.items;
+            for (var i = 0; i < items.length; i++) {
+                if (items[i].type.indexOf('image') !== -1) {
+                    var blob = items[i].getAsFile();
+                    handleImageFile(blob);
+                    break;
+                }
+            }
+        });
+
+        $('#clearPaste').on('click', function() {
+            pasteImg.attr('src', '');
+            pastedImageInput.val('');
+            pastePreview.hide();
+            pasteArea.find('p').text('Klik di sini lalu tekan Ctrl+V untuk paste gambar').removeClass('text-success').addClass('text-muted');
+        });
+    });
+</script>

@@ -1,0 +1,103 @@
+<%- include('../../partials/header') %>
+<%- include('../../partials/navbar') %>
+<%- include('../../partials/sidebar') %>
+
+    <div class="content-wrapper">
+        <section class="content-header">
+            <div class="container-fluid">
+                <div class="row mb-2">
+                    <div class="col-sm-6">
+                        <h1>Edit Akta Perusahaan</h1>
+                    </div>
+                    <div class="col-sm-6">
+                        <ol class="breadcrumb float-sm-right">
+                            <li class="breadcrumb-item"><a href="/">Home</a></li>
+                            <li class="breadcrumb-item"><a href="/perusahaan">Perusahaan</a></li>
+                            <li class="breadcrumb-item active">Edit Akta</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="content">
+            <div class="container-fluid">
+                <% if (typeof error !== 'undefined' && error) { %>
+                <div class="alert alert-danger"><%= error %></div>
+                <% } %>
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Form Edit Akta Perusahaan</h3>
+                    </div>
+                    <form action="/perusahaan/edit-akta/<%= akta.id %>" method="post" enctype="multipart/form-data">
+                        <input type="hidden" name="perusahaan_id" value="<%= perusahaanId %>">
+                        <input type="hidden" name="dokumen_lama" value="<%= akta.dokumen || '' %>">
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <div class="form-group">
+                                        <label for="tanggal">Tanggal</label>
+                                        <input type="date" class="form-control" id="tanggal" name="tanggal"
+                                               value="<%= akta.tanggal_input || '' %>">
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="form-group">
+                                        <label for="nomor">Nomor</label>
+                                        <input type="text" class="form-control" id="nomor" name="nomor"
+                                               value="<%= akta.nomor || '' %>"
+                                               placeholder="No. Akta">
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="form-group">
+                                        <label for="nama_notaris">Nama Notaris</label>
+                                        <input type="text" class="form-control" id="nama_notaris" name="nama_notaris"
+                                               value="<%= akta.nama_notaris || '' %>"
+                                               placeholder="Nama Notaris">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label for="dokumen">Upload Dokumen Baru <small class="text-muted">(Kosongkan jika tidak ingin mengganti)</small></label>
+                                        <div class="custom-file">
+                                            <input type="file" class="custom-file-input" id="dokumen" name="dokumen"
+                                                   accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+                                            <label class="custom-file-label" for="dokumen">Pilih file...</label>
+                                        </div>
+                                        <% if (akta.dokumen) { %>
+                                        <small class="text-muted mt-1"><i class="fas fa-file"></i> File saat ini: <%= akta.dokumen %></small>
+                                        <% } %>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-footer">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save"></i> Simpan
+                            </button>
+                            <a href="/perusahaan/edit/<%= perusahaanId %>?tab=akta_perusahaan" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left"></i> Kembali
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var dokumenInput = document.getElementById('dokumen');
+    if (dokumenInput) {
+        dokumenInput.addEventListener('change', function(e) {
+            var fileName = e.target.files[0] ? e.target.files[0].name : 'Pilih file...';
+            e.target.nextElementSibling.textContent = fileName;
+        });
+    }
+});
+</script>
+
+<%- include('../../partials/footer') %>

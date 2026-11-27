@@ -1,0 +1,82 @@
+<%- include('../../partials/header') %>
+<%- include('../../partials/navbar') %>
+<%- include('../../partials/sidebar') %>
+
+    <div class="content-wrapper">
+        <section class="content-header">
+            <div class="container-fluid">
+                <div class="row mb-2">
+                    <div class="col-sm-6">
+                        <h1>Log Aktivitas</h1>
+                    </div>
+                    <div class="col-sm-6">
+                        <ol class="breadcrumb float-sm-right">
+                            <li class="breadcrumb-item"><a href="/">Home</a></li>
+                            <li class="breadcrumb-item active">Log Aktivitas</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="content">
+            <div class="container-fluid">
+                <% if (typeof error !== 'undefined' && error) { %>
+                <div class="alert alert-danger"><%= error %></div>
+                <% } %>
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Daftar Log Aktivitas</h3>
+                    </div>
+                    <div class="card-body">
+                        <table class="table table-bordered table-striped table-datatable">
+                            <thead>
+                                <tr>
+                                    <th width="50">No</th>
+                                    <th width="150">Tanggal</th>
+                                    <th width="120">User</th>
+                                    <th width="100">Aksi</th>
+                                    <th width="120">Modul</th>
+                                    <th>Deskripsi</th>
+                                    <th width="100">IP Address</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% if (logs.length > 0) { %>
+                                <% logs.forEach(function(item, index) { %>
+                                <tr>
+                                    <td><%= index + 1 %></td>
+                                    <td><%= item.created_at_fmt || '-' %></td>
+                                    <td><%= item.user_name || '-' %></td>
+                                    <td>
+                                        <% if (item.action === 'CREATE') { %>
+                                            <span class="badge badge-success">Tambah</span>
+                                        <% } else if (item.action === 'UPDATE') { %>
+                                            <span class="badge badge-warning">Edit</span>
+                                        <% } else if (item.action === 'DELETE') { %>
+                                            <span class="badge badge-danger">Hapus</span>
+                                        <% } else if (item.action === 'LOGIN') { %>
+                                            <span class="badge badge-info">Login</span>
+                                        <% } else { %>
+                                            <span class="badge badge-secondary"><%= item.action %></span>
+                                        <% } %>
+                                    </td>
+                                    <td><%= item.module || '-' %></td>
+                                    <td><%= item.description || '-' %></td>
+                                    <td><%= item.ip_address || '-' %></td>
+                                </tr>
+                                <% }); %>
+                                <% } else { %>
+                                <tr>
+                                    <td colspan="7" class="text-center">Belum ada log aktivitas.</td>
+                                </tr>
+                                <% } %>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+<%- include('../../partials/footer') %>

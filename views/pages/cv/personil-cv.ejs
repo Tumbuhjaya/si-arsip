@@ -1,0 +1,467 @@
+<%- include('../../partials/header') %>
+<%- include('../../partials/navbar') %>
+<%- include('../../partials/sidebar') %>
+
+<div class="content-wrapper">
+    <section class="content-header">
+        <div class="container-fluid">
+            <div class="row mb-2">
+                <div class="col-sm-6">
+                    <h1>CV Personil</h1>
+                </div>
+                <div class="col-sm-6">
+                    <ol class="breadcrumb float-sm-right">
+                        <li class="breadcrumb-item"><a href="/">Home</a></li>
+                        <li class="breadcrumb-item"><a href="/cv">CV Pekerjaan</a></li>
+                        <li class="breadcrumb-item active"><%= personil.nama %></li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="content">
+        <div class="container-fluid">
+            <% if (query && query.error) { %>
+            <div class="alert alert-danger"><%= query.error %></div>
+            <% } %>
+
+            <!-- Personil Header Card -->
+            <div class="card card-primary card-outline">
+                <div class="card-header">
+                    <h3 class="card-title"><i class="fas fa-user"></i> <%= personil.nama %></h3>
+                    <div class="card-tools">
+                        <a href="/cv" class="btn btn-secondary btn-sm"><i class="fas fa-arrow-left"></i> Kembali</a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <strong>Alamat:</strong> <%= personil.alamat || '-' %>
+                        </div>
+                        <div class="col-md-2">
+                            <strong>KTP:</strong> <span class="badge <%= personil.tgl_ktp === 'ada' ? 'badge-success' : 'badge-danger' %>"><%= personil.tgl_ktp %></span>
+                        </div>
+                        <div class="col-md-2">
+                            <strong>NPWP:</strong> <span class="badge <%= personil.npwp === 'ada' ? 'badge-success' : 'badge-danger' %>"><%= personil.npwp %></span>
+                        </div>
+                        <div class="col-md-2">
+                            <strong>Status:</strong> <span class="badge badge-info"><%= personil.status_personil %></span>
+                        </div>
+                        <div class="col-md-2">
+                            <strong>Berkas:</strong> <span class="badge badge-warning"><%= personil.berkas_personil || '-' %></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CV Pekerjaan Section -->
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h3 class="card-title"><i class="fas fa-briefcase"></i> CV Pekerjaan (<%= cvs.length %>)</h3>
+                </div>
+                <div class="card-body">
+                    <% if (cvs.length === 0) { %>
+                        <div class="alert alert-info">Belum ada CV Pekerjaan untuk personil ini.</div>
+                    <% } else { %>
+                        <% cvs.forEach(function(cv, index) { %>
+                        <div class="card mb-3">
+                            <div class="card-header bg-light">
+                                <div class="row">
+                                    <div class="col-md-8">
+                                        <h5 class="mb-1"><%= index + 1 %>. <%= cv.nama_pekerjaan %></h5>
+                                        <small class="text-muted">
+                                            Dinas: <%= cv.nama_dinas || '-' %> |
+                                            Perusahaan: <%= cv.nama_perusahaan || '-' %>
+                                        </small>
+                                    </div>
+                                    <div class="col-md-4 text-md-right">
+                                        <small class="text-muted">
+                                            Kontrak: <%= cv.no_kontrak || '-' %> |
+                                            <%= cv.tgl_kontrak_fmt || '-' %> s/d <%= cv.tgl_selesai_fmt || '-' %>
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div class="row mb-2">
+                                    <div class="col-md-6"><strong>Posisi di Proyek:</strong> <%= cv.cv_posisi || '-' %></div>
+                                    <div class="col-md-6"><strong>Referensi:</strong> <%= cv.cv_referensi || '-' %></div>
+                                </div>
+                                <div class="row mb-2">
+                                    <div class="col-md-6"><strong>Keterangan:</strong>
+                                        <span class="badge <%= cv.cv_keterangan === 'asli' ? 'badge-success' : (cv.cv_keterangan === 'super' ? 'badge-warning' : 'badge-secondary') %>"><%= cv.cv_keterangan || '-' %></span>
+                                    </div>
+                                    <div class="col-md-6"><strong>Link LPSE:</strong>
+                                        <% if (cv.link_lpse) { %>
+                                            <a href="<%= cv.link_lpse %>" target="_blank" class="btn btn-sm btn-outline-primary"><i class="fas fa-external-link-alt"></i> LPSE</a>
+                                        <% } else { %><span class="text-muted">-</span><% } %>
+                                    </div>
+                                </div>
+                                <div class="row mb-2">
+                                    <div class="col-12">
+                                        <button type="button" class="btn btn-info btn-sm btn-pilih-pekerjaan"
+                                                data-cv-id="<%= cv.id %>"
+                                                data-cv-personil-id="<%= (cv.selectedPekerjaan && Object.keys(cv.selectedPekerjaan).length > 0) ? Object.keys(cv.selectedPekerjaan)[0] : '' %>"
+                                                title="Pilih pekerjaan untuk CV ini">
+                                            <i class="fas fa-check-square"></i> Pilih Pekerjaan
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="row mb-2">
+                                    <div class="col-12"><strong>Uraian:</strong> <%= cv.uraian || '-' %></div>
+                                </div>
+                                <div class="row mb-2">
+                                    <div class="col-12"><strong>Ijin Usaha:</strong>
+                                        <% if (cv.sub_klasifikasi && cv.sub_klasifikasi.length > 0) { %>
+                                            <% cv.sub_klasifikasi.forEach(function(sk, si) { %>
+                                                <% if (si > 0) { %>, <% } %>
+                                                <span class="badge badge-info" style="font-size:0.75rem;"><%= sk.label %></span>
+                                            <% }); %>
+                                        <% } else { %><span class="text-muted">-</span><% } %>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-12"><strong>Lokasi:</strong>
+                                        <% if (cv.lokasiLabels && cv.lokasiLabels.length > 0) { %>
+                                            <% cv.lokasiLabels.forEach(function(lbl, li) { %>
+                                                <% if (li > 0) { %>, <% } %>
+                                                <span class="badge <%= lbl.indexOf('Provinsi ') === 0 || lbl === 'Republik Indonesia' ? 'badge-primary' : 'badge-secondary' %>"><%= lbl %></span>
+                                            <% }); %>
+                                        <% } else { %><span class="text-muted">-</span><% } %>
+                                    </div>
+                                </div>
+                                <div class="row mt-2" id="selectedPekerjaan-<%= cv.id %>">
+                                    <div class="col-12"><strong>Pekerjaan Terpilih:</strong>
+                                        <%
+                                            var selectedIds = (cv.selectedPekerjaan && Object.keys(cv.selectedPekerjaan).length > 0)
+                                                ? cv.selectedPekerjaan[Object.keys(cv.selectedPekerjaan)[0]]
+                                                : [];
+                                            var selectedPekerjaanList = pekerjaan.filter(function(p) { return selectedIds.indexOf(p.id_pp) !== -1; });
+                                        %>
+                                        <% if (selectedPekerjaanList.length > 0) { %>
+                                            <% selectedPekerjaanList.forEach(function(pk, si) { %>
+                                                <span class="badge badge-info" style="font-size:0.75rem; margin-right: 4px; margin-bottom: 4px; display: inline-block;">
+                                                    <%= pk.nama %> (<%= pk.tgl_kontrak_fmt || '-' %> s/d <%= pk.tgl_selesai_fmt || '-' %>)
+                                                </span>
+                                            <% }); %>
+                                        <% } else { %>
+                                            <span class="text-muted" style="font-size:0.85rem;">Belum ada pekerjaan dipilih</span>
+                                        <% } %>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <% }); %>
+                    <% } %>
+                </div>
+            </div>
+
+            <!-- Pekerjaan Section -->
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h3 class="card-title"><i class="fas fa-project-diagram"></i> Pekerjaan / Kontrak (<%= pekerjaan.length %>)</h3>
+                </div>
+                <div class="card-body">
+                    <% if (pekerjaan.length === 0) { %>
+                        <div class="alert alert-info">Belum ada Pekerjaan untuk personil ini.</div>
+                    <% } else { %>
+                        <% pekerjaan.forEach(function(pk, index) { %>
+                        <div class="card mb-3">
+                            <div class="card-header bg-light">
+                                <div class="row">
+                                    <div class="col-md-8">
+                                        <h5 class="mb-1"><%= index + 1 %>. <%= pk.nama %></h5>
+                                        <small class="text-muted">
+                                            Dinas: <%= pk.nama_dinas || '-' %> |
+                                            Perusahaan: <%= pk.nama_perusahaan || '-' %>
+                                        </small>
+                                    </div>
+                                    <div class="col-md-4 text-md-right">
+                                        <small class="text-muted">
+                                            Kontrak: <%= pk.no_kontrak || '-' %> |
+                                            <%= pk.tgl_kontrak_fmt || '-' %> s/d <%= pk.tgl_selesai_fmt || '-' %>
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div class="row mb-2">
+                                    <div class="col-md-6"><strong>Posisi:</strong> <%= pk.pp_posisi || '-' %></div>
+                                    <div class="col-md-6"><strong>Referensi:</strong> <%= pk.pp_referensi || '-' %></div>
+                                </div>
+                                <div class="row mb-2">
+                                    <div class="col-md-6"><strong>Keterangan:</strong>
+                                        <span class="badge <%= pk.pp_keterangan === 'asli' ? 'badge-success' : (pk.pp_keterangan === 'super' ? 'badge-warning' : 'badge-secondary') %>"><%= pk.pp_keterangan || '-' %></span>
+                                    </div>
+                                </div>
+                                <div class="row mb-2">
+                                    <div class="col-12"><strong>Uraian:</strong> <%= pk.uraian || '-' %></div>
+                                </div>
+                                <div class="row mb-2">
+                                    <div class="col-12"><strong>Ijin Usaha:</strong>
+                                        <% if (pk.sub_klasifikasi && pk.sub_klasifikasi.length > 0) { %>
+                                            <% pk.sub_klasifikasi.forEach(function(sk, si) { %>
+                                                <% if (si > 0) { %>, <% } %>
+                                                <span class="badge badge-success" style="font-size:0.75rem;"><%= sk.label %></span>
+                                            <% }); %>
+                                        <% } else { %><span class="text-muted">-</span><% } %>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-12"><strong>Lokasi:</strong>
+                                        <% if (pk.lokasiLabels && pk.lokasiLabels.length > 0) { %>
+                                            <% pk.lokasiLabels.forEach(function(lbl, li) { %>
+                                                <% if (li > 0) { %>, <% } %>
+                                                <span class="badge <%= lbl.indexOf('Provinsi ') === 0 || lbl === 'Republik Indonesia' ? 'badge-primary' : 'badge-secondary' %>"><%= lbl %></span>
+                                            <% }); %>
+                                        <% } else { %><span class="text-muted">-</span><% } %>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <% }); %>
+                    <% } %>
+                </div>
+            </div>
+
+        </div>
+    </section>
+</div>
+
+<!-- Modal Pilih Pekerjaan untuk CV Personil -->
+<div class="modal fade" id="modalPilihPekerjaan" tabindex="-1" role="dialog" aria-labelledby="modalPilihPekerjaanLabel" aria-hidden="true" style="z-index: 1055;">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document" style="max-width: 900px;">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title" id="modalPilihPekerjaanLabel"><i class="fas fa-check-square"></i> Pilih Pekerjaan untuk CV</h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close"><span>&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <div id="alertPilihPekerjaan" class="alert alert-danger d-none"></div>
+                <div class="form-group mb-2">
+                    <label><strong>CV:</strong> <span id="modalCvNama">-</span></label>
+                </div>
+                <div class="form-group mb-2">
+                    <label><strong>Personil:</strong> <span id="modalPersonilNama">-</span> | <strong>Posisi:</strong> <span id="modalPersonilPosisi">-</span></label>
+                </div>
+                <hr>
+                <div class="table-responsive" style="max-height: 400px;">
+                    <table class="table table-bordered table-sm" id="tabelPilihPekerjaan">
+                        <thead class="thead-light">
+                            <tr>
+                                <th width="40"><input type="checkbox" id="checkAllPekerjaan" title="Pilih semua"></th>
+                                <th>Nama Pekerjaan</th>
+                                <th>Dinas</th>
+                                <th>Perusahaan</th>
+                                <th>Periode Kontrak</th>
+                                <th>Posisi Personil</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td colspan="6" class="text-center text-muted">Memuat data...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
+                <button type="button" class="btn btn-primary" id="btnSimpanPilihPekerjaan"><i class="fas fa-save"></i> Simpan</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<%- include('../../partials/footer') %>
+
+<script>
+    $(function() {
+        var currentCvId = null;
+        var currentCvPersonilId = null;
+        var currentCvData = null;
+        var allPekerjaanData = <%- JSON.stringify(pekerjaan || []) %>;
+        var allCvsData = <%- JSON.stringify(cvs || []) %>;
+
+        // Find CV personil ID for a given CV
+        function findCvPersonilId(cvId) {
+            for (var i = 0; i < allCvsData.length; i++) {
+                if (allCvsData[i].id == cvId && allCvsData[i].selectedPekerjaan) {
+                    var keys = Object.keys(allCvsData[i].selectedPekerjaan);
+                    if (keys.length > 0) return keys[0];
+                }
+            }
+            return null;
+        }
+
+        // Open modal
+        $(document).on('click', '.btn-pilih-pekerjaan', function() {
+            var $btn = $(this);
+            currentCvId = $btn.data('cv-id');
+            currentCvPersonilId = $btn.data('cv-personil-id');
+
+            // Find CV data
+            currentCvData = allCvsData.find(function(cv) { return cv.id == currentCvId; });
+
+            if (!currentCvData) {
+                Swal.fire('Error', 'Data CV tidak ditemukan', 'error');
+                return;
+            }
+
+            // Update modal header info
+            $('#modalCvNama').text(currentCvData.nama_pekerjaan || '-');
+            $('#modalPersonilNama').text('<%= personil.nama %>');
+            $('#modalPersonilPosisi').text(currentCvData.cv_posisi || '-');
+
+            // Get selected pekerjaan IDs for this cv_personil
+            var selectedIds = [];
+            if (currentCvData.selectedPekerjaan && currentCvPersonilId) {
+                selectedIds = currentCvData.selectedPekerjaan[currentCvPersonilId] || [];
+            }
+
+            // Render pekerjaan table
+            renderPekerjaanTable(selectedIds);
+
+            // Show modal
+            $('#modalPilihPekerjaan').modal('show');
+        });
+
+        // Render pekerjaan checkbox table
+        function renderPekerjaanTable(selectedIds) {
+            var $tbody = $('#tabelPilihPekerjaan tbody');
+            var personilId = '<%= personil.id %>';
+
+            // Filter pekerjaan for this personil
+            var personilPekerjaan = allPekerjaanData.filter(function(pk) {
+                // Check if this pekerjaan belongs to the personil (we need to match by id_personil)
+                // The pekerjaan data comes from the route which already filters by personilId
+                return true; // allPekerjaanData is already filtered by personil in the route
+            });
+
+            if (personilPekerjaan.length === 0) {
+                $tbody.html('<tr><td colspan="6" class="text-center text-muted">Belum ada pekerjaan untuk personil ini</td></tr>');
+                return;
+            }
+
+            var html = '';
+            personilPekerjaan.forEach(function(pk, idx) {
+                // Seleksi per id_pp (baris pekerjaan_personil), bukan per id pekerjaan.
+                var isChecked = selectedIds.indexOf(pk.id_pp) !== -1;
+
+                html += '<tr>' +
+                    '<td class="text-center">' +
+                        '<input type="checkbox" class="pekerjaan-checkbox" value="' + pk.id_pp + '"' + (isChecked ? ' checked' : '') + '>' +
+                    '</td>' +
+                    '<td>' + (pk.nama || '-') + '</td>' +
+                    '<td>' + (pk.nama_dinas || '-') + '</td>' +
+                    '<td>' + (pk.nama_perusahaan || '-') + '</td>' +
+                    '<td>' + (pk.tgl_kontrak_fmt || '-') + ' s/d ' + (pk.tgl_selesai_fmt || '-') + '</td>' +
+                    '<td>' + (pk.pp_posisi || '-') + '</td>' +
+                '</tr>';
+            });
+            $tbody.html(html);
+
+            // Update check-all state
+            updateCheckAll();
+        }
+
+        // Check all / uncheck all
+        $(document).on('change', '#checkAllPekerjaan', function() {
+            var checked = $(this).is(':checked');
+            $('.pekerjaan-checkbox').prop('checked', checked);
+        });
+
+        // Update check-all state when individual checkboxes change
+        function updateCheckAll() {
+            var $checkboxes = $('.pekerjaan-checkbox');
+            var $checked = $('.pekerjaan-checkbox:checked');
+            $('#checkAllPekerjaan').prop('checked', $checkboxes.length > 0 && $checkboxes.length === $checked.length);
+            $('#checkAllPekerjaan').prop('indeterminate', $checked.length > 0 && $checked.length < $checkboxes.length);
+        }
+
+        $(document).on('change', '.pekerjaan-checkbox', function() {
+            updateCheckAll();
+        });
+
+        // Save selection
+        $(document).on('click', '#btnSimpanPilihPekerjaan', function() {
+            var $btn = $(this);
+            var $alert = $('#alertPilihPekerjaan');
+
+            $alert.addClass('d-none').text('');
+            $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Menyimpan...');
+
+            // Collect checked IDs
+            var checkedIds = [];
+            $('.pekerjaan-checkbox:checked').each(function() {
+                checkedIds.push(parseInt($(this).val(), 10));
+            });
+
+            // AJAX POST
+            $.ajax({
+                url: '/cv/personil/' + currentCvId + '/personil/' + currentCvPersonilId + '/pekerjaan',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ pp_ids: checkedIds }),
+                dataType: 'json'
+            })
+            .done(function(resp) {
+                if (resp.success) {
+                    // Update UI: refresh selected pekerjaan display
+                    updateSelectedPekerjaanDisplay(checkedIds);
+
+                    // Update cached data
+                    if (currentCvData && currentCvData.selectedPekerjaan) {
+                        currentCvData.selectedPekerjaan[currentCvPersonilId] = checkedIds;
+                    }
+
+                    $('#modalPilihPekerjaan').modal('hide');
+                    Swal.fire({
+                        title: 'Berhasil!',
+                        text: 'Pekerjaan terpilih telah disimpan',
+                        icon: 'success',
+                        timer: 1500,
+                        showConfirmButton: false
+                    });
+                } else {
+                    $alert.removeClass('d-none').text(resp.error || 'Gagal menyimpan');
+                }
+            })
+            .fail(function(xhr) {
+                var msg = 'Gagal menyimpan data.';
+                if (xhr.responseJSON && xhr.responseJSON.error) msg = xhr.responseJSON.error;
+                $alert.removeClass('d-none').text(msg);
+            })
+            .always(function() {
+                $btn.prop('disabled', false).html('<i class="fas fa-save"></i> Simpan');
+            });
+        });
+
+        // Update selected pekerjaan badges display
+        function updateSelectedPekerjaanDisplay(checkedIds) {
+            var $container = $('#selectedPekerjaan-' + currentCvId);
+            var selectedPekerjaanList = allPekerjaanData.filter(function(pk) {
+                return checkedIds.indexOf(pk.id_pp) !== -1;
+            });
+
+            if (selectedPekerjaanList.length > 0) {
+                var html = '<div class="col-12"><strong>Pekerjaan Terpilih:</strong><div style="margin-top: 4px;">';
+                selectedPekerjaanList.forEach(function(pk) {
+                    html += '<span class="badge badge-info" style="font-size:0.75rem; margin-right: 4px; margin-bottom: 4px; display: inline-block;">' +
+                        pk.nama + ' (' + (pk.tgl_kontrak_fmt || '-') + ' s/d ' + (pk.tgl_selesai_fmt || '-') + ')' +
+                    '</span>';
+                });
+                html += '</div></div>';
+                $container.html(html);
+            } else {
+                $container.html('<div class="col-12"><strong>Pekerjaan Terpilih:</strong> <span class="text-muted" style="font-size:0.85rem;">Belum ada pekerjaan dipilih</span></div>');
+            }
+        }
+
+        // Reset modal on hide
+        $('#modalPilihPekerjaan').on('hidden.bs.modal', function() {
+            $('#tabelPilihPekerjaan tbody').html('<tr><td colspan="7" class="text-center text-muted">Memuat data...</td></tr>');
+            $('#checkAllPekerjaan').prop('checked', false).prop('indeterminate', false);
+            $('#alertPilihPekerjaan').addClass('d-none').text('');
+        });
+    });
+</script>

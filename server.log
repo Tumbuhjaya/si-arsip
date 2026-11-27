@@ -1,0 +1,3 @@
+◇ injected env (6) from .env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+◇ injected env (0) from .env // tip: ◈ secrets for agents [www.dotenvx.com]
+🚀 Aplikasi SI Arsip berjalan di http://localhost:3000

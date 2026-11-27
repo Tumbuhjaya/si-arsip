@@ -1,0 +1,214 @@
+<%- include('../../partials/header') %>
+<%- include('../../partials/navbar') %>
+<%- include('../../partials/sidebar') %>
+
+<div class="content-wrapper">
+    <section class="content-header">
+        <div class="container-fluid">
+            <div class="row mb-2">
+                <div class="col-sm-6">
+                    <h1>CV Pekerjaan</h1>
+                </div>
+                <div class="col-sm-6">
+                    <ol class="breadcrumb float-sm-right">
+                        <li class="breadcrumb-item"><a href="/">Home</a></li>
+                        <li class="breadcrumb-item active">CV Pekerjaan</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="content">
+        <div class="container-fluid">
+            <% if (typeof error !== 'undefined' && error) { %>
+            <div class="alert alert-danger"><%= error %></div>
+            <% } else if (query && query.error) { %>
+            <div class="alert alert-danger"><%= query.error %></div>
+            <% } %>
+            <% if (query && query.success) { %>
+            <div class="alert alert-success"><%= query.success %></div>
+            <% } %>
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Daftar CV Pekerjaan</h3>
+                    <div class="card-tools">
+                        <a href="/cv/tambah" class="btn btn-primary btn-sm">
+                            <i class="fas fa-plus"></i> Tambah CV
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <table class="table table-bordered table-striped table-datatable" id="tableCV">
+                        <thead>
+                            <tr>
+                                <th width="50">No</th>
+                                <th>Nama Pekerjaan</th>
+                                <th>Dinas</th>
+                                <th>Lokasi</th>
+                                <th>Perusahaan</th>
+                                <th>Link LPSE</th>
+                                <th width="1">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% if (cv.length > 0) { %>
+                            <% cv.forEach(function(item, index) { %>
+                            <tr>
+                                <td data-label="No"><%= index + 1 %></td>
+                                <td data-label="Nama Pekerjaan"><%= item.nama_pekerjaan %></td>
+                                <td data-label="Dinas"><%= item.nama_dinas || '-' %></td>
+                                <td data-label="Lokasi">
+                                    <% if (item.lokasiLabels && item.lokasiLabels.length > 0) { %>
+                                    <%= item.lokasiLabels.join(', ') %>
+                                    <% } else { %>
+                                    -
+                                    <% } %>
+                                </td>
+                                <td data-label="Perusahaan"><%= item.nama_perusahaan || '-' %></td>
+                                <td data-label="Link LPSE">
+                                    <% if (item.link_lpse) { %>
+                                    <a href="<%= item.link_lpse %>" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary" title="<%= item.link_lpse %>">
+                                        <i class="fas fa-external-link-alt"></i> LPSE
+                                    </a>
+                                    <% } else { %>
+                                    -
+                                    <% } %>
+                                </td>
+                                <td class="table-actions" data-label="Aksi">
+                                     <button type="button" class="btn btn-info btn-sm btn-detail-cv" title="Detail"
+                                         data-id="<%= item.id %>"
+                                         data-nama="<%= item.nama_pekerjaan %>"
+                                         data-dinas="<%= item.nama_dinas || '' %>"
+                                         data-sub_klasifikasi="<%= item.sub_klasifikasi ? item.sub_klasifikasi.map(function(s){ return s.label || ((s.kode ? s.kode + ' - ' : '') + s.nama); }).join(', ') : '' %>"
+                                         data-lokasi="<%= item.lokasiLabels ? item.lokasiLabels.join(', ') : '' %>"
+                                         data-perusahaan="<%= item.nama_perusahaan || '' %>"
+                                         data-link_lpse="<%= item.link_lpse || '' %>"
+                                         data-cv_template="<%= item.cv_template || '' %>">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                    <a href="/cv/edit/<%= item.id %>" class="btn btn-warning btn-sm" title="Edit">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    <a href="/cv/menang/<%= item.id %>" class="btn btn-success btn-sm<%= item.has_pekerjaan ? ' disabled' : '' %>" title="<%= item.has_pekerjaan ? 'Sudah dicopy ke Pekerjaan' : 'Menang - Copy ke Pekerjaan' %>"
+                                       <%= item.has_pekerjaan ? 'tabindex="-1" aria-disabled="true"' : '' %>
+                                       onclick="<%= item.has_pekerjaan ? 'event.preventDefault();' : 'event.preventDefault(); var _url=this.href; Swal.fire({title:\'Lanjutkan?\',icon:\'question\',showCancelButton:true,confirmButtonColor:\'#28a745\',cancelButtonColor:\'#6c757d\',confirmButtonText:\'Ya, Lanjutkan\',cancelButtonText:\'Batal\'}).then(function(result){if(result.isConfirmed)window.location=_url;})' %>">
+                                        <i class="fas fa-briefcase"></i>
+                                    </a>
+                                    <a href="/cv/hapus/<%= item.id %>" class="btn btn-danger btn-sm" title="Hapus"
+                                       onclick="event.preventDefault(); var _url=this.href; confirmDelete('Data ini akan dihapus permanen.', function(){ window.location=_url; })">
+                                        <i class="fas fa-trash"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            <% }); %>
+                            <% } %>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+
+<!-- Modal Detail CV Pekerjaan -->
+<div class="modal fade" id="modalDetailCV" tabindex="-1" role="dialog" aria-labelledby="modalDetailCVLabel" aria-hidden="true" style="z-index: 1055;">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document" style="max-width: 900px;">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="modalDetailCVLabel"><i class="fas fa-file-alt"></i> Detail CV Pekerjaan</h5>
+                <div class="d-flex align-items-center">
+                    <a href="#" id="cvDetailEditLink" class="btn btn-warning btn-sm mr-2">
+                        <i class="fas fa-edit"></i> Edit
+                    </a>
+                    <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close"><span>&times;</span></button>
+                </div>
+            </div>
+            <div class="modal-body">
+                <div class="card detail-card mb-3">
+                    <div class="card-header bg-light">
+                        <h6 class="mb-0"><i class="fas fa-info-circle"></i> Data CV Pekerjaan</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="detail-field">
+                                    <strong class="detail-field-label">Nama Pekerjaan</strong>
+                                    <span class="detail-field-value" id="cvDetNama">-</span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="detail-field">
+                                    <strong class="detail-field-label">Dinas</strong>
+                                    <span class="detail-field-value" id="cvDetDinas">-</span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="detail-field">
+                                    <strong class="detail-field-label">Sub Klasifikasi</strong>
+                                    <span class="detail-field-value" id="cvDetSubKlasifikasi">-</span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="detail-field">
+                                    <strong class="detail-field-label">Lokasi</strong>
+                                    <span class="detail-field-value" id="cvDetLokasi">-</span>
+                                </div>
+                            </div>
+                             <div class="col-md-6">
+                                 <div class="detail-field">
+                                     <strong class="detail-field-label">Perusahaan</strong>
+                                     <span class="detail-field-value" id="cvDetPerusahaan">-</span>
+                                 </div>
+                             </div>
+                             <div class="col-md-6">
+                                 <div class="detail-field">
+                                     <strong class="detail-field-label">Template CV</strong>
+                                     <span class="detail-field-value" id="cvDetTemplate">-</span>
+                                 </div>
+                             </div>
+                             <div class="col-md-6">
+                                 <div class="detail-field">
+                                     <strong class="detail-field-label">Link LPSE</strong>
+                                     <span class="detail-field-value" id="cvDetLinkLpse">-</span>
+                                 </div>
+                             </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Tutup</button>
+                <a href="#" id="cvDetEditLink" class="btn btn-warning"><i class="fas fa-edit"></i> Edit</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<%- include('../../partials/footer') %>
+
+<script>
+    $(function() {
+        // Detail button click handler
+         $(document).on('click', '.btn-detail-cv', function() {
+             var $btn = $(this);
+             $('#cvDetNama').text($btn.data('nama') || '-');
+             $('#cvDetDinas').text($btn.data('dinas') || '-');
+             $('#cvDetSubKlasifikasi').text($btn.data('sub_klasifikasi') || '-');
+             $('#cvDetLokasi').text($btn.data('lokasi') || '-');
+             $('#cvDetPerusahaan').text($btn.data('perusahaan') || '-');
+             $('#cvDetTemplate').text($btn.data('cv_template') || '-');
+             var linkLpse = $btn.data('link_lpse') || '';
+             if (linkLpse) {
+                 $('#cvDetLinkLpse').html('<a href="' + linkLpse + '" target="_blank" rel="noopener noreferrer">' + linkLpse + '</a>');
+             } else {
+                 $('#cvDetLinkLpse').text('-');
+             }
+             $('#cvDetEditLink').attr('href', '/cv/edit/' + $btn.data('id'));
+             $('#cvDetailEditLink').attr('href', '/cv/edit/' + $btn.data('id'));
+
+            // Show modal
+            $('#modalDetailCV').modal('show');
+        });
+    });
+</script>

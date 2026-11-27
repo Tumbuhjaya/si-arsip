@@ -1,0 +1,12 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: bangunan-gedung-salatiga
+    restart: unless-stopped
+    ports:
+      - "8921:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000

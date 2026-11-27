@@ -1,0 +1,102 @@
+<%- include('../../partials/header') %>
+<%- include('../../partials/navbar') %>
+<%- include('../../partials/sidebar') %>
+
+    <div class="content-wrapper">
+        <section class="content-header">
+            <div class="container-fluid">
+                <div class="row mb-2">
+                    <div class="col-sm-6">
+                        <h1>Data SBU Non Konstruksi</h1>
+                    </div>
+                    <div class="col-sm-6">
+                        <ol class="breadcrumb float-sm-right">
+                            <li class="breadcrumb-item"><a href="/">Home</a></li>
+                            <li class="breadcrumb-item active">SBU Non Konstruksi</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="content">
+            <div class="container-fluid">
+                <% if (typeof error !== 'undefined' && error) { %>
+                <div class="alert alert-danger"><%= error %></div>
+                <% } %>
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Daftar SBU Non Konstruksi</h3>
+                        <div class="card-tools">
+                            <a href="/sbu-non-konstruksi/tambah" class="btn btn-primary btn-sm">
+                                <i class="fas fa-plus"></i> Tambah
+                            </a>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-striped table-datatable">
+                                <thead>
+                                    <tr>
+                                        <th width="40">No</th>
+                                        <th>Bidang</th>
+                                        <th>Sub Layanan</th>
+                                        <th>Kode</th>
+                                        <th width="1">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <% var globalNo = 0; %>
+                                    <% if (sbuNonKonstruksi.length > 0) { %>
+                                    <% sbuNonKonstruksi.forEach(function(item, idx) { %>
+                                    <%
+                                    // Defensif: sub_layanan bisa berisi JSON legacy → ambil teks sub layanan pertama
+                                    var subLayananText = item.sub_layanan || '';
+                                    var kodeSubLayananText = item.kode_sub_layanan || '';
+                                    if (subLayananText) {
+                                        try {
+                                            var parsed = JSON.parse(subLayananText);
+                                            if (Array.isArray(parsed) && parsed.length && parsed[0] && parsed[0].sub_layanan) {
+                                                subLayananText = parsed[0].sub_layanan;
+                                                kodeSubLayananText = kodeSubLayananText || parsed[0].kode || '';
+                                            }
+                                        } catch (e) {}
+                                    }
+                                    globalNo++;
+                                    %>
+                                    <tr>
+                                        <td><%= globalNo %></td>
+                                        <td><strong><%= item.bidang %></strong></td>
+                                        <td>
+                                            <%= subLayananText || '-' %>
+                                            <% if (item.keterangan) { %>
+                                            <br><small class="text-muted"><%= item.keterangan %></small>
+                                            <% } %>
+                                        </td>
+                                        <td><%= kodeSubLayananText || '-' %></td>
+                                        <td class="table-actions">
+                                            <a href="/sbu-non-konstruksi/edit/<%= item.id %>" class="btn btn-warning btn-sm" title="Edit">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                            <a href="/sbu-non-konstruksi/hapus/<%= item.id %>" class="btn btn-danger btn-sm" title="Hapus"
+                                               onclick="event.preventDefault(); var _url=this.href; confirmDelete('Data ini akan dihapus permanen.', function(){ window.location=_url; })">
+                                                <i class="fas fa-trash"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    <% }); %>
+                                    <% } else { %>
+                                    <tr>
+                                        <td colspan="5" class="text-center">Belum ada data SBU Non Konstruksi.</td>
+                                    </tr>
+                                    <% } %>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+<%- include('../../partials/footer') %>

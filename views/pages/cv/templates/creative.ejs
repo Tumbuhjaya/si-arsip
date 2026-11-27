@@ -1,0 +1,169 @@
+<%- include('../../../partials/header') %>
+<%- include('../../../partials/navbar') %>
+<%- include('../../../partials/sidebar') %>
+
+<div class="content-wrapper">
+    <section class="content-header">
+        <div class="container-fluid">
+            <div class="row mb-2">
+                <div class="col-sm-6">
+                    <h1>CV Pekerjaan</h1>
+                </div>
+                <div class="col-sm-6">
+                    <ol class="breadcrumb float-sm-right">
+                        <li class="breadcrumb-item"><a href="/">Home</a></li>
+                        <li class="breadcrumb-item active">CV Pekerjaan</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="content">
+        <div class="container-fluid">
+            <div class="row">
+                <div class="col-12">
+                    <div class="card border-primary">
+                        <div class="card-header bg-primary text-white">
+                            <h3 class="card-title"><i class="fas fa-brush"></i> CV Kreatif - <%= cv.nama_pekerjaan || '-' %></h3>
+                        </div>
+                        <div class="card-body">
+                            <% if (typeof error !== 'undefined' && error) { %>
+                                <div class="alert alert-danger"><%= error %></div>
+                            <% } %>
+                            <% if (typeof success !== 'undefined' && success) { %>
+                                <div class="alert alert-success"><%= success %></div>
+                            <% } %>
+                            
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label>Nama Pekerjaan:</label>
+                                        <p class="form-control-plaintext"><%= cv.nama_pekerjaan || '-' %></p>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label>Perusahaan:</label>
+                                        <p class="form-control-plaintext"><%= cv.nama_perusahaan || '-' %></p>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label>Dinas:</label>
+                                        <p class="form-control-plaintext"><%= cv.nama_dinas || '-' %></p>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label>Link LPSE:</label>
+                                        <% if (cv.link_lpse) { %>
+                                            <a href="<%= cv.link_lpse %>" target="_blank" class="btn btn-outline-light btn-sm">
+                                                <i class="fas fa-external-link-alt"></i> Buka LPSE
+                                            </a>
+                                        <% } else { %>
+                                            <p class="form-control-plaintext text-muted">-</p>
+                                        <% } %>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-12">
+                                    <div class="mb-3">
+                                        <label>Sub Klasifikasi:</label>
+                                        <% if (cv.sub_klasifikasi && cv.sub_klasifikasi.length > 0) { %>
+                                            <% cv.sub_klasifikasi.forEach(function(sk) { %>
+                                                <span class="badge bg-info mr-1 mb-1"><%= sk.label || ((sk.kode ? sk.kode + ' - ' : '') + sk.nama) %></span>
+                                            <% }); %>
+                                        <% } else { %>
+                                            <p class="form-control-plaintext text-muted">-</p>
+                                        <% } %>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-12">
+                                    <div class="mb-3">
+                                        <label>Lokasi:</label>
+                                        <% if (cv.lokasi && cv.lokasi.length > 0) { %>
+                                            <% cv.lokasi.forEach(function(lok) { %>
+                                                <% if (lok.provinsi === 'Republik Indonesia') { %>
+                                                    <span class="badge bg-primary mr-1 mb-1"><%= lok.provinsi %></span>
+                                                <% } else if (lok.kabupaten_kota) { %>
+                                                    <span class="badge bg-info mr-1 mb-1"><%= lok.kabupaten_kota %>, <%= lok.provinsi %></span>
+                                                <% } else { %>
+                                                    <span class="badge bg-info mr-1 mb-1"><%= lok.provinsi %></span>
+                                                <% }
+                                            }); %>
+                                        <% } else { %>
+                                            <p class="form-control-plaintext text-muted">-</p>
+                                        <% } %>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <label>Detail Personil:</label>
+                                <% if (cv.selectedPersonil && cv.selectedPersonil.length > 0) { %>
+                                    <table class="table table-bordered table-hover">
+                                        <thead class="thead-light">
+                                            <tr>
+                                                <th>No</th>
+                                                <th>Nama Personil</th>
+                                                <th>Posisi</th>
+                                                <th>Referensi</th>
+                                                <th>Keterangan</th>
+                                                <th>Aksi</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <% cv.selectedPersonil.forEach(function(p, index) { %>
+                                                <tr>
+                                                    <td><%= index + 1 %></td>
+                                                    <td><%= p.nama_personil || '-' %></td>
+                                                    <td><%= p.posisi || '-' %></td>
+                                                    <td>
+                                                        <% if (p.referensi) { %>
+                                                            <a href="/cv/<%= cv.id %>/personil/view-referensi/<%= p.id %>" target="_blank" class="btn btn-outline-info btn-sm">
+                                                                <i class="fas fa-file-alt"></i> Lihat
+                                                            </a>
+                                                        <% } else { %>
+                                                            <span class="text-muted">-</span>
+                                                        <% } %>
+                                                    </td>
+                                                    <td><%= p.keterangan || '-' %></td>
+                                                    <td>
+                                                        <a href="/cv/<%= cv.id %>/personil/edit/<%= p.id %>" class="btn btn-warning btn-sm">
+                                                            <i class="fas fa-edit"></i>
+                                                        </a>
+                                                        <a href="/cv/<%= cv.id %>/personil/hapus/<%= p.id %>" class="btn btn-danger btn-sm" onclick="return confirm('Hapus personil ini dari CV?')">
+                                                            <i class="fas fa-trash"></i>
+                                                        </a>
+                                                    </td>
+                                                </tr>
+                                            <% }); %>
+                                        </tbody>
+                                    </table>
+                                <% } else { %>
+                                    <p class="text-muted">Belum ada personil yang terlibat dalam CV ini.</p>
+                                <% } %>
+                            </div>
+                            
+                            <div class="mt-4">
+                                <a href="/cv" class="btn btn-outline-secondary"><i class="fas fa-arrow-left"></i> Kembali ke Daftar CV</a>
+                                <a href="/cv/edit/<%= cv.id %>" class="btn btn-primary"><i class="fas fa-edit"></i> Edit CV</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+
+<%- include('../../../partials/footer') %>

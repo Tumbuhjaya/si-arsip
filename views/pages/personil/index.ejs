@@ -1,0 +1,1061 @@
+<%- include('../../partials/header') %>
+<%- include('../../partials/navbar') %>
+<%- include('../../partials/sidebar') %>
+
+<style>
+    .personil-filter-panel {
+        background: #f7f9f8;
+        border: 1px solid #e3e9e7;
+        border-radius: 8px;
+        padding: 14px 16px 10px;
+        margin-bottom: 16px;
+        transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    .personil-filter-panel.is-active {
+        border-color: rgba(0, 188, 140, .45);
+        box-shadow: 0 0 0 3px rgba(0, 188, 140, .08);
+    }
+    .personil-filter-panel.is-collapsed {
+        padding-bottom: 14px;
+    }
+    .personil-filter-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+    .personil-filter-heading {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-size: 13px;
+        font-weight: 700;
+        color: #102A43;
+    }
+    .personil-filter-heading i {
+        color: #00bc8c;
+    }
+    .personil-filter-meta {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    .personil-filter-count {
+        display: inline-flex;
+        align-items: center;
+        background: rgba(0, 188, 140, .1);
+        border: 1px solid rgba(0, 188, 140, .35);
+        color: #0a5c46;
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 1.5;
+        border-radius: 999px;
+        padding: 1px 9px;
+        white-space: nowrap;
+    }
+    .personil-filter-count[hidden] {
+        display: none;
+    }
+    .personil-filter-toggle {
+        color: #5b6b7a;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 2px 8px;
+        border-radius: 6px;
+        white-space: nowrap;
+        text-decoration: none;
+    }
+    .personil-filter-toggle:hover,
+    .personil-filter-toggle:focus {
+        color: #00a67d;
+        background: rgba(0, 188, 140, .08);
+        text-decoration: none;
+    }
+    .personil-filter-toggle i {
+        margin-left: 4px;
+        font-size: 10px;
+        transition: transform .2s ease;
+    }
+    .personil-filter-toggle.is-collapsed i {
+        transform: rotate(180deg);
+    }
+    #personilFilterBody {
+        padding-top: 12px;
+    }
+    /* Jaga tinggi kontrol tetap satu baris walau nilai terpilih panjang */
+    .personil-filter-panel .ts-wrapper.single .ts-control {
+        flex-wrap: nowrap;
+    }
+    .personil-filter-panel .ts-wrapper.single .ts-control > .item {
+        min-width: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .personil-filter-panel .ts-wrapper.single .ts-control > input {
+        min-width: 0;
+    }
+    .personil-filter-label {
+        display: block;
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .5px;
+        color: #5b6b7a;
+        margin-bottom: 4px;
+    }
+    .personil-filter-actions {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-top: 10px;
+        min-height: 30px;
+    }
+    .personil-filter-info {
+        font-size: 12px;
+        color: #5b6b7a;
+    }
+    .personil-filter-info strong {
+        color: #102A43;
+        font-weight: 600;
+    }
+    @media (max-width: 575.98px) {
+        .personil-filter-panel {
+            padding: 12px 12px 8px;
+        }
+    }
+</style>
+
+    <div class="content-wrapper">
+        <section class="content-header">
+            <div class="container-fluid">
+                <div class="row mb-2">
+                    <div class="col-sm-6">
+                        <h1>Data Personil</h1>
+                    </div>
+                    <div class="col-sm-6">
+                        <ol class="breadcrumb float-sm-right">
+                            <li class="breadcrumb-item"><a href="/">Home</a></li>
+                            <li class="breadcrumb-item active">Personil</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="content">
+            <div class="container-fluid">
+                <% if (typeof error !== 'undefined' && error) { %>
+                <div class="alert alert-danger"><%= error %></div>
+                <% } %>
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Daftar Personil</h3>
+                        <div class="card-tools">
+                            <a href="/personil/tambah" class="btn btn-primary btn-sm">
+                                <i class="fas fa-plus"></i> Tambah Personil
+                            </a>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <% var BULAN_ID = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']; %>
+                        <% var hariIni = (function() {
+                            var d = new Date();
+                            return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+                        })(); %>
+                        <%
+                        // Opsi filter: nilai unik dari data personil yang tampil
+                        var TINGKAT_URUT = ['SD', 'SMP', 'SMA', 'SMK', 'D1', 'D2', 'D3', 'D4', 'S1', 'S2', 'S3'];
+                        var opsiTingkat = [];
+                        var opsiJurusan = [];
+                        var opsiSertifikat = [];
+                        (personil || []).forEach(function(item) {
+                            (item.pendidikan || []).forEach(function(ed) {
+                                var t = ed.tingkat_pendidikan ? String(ed.tingkat_pendidikan).trim() : '';
+                                if (t && opsiTingkat.indexOf(t) === -1) opsiTingkat.push(t);
+                                var j = ed.jurusan ? String(ed.jurusan).trim() : '';
+                                if (j && opsiJurusan.indexOf(j) === -1) opsiJurusan.push(j);
+                            });
+                            (item.sertifikat || []).forEach(function(s) {
+                                var k = s.nama_kualifikasi ? String(s.nama_kualifikasi).trim() : '';
+                                if (k && opsiSertifikat.indexOf(k) === -1) opsiSertifikat.push(k);
+                            });
+                        });
+                        opsiTingkat.sort(function(a, b) {
+                            var ia = TINGKAT_URUT.indexOf(a.toUpperCase());
+                            var ib = TINGKAT_URUT.indexOf(b.toUpperCase());
+                            if (ia === -1 && ib === -1) return a.localeCompare(b);
+                            if (ia === -1) return 1;
+                            if (ib === -1) return -1;
+                            return ia - ib;
+                        });
+                        opsiJurusan.sort(function(a, b) { return a.localeCompare(b, 'id'); });
+                        opsiSertifikat.sort(function(a, b) { return a.localeCompare(b, 'id'); });
+                        %>
+                        <div class="personil-filter-panel is-collapsed" id="personilFilterPanel">
+                            <div class="personil-filter-head">
+                                <span class="personil-filter-heading">
+                                    <i class="fas fa-filter" aria-hidden="true"></i> Filter Personil
+                                </span>
+                                <span class="personil-filter-meta">
+                                    <span class="personil-filter-count" id="personilFilterCount" hidden></span>
+                                    <button type="button" class="btn btn-link personil-filter-toggle is-collapsed" id="btnToggleFilter"
+                                            data-toggle="collapse" data-target="#personilFilterBody"
+                                            aria-expanded="false" aria-controls="personilFilterBody">
+                                        <span class="personil-filter-toggle-text">Tampilkan</span>
+                                        <i class="fas fa-chevron-up" aria-hidden="true"></i>
+                                    </button>
+                                </span>
+                            </div>
+                            <div class="collapse" id="personilFilterBody">
+                            <div class="row">
+                                <div class="col-12 col-md-6 col-lg-3 mb-2 mb-lg-0">
+                                    <label class="personil-filter-label" for="filterNama">Nama</label>
+                                    <div class="input-group">
+                                        <div class="input-group-prepend">
+                                            <span class="input-group-text bg-white text-muted"><i class="fas fa-search" aria-hidden="true"></i></span>
+                                        </div>
+                                        <input type="text" class="form-control" id="filterNama" placeholder="Cari nama personil..." autocomplete="off">
+                                    </div>
+                                </div>
+                                <div class="col-12 col-md-6 col-lg-3 mb-2 mb-lg-0">
+                                    <label class="personil-filter-label" for="filterTingkat">Tingkat Pendidikan</label>
+                                    <select class="form-control form-control-select2" id="filterTingkat" placeholder="Semua tingkat">
+                                        <option value="">Semua tingkat</option>
+                                        <% opsiTingkat.forEach(function(t) { %>
+                                        <option value="<%= t %>"><%= t %></option>
+                                        <% }); %>
+                                    </select>
+                                </div>
+                                <div class="col-12 col-md-6 col-lg-3 mb-2 mb-lg-0">
+                                    <label class="personil-filter-label" for="filterJurusan">Jurusan Pendidikan</label>
+                                    <select class="form-control form-control-select2" id="filterJurusan" placeholder="Semua jurusan">
+                                        <option value="">Semua jurusan</option>
+                                        <% opsiJurusan.forEach(function(j) { %>
+                                        <option value="<%= j %>"><%= j %></option>
+                                        <% }); %>
+                                    </select>
+                                </div>
+                                <div class="col-12 col-md-6 col-lg-3 mb-2 mb-lg-0">
+                                    <label class="personil-filter-label" for="filterSertifikat">Sertifikat Keahlian</label>
+                                    <select class="form-control form-control-select2" id="filterSertifikat" placeholder="Semua sertifikat">
+                                        <option value="">Semua sertifikat</option>
+                                        <% opsiSertifikat.forEach(function(s) { %>
+                                        <option value="<%= s %>"><%= s %></option>
+                                        <% }); %>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="personil-filter-actions">
+                                <span class="personil-filter-info" id="personilFilterInfo" aria-live="polite"></span>
+                                <button type="button" class="btn btn-outline-secondary btn-sm" id="btnResetFilter" disabled>
+                                    <i class="fas fa-undo" aria-hidden="true"></i> Reset filter
+                                </button>
+                            </div>
+                            </div>
+                        </div>
+                        <script>
+                            // Default panel tertutup. Buka kembali hanya jika pengguna
+                            // terakhir membiarkannya terbuka (tersimpan '0').
+                            (function() {
+                                try {
+                                    if (localStorage.getItem('personilFilterCollapsed') !== '0') return;
+                                    var body = document.getElementById('personilFilterBody');
+                                    var btn = document.getElementById('btnToggleFilter');
+                                    var panel = document.getElementById('personilFilterPanel');
+                                    if (body) body.classList.add('show');
+                                    if (btn) {
+                                        btn.setAttribute('aria-expanded', 'true');
+                                        btn.classList.remove('is-collapsed');
+                                        var txt = btn.querySelector('.personil-filter-toggle-text');
+                                        if (txt) txt.textContent = 'Sembunyikan';
+                                    }
+                                    if (panel) panel.classList.remove('is-collapsed');
+                                } catch (e) {}
+                            })();
+                        </script>
+                        <table class="table table-bordered table-striped table-datatable" id="tablePersonil">
+                            <thead>
+                                <tr>
+                                    <th width="50">No</th>
+                                    <th>Nama</th>
+                                    <th>Pendidikan</th>
+                                    <th>Sertifikat Keahlian</th>
+                                    <th>Alamat</th>
+                                    <th width="1">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% if (personil.length > 0) { %>
+                                <% personil.forEach(function(item, index) { %>
+                                <tr style="background-color: <%= item.status_personil === 'utama' ? '#e8f5e9' : (item.status_personil === 'cadangan' ? '#fff8e1' : '#e3f2fd') %>;">
+                                    <td><%= index + 1 %></td>
+                                    <td><%= item.nama %></td>
+                                    <td>
+                                        <% var eduLines = (item.pendidikan || []).map(function(ed) {
+                                            // Format: "S1 Jurusan, Universitas, 2003"
+                                            var kepala = [ed.tingkat_pendidikan, ed.jurusan]
+                                                .filter(function(v) { return v !== null && v !== undefined && String(v).trim() !== ''; })
+                                                .join(' ');
+                                            var ekor = [ed.universitas, ed.tahun_lulus]
+                                                .filter(function(v) { return v !== null && v !== undefined && String(v).trim() !== ''; })
+                                                .join(', ');
+                                            return [kepala, ekor].filter(function(v) { return v !== ''; }).join(', ');
+                                        }).filter(function(line) { return line !== ''; }); %>
+                                        <% if (eduLines.length > 0) { %>
+                                            <% eduLines.forEach(function(line, ei) { %>
+                                                <% if (ei > 0) { %><br><% } %>- <%= line %>
+                                            <% }); %>
+                                        <% } else { %>
+                                            -
+                                        <% } %>
+                                    </td>
+                                    <td>
+                                        <% var certs = (item.sertifikat || []).map(function(s) {
+                                            // Format: "Ahli Muda Teknik Air Minum" + badge "ex. 12 November 2026"
+                                            var tingkat = s.tingkat ? String(s.tingkat).trim() : '';
+                                            var judul = [
+                                                tingkat ? 'Ahli ' + tingkat.charAt(0).toUpperCase() + tingkat.slice(1) : '',
+                                                s.nama_kualifikasi ? String(s.nama_kualifikasi).trim() : ''
+                                            ].filter(function(v) { return v !== ''; }).join(' ');
+                                            var tgl = '';
+                                            var bagian = s.tanggal_berlaku ? String(s.tanggal_berlaku).split('-') : [];
+                                            var bulan = bagian.length === 3 ? parseInt(bagian[1], 10) : 0;
+                                            if (bagian.length === 3 && bulan >= 1 && bulan <= 12) {
+                                                tgl = parseInt(bagian[2], 10) + ' ' + BULAN_ID[bulan - 1] + ' ' + bagian[0];
+                                            }
+                                            return {
+                                                judul: judul,
+                                                tgl: tgl,
+                                                expired: !!(s.tanggal_berlaku && String(s.tanggal_berlaku) < hariIni)
+                                            };
+                                        }).filter(function(c) { return c.judul !== ''; }); %>
+                                        <% if (certs.length > 0) { %>
+                                                <% certs.forEach(function(c, ci) { %>
+                                                    <% if (ci > 0) { %><br><% } %>- <%= c.judul %><% if (c.tgl) { %> <span class="badge <%= c.expired ? 'badge-danger' : 'badge-success' %>" style="font-size: 0.9em;">(ex. <%= c.tgl %>)</span><% } %>
+                                                <% }); %>
+                                        <% } else { %>
+                                        <% } %>
+                                    </td>
+                                    <td><%= item.alamat || '-' %></td>
+                                    <td class="table-actions">
+                                        <% if (item.punya_berkas) { %>
+                                            <a href="/personil/berkas/gabung/<%= item.id %>" target="_blank" rel="noopener" class="btn btn-info btn-sm btn-lihat-pdf" title="Lihat gabungan berkas (pendidikan, sertifikat, KTP, NPWP, informal)" aria-label="Lihat PDF gabungan berkas">
+                                                <i class="fas fa-file-pdf"></i>
+                                            </a>
+                                        <% } %>
+                                        <button type="button" class="btn btn-info btn-sm btn-detail" title="Detail" data-id="<%= item.id %>" data-nama="<%= item.nama %>" data-alamat="<%= item.alamat || '' %>" data-lokasi="<%= item.lokasi_text || item.lokasi || '' %>" data-tanggal_lahir="<%= item.tanggal_lahir || '' %>" data-status_personil="<%= item.status_personil || '' %>" data-tgl_ktp="<%= item.tgl_ktp %>" data-npwp="<%= item.npwp %>" data-berkas="<%= item.berkas_personil || '' %>" data-berkas_ktp="<%= item.berkas_ktp || '' %>" data-berkas_npwp="<%= item.berkas_npwp || '' %>">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                        <a href="/personil/edit/<%= item.id %>" class="btn btn-warning btn-sm" title="Edit">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        <a href="/personil/hapus/<%= item.id %>" class="btn btn-danger btn-sm" title="Hapus"
+                                           onclick="event.preventDefault(); var _url=this.href; confirmDelete('Data ini akan dihapus permanen.', function(){ window.location=_url; })">
+                                            <i class="fas fa-trash"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                <% }); %>
+                                <% } else { %>
+                                <tr>
+                                    <td colspan="6" class="text-center">Belum ada data personil.</td>
+                                </tr>
+                                <% } %>
+                            </tbody>
+                        </table>
+                        <div class="mt-2">
+                            <small class="text-muted">
+                                <span style="display:inline-block;width:14px;height:14px;background:#e8f5e9;border:1px solid #ccc;border-radius:3px;vertical-align:middle;"></span> Utama &nbsp;
+                                <span style="display:inline-block;width:14px;height:14px;background:#fff8e1;border:1px solid #ccc;border-radius:3px;vertical-align:middle;"></span> Cadangan &nbsp;
+                                <span style="display:inline-block;width:14px;height:14px;background:#e3f2fd;border:1px solid #ccc;border-radius:3px;vertical-align:middle;"></span> Pendukung
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+<!-- Modal Detail Personil -->
+<div class="modal fade" id="modalDetailPersonil" tabindex="-1" role="dialog" aria-labelledby="modalDetailPersonilLabel" aria-hidden="true" style="z-index: 1055;">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document" style="max-width: 900px;">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="modalDetailPersonilLabel"><i class="fas fa-user"></i> Detail Personil</h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close"><span>&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <!-- Data Personil -->
+                <div class="card detail-card mb-3">
+                    <div class="card-header bg-light">
+                        <h6 class="mb-0"><i class="fas fa-id-card"></i> Data Personil</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="detail-field">
+                                    <strong class="detail-field-label">Nama</strong>
+                                    <span class="detail-field-value" id="detailNama">-</span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="detail-field">
+                                    <strong class="detail-field-label">Alamat</strong>
+                                    <span class="detail-field-value" id="detailAlamat">-</span>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="detail-field">
+                                    <strong class="detail-field-label">Lokasi</strong>
+                                    <span class="detail-field-value" id="detailLokasi">-</span>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="detail-field">
+                                    <strong class="detail-field-label">Tanggal Lahir</strong>
+                                    <span class="detail-field-value" id="detailTanggalLahir">-</span>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="detail-field">
+                                    <strong class="detail-field-label">Status</strong>
+                                    <span class="detail-field-value"><span id="detailStatus" class="badge badge-secondary">-</span></span>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="detail-field">
+                                    <strong class="detail-field-label">KTP</strong>
+                                    <span class="detail-field-value">
+                                        <span id="detailKtp" class="badge badge-secondary">-</span>
+                                        <a href="#" id="detailKtpLink" class="btn btn-info btn-sm" style="display:none;" target="_blank" rel="noopener" title="Lihat dokumen KTP"><i class="fas fa-file-pdf"></i></a>
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="detail-field">
+                                    <strong class="detail-field-label">NPWP</strong>
+                                    <span class="detail-field-value">
+                                        <span id="detailNpwp" class="badge badge-secondary">-</span>
+                                        <a href="#" id="detailNpwpLink" class="btn btn-info btn-sm" style="display:none;" target="_blank" rel="noopener" title="Lihat dokumen NPWP"><i class="fas fa-file-pdf"></i></a>
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <div class="detail-field mb-0">
+                                    <strong class="detail-field-label">Berkas</strong>
+                                    <span class="detail-field-value" id="detailBerkas">
+                                        <a href="#" id="detailBerkasLink" class="btn btn-info btn-sm" style="display:none;" target="_blank"><i class="fas fa-eye"></i> Lihat PDF</a>
+                                        <span class="text-muted" id="detailBerkasText">-</span>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab Pekerjaan Terkait, Pendidikan, Informal, Sertifikat -->
+                <ul class="nav nav-pills detail-tabs flex-column flex-sm-row" id="detailTabs" role="tablist">
+                    <li class="nav-item">
+                        <a class="nav-link active" id="detailTabPekerjaan" data-toggle="pill" href="#tabPekerjaanDetail" role="tab" aria-controls="tabPekerjaanDetail" aria-selected="true">
+                            <i class="fas fa-briefcase"></i> Pekerjaan Terkait
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" id="detailTabPendidikan" data-toggle="pill" href="#detailContentPendidikan" role="tab" aria-controls="detailContentPendidikan" aria-selected="false">
+                            <i class="fas fa-graduation-cap"></i> Pendidikan
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" id="detailTabInformal" data-toggle="pill" href="#detailContentInformal" role="tab" aria-controls="detailContentInformal" aria-selected="false">
+                            <i class="fas fa-award"></i> Informal
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" id="detailTabSertifikat" data-toggle="pill" href="#detailContentSertifikat" role="tab" aria-controls="detailContentSertifikat" aria-selected="false">
+                            <i class="fas fa-certificate"></i> Sertifikat Keahlian
+                        </a>
+                    </li>
+                </ul>
+
+                <div class="tab-content pt-3" id="detailTabsContent">
+                    <!-- Pekerjaan Terkait -->
+                    <div class="tab-pane fade show active" id="tabPekerjaanDetail" role="tabpanel" aria-labelledby="detailTabPekerjaan">
+                        <div class="table-responsive">
+                            <table class="table table-sm table-bordered">
+                                <thead class="thead-light">
+                                    <tr>
+                                        <th width="50">No</th>
+                                        <th>Nama Pekerjaan</th>
+                                        <th>Dinas</th>
+                                        <th>Posisi Personil</th>
+                                        <th width="110">Tgl. Kontrak</th>
+                                        <th class="text-center">Tgl. Selesai</th>
+                                        <th>Keterangan</th>
+                                        <th width="70" class="text-center">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="detailTbodyPekerjaan">
+                                    <tr><td colspan="8" class="text-center text-muted">Memuat data...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Pendidikan -->
+                    <div class="tab-pane fade" id="detailContentPendidikan" role="tabpanel" aria-labelledby="detailTabPendidikan">
+                        <div class="table-responsive">
+                            <table class="table table-sm table-bordered">
+                                <thead class="thead-light">
+                                    <tr>
+                                        <th width="120">Tingkat</th>
+                                        <th>Jurusan</th>
+                                        <th>Universitas/Sekolah</th>
+                                        <th>No. Ijazah</th>
+                                        <th width="100">Tahun Lulus</th>
+                                        <th width="140">Dokumen</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="detailTbodyPendidikan">
+                                    <tr><td colspan="6" class="text-center text-muted">Memuat data...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Informal -->
+                    <div class="tab-pane fade" id="detailContentInformal" role="tabpanel" aria-labelledby="detailTabInformal">
+                        <div class="table-responsive">
+                            <table class="table table-sm table-bordered">
+                                <thead class="thead-light">
+                                    <tr>
+                                        <th>Pendidikan Informal / Pelatihan</th>
+                                        <th width="130">Tahun</th>
+                                        <th width="160">Dokumen</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="detailTbodyInformal">
+                                    <tr><td colspan="3" class="text-center text-muted">Memuat data...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Sertifikat Keahlian -->
+                    <div class="tab-pane fade" id="detailContentSertifikat" role="tabpanel" aria-labelledby="detailTabSertifikat">
+                        <div class="table-responsive">
+                            <table class="table table-sm table-bordered">
+                                <thead class="thead-light">
+                                    <tr>
+                                        <th width="100">Tingkat</th>
+                                        <th>Kualifikasi SKA</th>
+                                        <th>Jenjang</th>
+                                        <th width="130">Tgl. Berlaku</th>
+                                        <th width="160">Dokumen</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="detailTbodySertifikat">
+                                    <tr><td colspan="5" class="text-center text-muted">Memuat data...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Tutup</button>
+                <a href="#" id="detailEditLink" class="btn btn-warning"><i class="fas fa-edit"></i> Edit</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal View Referensi (khusus editor: tampil di modal, tanpa download) -->
+<div class="modal fade" id="modalViewReferensi" tabindex="-1" role="dialog" aria-hidden="true" style="z-index: 1060;">
+    <div class="modal-dialog modal-lg modal-dialog-centered" role="document" style="max-width: 900px;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-eye"></i> Lihat Referensi Personil</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <div class="modal-body p-0" style="height: 70vh;">
+                <iframe id="iframeViewReferensi" src="" style="width:100%;height:100%;border:0;" frameborder="0"></iframe>
+            </div>
+        </div>
+    </div>
+</div>
+
+<%- include('../../partials/footer') %>
+
+<script>
+    // Initialize todayDate for sertifikat expiry check
+    var todayDate = new Date().toISOString().split('T')[0];
+    var userRole = '<%= role %>';
+
+    // Detail button click handler
+    $(document).on('click', '.btn-detail', function() {
+        var $btn = $(this);
+        var id = $btn.data('id');
+        var nama = $btn.data('nama');
+        var alamat = $btn.data('alamat');
+        var lokasi = $btn.data('lokasi');
+        var tanggal_lahir = $btn.data('tanggal_lahir');
+        var status_personil = $btn.data('status_personil');
+        var tgl_ktp = $btn.data('tgl_ktp');
+        var npwp = $btn.data('npwp');
+        var berkas = $btn.data('berkas');
+        var berkasKtp = $btn.data('berkas_ktp');
+        var berkasNpwp = $btn.data('berkas_npwp');
+
+        // Populate personil data
+        $('#detailNama').text(nama || '-');
+        $('#detailAlamat').text(alamat || '-');
+        $('#detailLokasi').text(lokasi || '-');
+        $('#detailTanggalLahir').text(tanggal_lahir || '-');
+
+        // Status
+        var statusLabel = '-';
+        var statusClass = 'badge-secondary';
+        if (status_personil === 'utama') {
+            statusLabel = 'Utama';
+            statusClass = 'badge-primary';
+        } else if (status_personil === 'cadangan') {
+            statusLabel = 'Cadangan';
+            statusClass = 'badge-warning';
+        } else if (status_personil === 'pendukung') {
+            statusLabel = 'Pendukung';
+            statusClass = 'badge-info';
+        }
+        $('#detailStatus').text(statusLabel).removeClass('badge-primary badge-warning badge-info badge-secondary').addClass(statusClass);
+
+        // Status KTP/NPWP mengikuti keberadaan berkas yang benar-benar terunggah
+        $('#detailKtp').text(berkasKtp ? 'Ada' : 'Tidak').removeClass('badge-success badge-secondary').addClass(berkasKtp ? 'badge-success' : 'badge-secondary');
+        $('#detailNpwp').text(berkasNpwp ? 'Ada' : 'Tidak').removeClass('badge-success badge-secondary').addClass(berkasNpwp ? 'badge-success' : 'badge-secondary');
+
+        // Dokumen KTP & NPWP
+        if (berkasKtp) {
+            $('#detailKtpLink').attr('href', '/personil/ktp/' + id + '/download').show();
+        } else {
+            $('#detailKtpLink').hide();
+        }
+        if (berkasNpwp) {
+            $('#detailNpwpLink').attr('href', '/personil/npwp/' + id + '/download').show();
+        } else {
+            $('#detailNpwpLink').hide();
+        }
+
+        // Berkas
+        if (berkas) {
+            $('#detailBerkasLink').attr('href', '/uploads/' + berkas).show();
+            $('#detailBerkasText').hide();
+        } else {
+            $('#detailBerkasLink').hide();
+            $('#detailBerkasText').text('-').show();
+        }
+
+        // Edit link
+        $('#detailEditLink').attr('href', '/personil/edit/' + id);
+
+        // Fetch related data via AJAX
+        fetchDetailData(id);
+
+        // Pastikan tab Pekerjaan Terkait aktif saat modal dibuka
+        $('#detailTabPekerjaan').tab('show');
+
+        // Show modal
+        $('#modalDetailPersonil').modal('show');
+    });
+
+    function fetchDetailData(id) {
+        // Pekerjaan Terkait
+        $.get('/personil/api/pekerjaan/' + id, function(data) {
+            renderPekerjaan(data);
+        }).fail(function() {
+            $('#detailTbodyPekerjaan').html('<tr><td colspan="8" class="text-center text-danger">Gagal memuat data</td></tr>');
+        });
+
+        // Pendidikan
+        $.get('/personil/api/pendidikan/' + id, function(data) {
+            renderPendidikan(data);
+        }).fail(function() {
+            $('#detailTbodyPendidikan').html('<tr><td colspan="6" class="text-center text-danger">Gagal memuat data</td></tr>');
+        });
+
+        // Informal
+        $.get('/personil/api/informal/' + id, function(data) {
+            renderInformal(data);
+        }).fail(function() {
+            $('#detailTbodyInformal').html('<tr><td colspan="3" class="text-center text-danger">Gagal memuat data</td></tr>');
+        });
+
+        // Sertifikat
+        $.get('/personil/api/sertifikat/' + id, function(data) {
+            renderSertifikat(data);
+        }).fail(function() {
+                $('#detailTbodySertifikat').html('<tr><td colspan="5" class="text-center text-danger">Gagal memuat data</td></tr>');
+        });
+    }
+
+    function renderPekerjaan(data) {
+        var $tbody = $('#detailTbodyPekerjaan');
+        if (data && data.length > 0) {
+            var html = '';
+            data.forEach(function(p, idx) {
+                var kt = (p.keterangan || 'asli').toLowerCase();
+                var ktLabel = kt === 'super' ? 'Super' : (kt === 'kw' ? 'KW' : (kt === 'dc' ? 'DC' : 'Asli'));
+                var ktClass = kt === 'super' ? 'badge-warning' : (kt === 'kw' ? 'badge-danger' : (kt === 'dc' ? 'badge-secondary' : 'badge-success'));
+
+                // Badge keterangan + lihat PDF (role-based)
+                var aksiHtml;
+                if (p.referensi) {
+                    if (userRole === 'administrator') {
+                        aksiHtml = '<a href="/pekerjaan/view-personil/' + p.id + '" target="_blank" class="badge ' + ktClass + '" title="Lihat file referensi"><i class="fas fa-eye"></i> ' + ktLabel + '</a>';
+                    } else if (userRole === 'editor') {
+                        aksiHtml = '<button type="button" class="badge ' + ktClass + '" style="cursor:pointer;border:none;" title="Lihat referensi (hanya tampil)" onclick="viewReferensiPersonil(' + p.id + ')"><i class="fas fa-eye"></i> ' + ktLabel + '</button>';
+                    } else {
+                        aksiHtml = '<span class="badge ' + ktClass + '">' + ktLabel + '</span>';
+                    }
+                } else {
+                    aksiHtml = '<span class="badge ' + ktClass + '">' + ktLabel + '</span>';
+                }
+
+                // Edit mengarah ke halaman edit pekerjaan, langsung membuka tab Personil
+                var editBtn = '<a href="/pekerjaan/edit/' + p.id_pekerjaan + '#tab-personil" class="btn btn-warning btn-sm" title="Edit pekerjaan (tab Personil)">' +
+                    '<i class="fas fa-edit"></i></a>';
+
+                html += '<tr>' +
+                    '<td>' + (idx + 1) + '</td>' +
+                    '<td>' + (p.nama || '-') + '</td>' +
+                    '<td>' + (p.nama_dinas || '-') + '</td>' +
+                    '<td>' + (p.posisi || '-') + '</td>' +
+                    '<td>' + (p.tgl_kontrak || '-') + '</td>' +
+                    '<td class="text-center">' + (p.tgl_selesai || '-') + '</td>' +
+                    '<td>' + aksiHtml + '</td>' +
+                    '<td class="text-center">' + editBtn + '</td>' +
+                '</tr>';
+            });
+            $tbody.html(html);
+        } else {
+            $tbody.html('<tr><td colspan="8" class="text-center text-muted">Belum ada pekerjaan terkait</td></tr>');
+        }
+    }
+
+    function renderPendidikan(data) {
+        var $tbody = $('#detailTbodyPendidikan');
+        if (data && data.length > 0) {
+            var html = '';
+            data.forEach(function(p) {
+                html += '<tr>' +
+                    '<td>' + (p.tingkat_pendidikan || '-') + '</td>' +
+                    '<td>' + (p.jurusan || '-') + '</td>' +
+                    '<td>' + (p.universitas || '-') + '</td>' +
+                    '<td>' + (p.no_ijazah || '-') + '</td>' +
+                    '<td>' + (p.tahun_lulus || '-') + '</td>' +
+                    '<td>' + (p.berkas_pendidikan
+                        ? '<a href="/personil/pendidikan/' + p.id + '/download" target="_blank" rel="noopener" class="btn btn-info btn-sm" title="' + escapeHtmlText(p.nama_berkas_pendidikan || p.berkas_pendidikan) + '"><i class="fas fa-file-pdf"></i> Lihat</a>'
+                        : '<span class="text-muted">-</span>') + '</td>' +
+                '</tr>';
+            });
+            $tbody.html(html);
+        } else {
+            $tbody.html('<tr><td colspan="6" class="text-center text-muted">Belum ada data pendidikan</td></tr>');
+        }
+    }
+
+    // Escape teks yang dimasukkan ke atribut HTML (mis. nama file dokumen)
+    function escapeHtmlText(str) {
+        if (!str) return '';
+        return String(str).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function renderInformal(data) {
+        var $tbody = $('#detailTbodyInformal');
+        if (data && data.length > 0) {
+            var html = '';
+            data.forEach(function(i) {
+                html += '<tr>' +
+                    '<td>' + (i.informal || '-') + '</td>' +
+                    '<td>' + (i.tahun || '-') + '</td>' +
+                    '<td>' + (i.berkas_informal
+                        ? '<a href="/personil/informal/' + i.id + '/download" target="_blank" rel="noopener" class="btn btn-info btn-sm" title="' + escapeHtmlText(i.nama_berkas_informal || i.berkas_informal) + '"><i class="fas fa-file-pdf"></i> Lihat</a>'
+                        : '<span class="text-muted">-</span>') + '</td>' +
+                '</tr>';
+            });
+            $tbody.html(html);
+        } else {
+            $tbody.html('<tr><td colspan="3" class="text-center text-muted">Belum ada data informal</td></tr>');
+        }
+    }
+
+    function renderSertifikat(data) {
+        var $tbody = $('#detailTbodySertifikat');
+        if (data && data.length > 0) {
+            var html = '';
+            data.forEach(function(s) {
+                var tglClass = (s.tanggal_berlaku && s.tanggal_berlaku < todayDate) ? 'badge-danger' : 'badge-success';
+                var tingkatLabel = s.tingkat ? s.tingkat.charAt(0).toUpperCase() + s.tingkat.slice(1) : '-';
+                html += '<tr>' +
+                    '<td>' + tingkatLabel + '</td>' +
+                    '<td>' + (s.nama_kualifikasi || '-') + '</td>' +
+                    '<td>' + (s.jenjang || '-') + '</td>' +
+                    '<td><span class="badge ' + tglClass + '" style="font-size:0.85em">' + (s.tanggal_berlaku || '-') + '</span></td>' +
+                    '<td>' + (s.berkas_sertifikat
+                        ? '<a href="/personil/sertifikat/' + s.id + '/download" target="_blank" rel="noopener" class="btn btn-info btn-sm" title="' + (s.nama_berkas_sertifikat || s.berkas_sertifikat) + '"><i class="fas fa-file-pdf"></i> Lihat</a>'
+                        : '<span class="text-muted">-</span>') + '</td>' +
+                '</tr>';
+            });
+            $tbody.html(html);
+        } else {
+            $tbody.html('<tr><td colspan="5" class="text-center text-muted">Belum ada data sertifikat</td></tr>');
+        }
+    }
+
+    // Reset modal when hidden
+    $('#modalDetailPersonil').on('hidden.bs.modal', function() {
+        $('#detailTbodyPekerjaan').html('<tr><td colspan="8" class="text-center text-muted">Memuat data...</td></tr>');
+        $('#detailTbodyPendidikan').html('<tr><td colspan="6" class="text-center text-muted">Memuat data...</td></tr>');
+        $('#detailTbodyInformal').html('<tr><td colspan="3" class="text-center text-muted">Memuat data...</td></tr>');
+        $('#detailTbodySertifikat').html('<tr><td colspan="5" class="text-center text-muted">Memuat data...</td></tr>');
+    });
+
+    // ===== SEARCH: personil, pendidikan, sertifikat (via native DataTables search input) =====
+    // Full data (with relations) in the same order as the table rows
+    var personilSearchData = <%- JSON.stringify(personil || []).replace(/</g, '\\u003c') %>;
+
+    // Build haystack for a personil: nama/alamat + lokasi + tanggal_lahir + pendidikan + informal + sertifikat + pekerjaan
+    function personilSearchText(p) {
+        if (!p) return '';
+        var parts = [p.nama, p.alamat, p.lokasi, p.lokasi_text, p.tanggal_lahir, p.tgl_ktp, p.npwp, p.status_personil];
+        (p.pendidikan || []).forEach(function(ed) {
+            parts.push(ed.tingkat_pendidikan, ed.jurusan, ed.universitas, ed.no_ijazah, ed.tahun_lulus);
+        });
+        (p.informal || []).forEach(function(inf) {
+            parts.push(inf.informal, inf.tahun);
+        });
+        (p.sertifikat || []).forEach(function(s) {
+            parts.push(s.tingkat, s.nama_kualifikasi, s.jenjang, s.tanggal_berlaku);
+        });
+        // Add pekerjaan names to search
+        (p.pekerjaan || []).forEach(function(pk) {
+            parts.push(pk.nama_pekerjaan);
+        });
+        return parts.join(' ').toLowerCase();
+    }
+
+    // Pre-compute once
+    var personilSearchIndex = personilSearchData.map(function(p) {
+        return personilSearchText(p);
+    });
+
+    var currentSearchTerm = '';
+
+    // Register custom DataTables filter (runs on every draw)
+    $.fn.dataTable.ext.search.push(function(settings, data, dataIndex) {
+        var term = currentSearchTerm.toLowerCase().trim();
+        if (!term) return true;
+        var haystack = personilSearchIndex[dataIndex];
+        if (haystack === undefined) return true; // empty-state row
+        return haystack.indexOf(term) !== -1;
+    });
+
+    // Hook into the native DataTables search input (<input type="search" aria-controls="tablePersonil">)
+    // Wrapped in ready handler so it runs AFTER the footer's init (which applies the
+    // Indonesian language config, including the "Cari:" search label)
+    $(function() {
+        var searchTable = $('#tablePersonil').DataTable();
+        var nativeInput = $('#tablePersonil_filter input');
+        if (nativeInput.length) {
+            // Remove DataTables' default handler on this input so its native column
+            // search doesn't AND-filter out rows that only match via pendidikan/sertifikat
+            nativeInput.off('.DT');
+            // Hanya tangani keyup/input (bukan change) agar saat input kehilangan fokus —
+            // mis. ketika tombol Edit diklik — tabel TIDAK di-draw ulang. Draw ulang pada
+            // saat blur mengganti DOM baris tepat ketika klik diproses, sehingga klik pertama
+            // pada tombol aksi jadi "hilang".
+            nativeInput.on('keyup.DT input.DT', function() {
+                var term = this.value || '';
+                if (term === currentSearchTerm) return;
+                currentSearchTerm = term;
+                searchTable.search(''); // clear native column search
+                searchTable.draw();
+            });
+            // Set placeholder
+            nativeInput.attr('placeholder', 'Cari nama, status, jurusan, universitas/sekolah, sertifikat, pekerjaan...');
+            // Ensure the input keeps the standard form-control styling
+            nativeInput.addClass('form-control form-control-sm');
+            // Lebarkan search bar
+            nativeInput.css('min-width', '280px');
+            nativeInput.css('width', '320px');
+        }
+    });
+
+    // ===== FILTER PANEL: nama, tingkat pendidikan, jurusan pendidikan, sertifikat keahlian =====
+    // Berjalan di atas DataTables sebagai custom search, sehingga bisa digabung
+    // dengan pencarian global (kolom "Cari:") tanpa saling menimpa.
+    $(function() {
+        var tableNode = document.getElementById('tablePersonil');
+        if (!tableNode) return;
+
+        var dt = $('#tablePersonil').DataTable();
+        var $panel = $('#personilFilterPanel');
+        var $info = $('#personilFilterInfo');
+        var $reset = $('#btnResetFilter');
+        var $count = $('#personilFilterCount');
+        var namaEl = document.getElementById('filterNama');
+        var selectEls = ['filterTingkat', 'filterJurusan', 'filterSertifikat'].map(function(id) {
+            return document.getElementById(id);
+        });
+
+        // Panel bisa dilipat; status terakhir diingat di localStorage.
+        var bodyEl = document.getElementById('personilFilterBody');
+        var toggleEl = document.getElementById('btnToggleFilter');
+        var toggleTextEl = toggleEl ? toggleEl.querySelector('.personil-filter-toggle-text') : null;
+
+        function setToggleState(collapsed) {
+            if (!toggleEl) return;
+            toggleEl.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+            toggleEl.classList.toggle('is-collapsed', collapsed);
+            if (toggleTextEl) toggleTextEl.textContent = collapsed ? 'Tampilkan' : 'Sembunyikan';
+            $panel.toggleClass('is-collapsed', collapsed);
+        }
+
+        function saveCollapsed(collapsed) {
+            try { localStorage.setItem('personilFilterCollapsed', collapsed ? '1' : '0'); } catch (e) {}
+        }
+
+        if (bodyEl) {
+            var savedExpanded = false;
+            try { savedExpanded = localStorage.getItem('personilFilterCollapsed') === '0'; } catch (e) {}
+            if (savedExpanded) bodyEl.classList.add('show');
+            else bodyEl.classList.remove('show');
+            setToggleState(!savedExpanded);
+            $(bodyEl).on('shown.bs.collapse', function() { setToggleState(false); saveCollapsed(false); });
+            $(bodyEl).on('hidden.bs.collapse', function() { setToggleState(true); saveCollapsed(true); });
+        }
+
+        if (!personilSearchData || personilSearchData.length === 0) {
+            $info.text('Belum ada data personil.');
+            $reset.prop('disabled', true);
+            return;
+        }
+
+        function norm(v) {
+            return (v === null || v === undefined) ? '' : String(v).trim().toLowerCase();
+        }
+
+        function uniq(values) {
+            var out = [];
+            values.forEach(function(v) {
+                if (v && out.indexOf(v) === -1) out.push(v);
+            });
+            return out;
+        }
+
+        // Normalisasi sekali per baris agar pencocokan konsisten (trim + lowercase)
+        var rowFilters = personilSearchData.map(function(p) {
+            return {
+                nama: norm(p.nama),
+                tingkat: uniq((p.pendidikan || []).map(function(ed) { return norm(ed.tingkat_pendidikan); })),
+                jurusan: uniq((p.pendidikan || []).map(function(ed) { return norm(ed.jurusan); })),
+                sertifikat: uniq((p.sertifikat || []).map(function(s) { return norm(s.nama_kualifikasi); }))
+            };
+        });
+
+        var fNama = '';
+        var fTingkat = '';
+        var fJurusan = '';
+        var fSertifikat = '';
+
+        function hasActiveFilter() {
+            return !!(fNama || fTingkat || fJurusan || fSertifikat);
+        }
+
+        // Filter kustom DataTables: semua kriteria digabung dengan AND.
+        // Baris empty-state (tanpa dataIndex) selalu lolos agar pesan "Data tidak ditemukan" tampil.
+        $.fn.dataTable.ext.search.push(function(settings, data, dataIndex) {
+            if (settings.nTable !== tableNode) return true;
+            if (!hasActiveFilter()) return true;
+            var row = rowFilters[dataIndex];
+            if (!row) return true;
+            if (fNama && row.nama.indexOf(fNama) === -1) return false;
+            if (fTingkat && row.tingkat.indexOf(fTingkat) === -1) return false;
+            if (fJurusan && row.jurusan.indexOf(fJurusan) === -1) return false;
+            if (fSertifikat && row.sertifikat.indexOf(fSertifikat) === -1) return false;
+            return true;
+        });
+
+        function updateSummary() {
+            var page = dt.page.info();
+            var total = page.recordsTotal;
+            var shown = page.recordsDisplay;
+            if (hasActiveFilter()) {
+                $info.html('Menampilkan <strong>' + shown + '</strong> dari <strong>' + total + '</strong> personil');
+            } else {
+                $info.html('Menampilkan <strong>' + total + '</strong> personil');
+            }
+            $panel.toggleClass('is-active', hasActiveFilter());
+            $reset.prop('disabled', !hasActiveFilter());
+
+            var activeCount = (fNama ? 1 : 0) + (fTingkat ? 1 : 0) + (fJurusan ? 1 : 0) + (fSertifikat ? 1 : 0);
+            $count.text(activeCount + ' filter aktif').prop('hidden', activeCount === 0);
+        }
+
+        dt.on('draw', updateSummary);
+
+        var namaTimer = null;
+        $(namaEl).on('input', function() {
+            var val = norm(this.value);
+            clearTimeout(namaTimer);
+            namaTimer = setTimeout(function() {
+                if (fNama === val) return;
+                fNama = val;
+                dt.draw();
+            }, 200);
+        });
+
+        function bindSelect(el, setter) {
+            if (!el) return;
+            $(el).on('change', function() {
+                setter(norm(this.value));
+                dt.draw();
+            });
+        }
+
+        bindSelect(selectEls[0], function(v) { fTingkat = v; });
+        bindSelect(selectEls[1], function(v) { fJurusan = v; });
+        bindSelect(selectEls[2], function(v) { fSertifikat = v; });
+
+        $reset.on('click', function() {
+            clearTimeout(namaTimer);
+            fNama = '';
+            fTingkat = '';
+            fJurusan = '';
+            fSertifikat = '';
+            namaEl.value = '';
+            selectEls.forEach(function(el) {
+                if (!el) return;
+                if (el.tomselect) el.tomselect.setValue('', true);
+                else el.value = '';
+            });
+            dt.draw();
+            namaEl.focus();
+        });
+
+        updateSummary();
+    });
+
+    // View referensi personil (khusus editor: tampil di modal, tanpa toolbar download)
+    window.viewReferensiPersonil = function(id) {
+        var url = '/pekerjaan/view-personil/' + id + '#toolbar=0&navpanes=0&scrollbar=0';
+        $('#iframeViewReferensi').attr('src', url);
+        $('#modalViewReferensi').modal('show');
+    };
+    $('#modalViewReferensi').on('hidden.bs.modal', function() {
+        $('#iframeViewReferensi').attr('src', '');
+    });
+</script>

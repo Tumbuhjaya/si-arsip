@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Login | SI Arsip</title>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+
+    <!-- Three.js (WebGL) — emblem 3D -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <style>
+        /* ============================================================
+           SI Arsip — Halaman Masuk
+           "Arsip Digital Terpercaya"
+           ============================================================ */
+
+        *, *::before, *::after { box-sizing: border-box; }
+
+        :root {
+            /* Brand */
+            --teal:        #00bc8c;
+            --teal-bright: #00a67d;
+            --teal-mid:    #0e7a5f;
+            --teal-dark:   #0a5c46;
+            --teal-deep:   #052e25;
+            --red:         #e74c3c;
+
+            /* Ink & neutrals */
+            --ink:        #102A43;
+            --ink-deep:   #0F2233;
+            --muted:      #5b6b7a;
+            --muted-2:    #64748b;
+            --surface:    #f7f9f8;
+            --border:     #e3e9e7;
+
+            /* Danger */
+            --danger-bg:    #fef2f2;
+            --danger-border:#fecaca;
+            --danger-text:  #dc2626;
+
+            /* Type */
+            --font-display: 'Plus Jakarta Sans', sans-serif;
+            --font-body:    'Inter', sans-serif;
+
+            --radius: 12px;
+        }
+
+        html, body {
+            height: 100%;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        body {
+            font-family: var(--font-body);
+            color: var(--ink);
+            background: var(--surface);
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+            text-rendering: optimizeLegibility;
+        }
+
+        /* ============================================================
+           Layout shell — split screen
+           ============================================================ */
+        .login-shell {
+            display: flex;
+            min-height: 100vh;
+            min-height: 100dvh;
+            animation: pageFadeIn 0.6s ease-out both;
+        }
+
+        /* ============================================================
+           Left brand panel — Premium Glassmorphism + Particle Network
+           (no text — icons, shapes and visual effects only)
+           ============================================================ */
+        .brand-panel {
+            position: relative;
+            flex: 0 0 55%;
+            max-width: 55%;
+            overflow: hidden;
+            display: flex;
+            color: #fff;
+            background: linear-gradient(135deg, var(--teal-deep) 0%, var(--teal-dark) 45%, var(--teal-bright) 100%);
+        }
+
+        /* Canvas particle network — dots + connecting lines */
+        .brand-panel__canvas {
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        /* Pulsing glow layers */
+        .brand-panel__glow {
+            position: absolute;
+            width: 640px;
+            height: 640px;
+            top: -200px;
+            right: -180px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(0, 188, 140, 0.45) 0%, transparent 62%);
+            pointer-events: none;
+            animation: glowPulse1 8s ease-in-out infinite alternate;
+        }
+        .brand-panel__glow--bottom {
+            position: absolute;
+            width: 560px;
+            height: 560px;
+            left: -220px;
+            bottom: -240px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.10) 0%, transparent 60%);
+            pointer-events: none;
+            animation: glowPulse2 10s ease-in-out infinite alternate;
+        }
+        .brand-panel__glow--mid {
+            position: absolute;
+            width: 420px;
+            height: 420px;
+            top: 24%;
+            left: -170px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(0, 188, 140, 0.28) 0%, transparent 62%);
+            pointer-events: none;
+            animation: glowPulse3 7s ease-in-out infinite alternate 1s;
+        }
+
+        /* Rotating geometric shapes (background layer) */
+        .geo-shape {
+            position: absolute;
+            z-index: 1;
+            pointer-events: none;
+            will-change: transform;
+        }
+        .geo-shape--ring {
+            width: 360px;
+            height: 360px;
+            top: -140px;
+            left: -110px;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.10);
+            border-top-color: rgba(0, 188, 140, 0.50);
+            animation: shapeRotate 46s linear infinite;
+        }
+        .geo-shape--ring::after {
+            content: '';
+            position: absolute;
+            inset: 44px;
+            border-radius: 50%;
+            border: 1px dashed rgba(255, 255, 255, 0.08);
+        }
+        .geo-shape--square {
+            width: 130px;
+            height: 130px;
+            top: 14%;
+            right: 9%;
+            border-radius: 30px;
+            border: 1.5px solid rgba(255, 255, 255, 0.14);
+            animation: shapeRotate 36s linear infinite reverse;
+        }
+        .geo-shape--square::before {
+            content: '';
+            position: absolute;
+            inset: 16px;
+            border-radius: 16px;
+            border: 1px dashed rgba(255, 255, 255, 0.10);
+        }
+        .geo-shape--diamond {
+            width: 96px;
+            height: 96px;
+            left: 13%;
+            bottom: 20%;
+            border-radius: 22px;
+            border: 1.5px solid rgba(0, 188, 140, 0.32);
+            animation: diamondSpin 30s linear infinite;
+        }
+        .geo-shape--dotring {
+            width: 46px;
+            height: 46px;
+            right: 23%;
+            bottom: 32%;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.18);
+            box-shadow:
+                0 0 0 12px rgba(255, 255, 255, 0.04),
+                0 0 0 30px rgba(255, 255, 255, 0.03);
+            animation: shapeRotate 22s linear infinite reverse;
+        }
+
+        .brand-panel__inner {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            padding: clamp(56px, 8vh, 96px) clamp(32px, 5vw, 64px);
+        }
+
+        /* Animated emblem — kotak arsip 3D (Three.js/WebGL) */
+        .emblem {
+            position: relative;
+            width: 96px;
+            height: 96px;
+            border-radius: 26px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            color: #fff;
+            background: linear-gradient(140deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.06));
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.40),
+                0 16px 40px rgba(2, 20, 16, 0.32),
+                0 0 44px rgba(0, 188, 140, 0.42);
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.30);
+            animation: emblemPulse 3.2s ease-in-out infinite, emblemIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.05s both;
+        }
+        /* Emblem Three.js (WebGL) — canvas + fallback */
+        .emblem__three {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            border-radius: inherit;
+        }
+        .emblem__fallback {
+            display: none;
+            color: #fff;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.30);
+        }
+        .emblem::after {
+            content: '';
+            position: absolute;
+            inset: -26px;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            animation: ringBreath 4.5s ease-in-out infinite;
+        }
+        /* Brand lockup — emblem + neon wordmark */
+        .brand-lockup {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 24px;
+        }
+        .brand-wordmark {
+            font-family: var(--font-display);
+            font-weight: 800;
+            font-size: clamp(1.9rem, 3vw, 2.6rem);
+            letter-spacing: 0.08em;
+            line-height: 1;
+            color: #d9fff2;
+            text-shadow:
+                0 0 4px rgba(0, 255, 200, 0.8),
+                0 0 10px rgba(0, 255, 200, 0.6),
+                0 0 20px rgba(0, 188, 140, 0.8),
+                0 0 40px rgba(0, 188, 140, 0.6),
+                0 0 80px rgba(0, 188, 140, 0.4);
+            animation: neonPulse 2.8s ease-in-out infinite, emblemIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both;
+        }
+        /* Keyframes — brand panel */
+        @keyframes pageFadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes fadeSlideLeft { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+        @keyframes glowPulse1 { from { transform: scale(1); opacity: 0.90; } to { transform: scale(1.12); opacity: 1; } }
+        @keyframes glowPulse2 { from { transform: scale(1); opacity: 0.85; } to { transform: scale(1.06); opacity: 1; } }
+        @keyframes glowPulse3 { from { transform: scale(1); opacity: 0.70; } to { transform: scale(1.16); opacity: 1; } }
+        @keyframes shapeRotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        @keyframes diamondSpin { from { transform: rotate(45deg); } to { transform: rotate(405deg); } }
+        @keyframes emblemPulse {
+            0%, 100% { box-shadow: inset 0 1px 0 rgba(255,255,255,0.40), 0 16px 40px rgba(2,20,16,0.32), 0 0 44px rgba(0,188,140,0.42); }
+            50%      { box-shadow: inset 0 1px 0 rgba(255,255,255,0.40), 0 16px 40px rgba(2,20,16,0.32), 0 0 74px rgba(0,188,140,0.62); }
+        }
+        @keyframes ringBreath { 0%, 100% { transform: scale(0.90); opacity: 0.50; } 50% { transform: scale(1.12); opacity: 1; } }
+        @keyframes emblemIn { from { opacity: 0; transform: translateX(-34px) scale(0.90); } to { opacity: 1; transform: translateX(0) scale(1); } }
+        @keyframes neonPulse {
+            0%, 100% {
+                text-shadow:
+                    0 0 4px rgba(0, 255, 200, 0.7),
+                    0 0 10px rgba(0, 255, 200, 0.5),
+                    0 0 20px rgba(0, 188, 140, 0.7),
+                    0 0 40px rgba(0, 188, 140, 0.5);
+            }
+            50% {
+                text-shadow:
+                    0 0 6px rgba(0, 255, 200, 1),
+                    0 0 16px rgba(0, 255, 200, 0.8),
+                    0 0 32px rgba(0, 188, 140, 1),
+                    0 0 64px rgba(0, 188, 140, 0.8),
+                    0 0 110px rgba(0, 188, 140, 0.55);
+            }
+        }
+
+        /* ============================================================
+           Right form panel
+           ============================================================ */
+        .form-panel {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, rgba(0,188,140,0.15) 0%, rgba(10,92,70,0.08) 50%, rgba(0,166,125,0.12) 100%);
+            padding: 48px 32px;
+            position: relative;
+            overflow: hidden;
+        }
+        .form-panel::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image: radial-gradient(rgba(255,255,255,0.1) 1px, transparent 1px);
+            background-size: 20px 20px;
+            pointer-events: none;
+        }
+        .form-card {
+            width: 100%;
+            max-width: 420px;
+            background: rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+            animation: fadeSlideLeft 0.6s ease-out;
+        }
+
+        /* Heading */
+        .form-heading { margin-bottom: 28px; animation: fadeSlideLeft 0.7s ease-out 0.1s both; }
+        .form-heading h1 {
+            font-family: var(--font-display);
+            font-size: 1.7rem;
+            font-weight: 800;
+            letter-spacing: -0.01em;
+            color: var(--ink);
+            margin: 0 0 8px;
+        }
+        .form-heading p {
+            font-size: 14.5px;
+            color: var(--muted);
+            margin: 0;
+        }
+
+        /* Error alert */
+        .alert-login {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 14px 16px;
+            border-radius: 12px;
+            background: rgba(254, 242, 242, 0.7);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(254, 202, 202, 0.5);
+            color: var(--danger-text);
+            font-size: 14px;
+            margin-bottom: 22px;
+            animation: alertIn 0.28s ease;
+        }
+        @keyframes alertIn {
+            from { opacity: 0; transform: translateY(-6px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        .alert-login__icon { font-size: 16px; margin-top: 1px; }
+        .alert-login__msg  { flex: 1; line-height: 1.45; }
+        .alert-login__close {
+            border: none;
+            background: transparent;
+            padding: 0 2px;
+            font-size: 20px;
+            line-height: 1;
+            color: var(--danger-text);
+            opacity: 0.55;
+            cursor: pointer;
+            transition: opacity 0.15s ease;
+        }
+        .alert-login__close:hover { opacity: 1; }
+
+        /* Fields */
+        .form-field { margin-bottom: 18px; animation: fadeSlideLeft 0.5s ease-out calc(var(--i, 0) * 0.08s) both; }
+        .form-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--ink);
+            margin-bottom: 8px;
+        }
+        .input-wrap { position: relative; }
+        .input-wrap > .input-icon {
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #9aabb8;
+            font-size: 15px;
+            pointer-events: none;
+        }
+        .form-input {
+            width: 100%;
+            height: 50px;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            border-radius: var(--radius);
+            background: rgba(255, 255, 255, 0.5);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            padding: 0 16px 0 46px;
+            font-family: var(--font-body);
+            font-size: 15px;
+            color: var(--ink);
+            outline: none;
+            transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+        }
+        .form-input::placeholder { color: #94a6b3; }
+        .form-input:hover { border-color: var(--teal-bright); background: rgba(255, 255, 255, 0.65); }
+        .form-input:focus {
+            border-color: var(--teal);
+            box-shadow: 0 0 0 4px rgba(0, 188, 140, 0.16);
+            background: rgba(255, 255, 255, 0.8);
+        }
+
+        .input-wrap--password .form-input { padding-right: 50px; }
+        .password-toggle {
+            position: absolute;
+            right: 6px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 40px;
+            height: 40px;
+            border: none;
+            background: transparent;
+            border-radius: 9px;
+            color: #9aabb8;
+            font-size: 15px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: color 0.18s ease, background 0.18s ease;
+        }
+        .password-toggle:hover { color: var(--teal-dark); background: rgba(0, 188, 140, 0.08); }
+        .password-toggle:focus-visible {
+            outline: 2px solid var(--teal);
+            outline-offset: 2px;
+        }
+
+        /* Row: remember + forgot */
+        .form-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px 16px;
+            margin: 4px 0 24px;
+        }
+        .checkbox {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            font-size: 14px;
+            color: var(--ink);
+            cursor: pointer;
+            user-select: none;
+        }
+        .checkbox input {
+            position: absolute;
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .checkbox__box {
+            width: 19px;
+            height: 19px;
+            flex: 0 0 19px;
+            border-radius: 6px;
+            border: 1.5px solid rgba(255, 255, 255, 0.5);
+            background: rgba(255, 255, 255, 0.4);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 10px;
+            transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+        }
+        .checkbox input:checked + .checkbox__box {
+            background: var(--teal);
+            border-color: var(--teal);
+        }
+        .checkbox input:focus-visible + .checkbox__box {
+            box-shadow: 0 0 0 4px rgba(0, 188, 140, 0.16);
+        }
+        .forgot-link {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--teal-dark);
+            text-decoration: none;
+            transition: color 0.18s ease;
+        }
+        .forgot-link:hover {
+            color: var(--teal-bright);
+            text-decoration: underline;
+        }
+        .forgot-link:focus-visible {
+            outline: 2px solid var(--teal);
+            outline-offset: 3px;
+            border-radius: 4px;
+        }
+
+        /* Submit button */
+        .btn-login {
+            width: 100%;
+            height: 52px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: var(--radius);
+            background: linear-gradient(135deg, rgba(0, 188, 140, 0.85) 0%, rgba(0, 166, 125, 0.9) 55%, rgba(13, 154, 114, 0.85) 100%);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            color: #fff;
+            font-family: var(--font-display);
+            font-weight: 700;
+            font-size: 16px;
+            letter-spacing: 0.01em;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            box-shadow: 0 8px 32px rgba(0, 188, 140, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            animation: fadeSlideLeft 0.6s ease-out 0.5s both;
+        }
+        .btn-login:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 40px rgba(0, 188, 140, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+        }
+        .btn-login:active {
+            transform: translateY(0);
+            box-shadow: 0 4px 12px rgba(0, 188, 140, 0.2);
+        }
+        .btn-login:focus-visible {
+            outline: 2px solid var(--teal);
+            outline-offset: 3px;
+        }
+
+        /* Footer line */
+        .form-footer {
+            margin-top: 32px;
+            text-align: center;
+            font-size: 12.5px;
+            color: var(--muted-2);
+        }
+        .form-footer a {
+            color: var(--teal-dark);
+            text-decoration: none;
+            font-weight: 500;
+        }
+        .form-footer a:hover {
+            text-decoration: underline;
+        }
+
+        /* ============================================================
+           Responsive — stacked mobile layout (< 900px)
+           ============================================================ */
+        @media (min-width: 900px) and (max-width: 1279px) {
+            .brand-panel { flex-basis: 50%; max-width: 50%; }
+            .emblem { width: 84px; height: 84px; border-radius: 22px; font-size: 34px; }
+        }
+
+        @media (max-width: 899px) {
+            .login-shell { flex-direction: column; }
+
+            /* Brand panel is purely decorative — hidden on mobile */
+            .brand-panel { display: none; }
+
+            .form-panel {
+                align-items: flex-start;
+                padding: 34px 24px 48px;
+            }
+            .form-card { max-width: 100%; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .login-shell,
+            .page-leaving,
+            .brand-panel__glow,
+            .brand-panel__glow--bottom,
+            .brand-panel__glow--mid,
+            .geo-shape,
+            .emblem,
+            .brand-wordmark,
+            .alert-login,
+            .btn-login,
+            .form-input { animation: none !important; transition: none !important; }
+        }
+
+        /* ============================================================
+           Smooth page transition (login <-> register)
+           ============================================================ */
+        .page-leaving {
+            animation: pageLeave 0.3s ease-in forwards;
+        }
+        @keyframes pageLeave {
+            from { opacity: 1; transform: translateY(0); }
+            to   { opacity: 0; transform: translateY(-8px); }
+        }
+    </style>
+</head>
+<body>
+<div class="login-shell">
+
+    <!-- ======= Left brand panel — premium glassmorphism + particle network ======= -->
+    <section class="brand-panel" aria-label="Tentang SI Arsip">
+        <canvas id="particleCanvas" class="brand-panel__canvas" aria-hidden="true"></canvas>
+
+        <div class="brand-panel__glow" aria-hidden="true"></div>
+        <div class="brand-panel__glow--bottom" aria-hidden="true"></div>
+        <div class="brand-panel__glow--mid" aria-hidden="true"></div>
+
+        <div class="geo-shape geo-shape--ring" aria-hidden="true"></div>
+        <div class="geo-shape geo-shape--square" aria-hidden="true"></div>
+        <div class="geo-shape geo-shape--diamond" aria-hidden="true"></div>
+        <div class="geo-shape geo-shape--dotring" aria-hidden="true"></div>
+
+        <div class="brand-panel__inner">
+            <div class="brand-lockup">
+                <div class="emblem" aria-hidden="true">
+                    <canvas class="emblem__three" aria-hidden="true"></canvas>
+                    <i class="fas fa-archive emblem__fallback" aria-hidden="true"></i>
+                </div>
+                <span class="brand-wordmark">SI Arsip</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- ======= Right form panel ======= -->
+    <section class="form-panel">
+        <div class="form-card">
+
+            <div class="form-heading">
+                <h1>Masuk</h1>
+                <p>Silakan masuk untuk mengelola arsip Anda.</p>
+            </div>
+
+            
+
+            <form action="/login" method="post" autocomplete="on">
+                <div class="form-field" style="--i:1">
+                    <label class="form-label" for="username">Nama Pengguna</label>
+                    <div class="input-wrap">
+                        <i class="fas fa-user input-icon" aria-hidden="true"></i>
+                        <input type="text" id="username" name="username" class="form-input"
+                               placeholder="Masukkan nama pengguna" autocomplete="username" required autofocus>
+                    </div>
+                </div>
+
+                <div class="form-field" style="--i:2">
+                    <label class="form-label" for="password">Kata Sandi</label>
+                    <div class="input-wrap input-wrap--password">
+                        <i class="fas fa-lock input-icon" aria-hidden="true"></i>
+                        <input type="password" id="password" name="password" class="form-input"
+                               placeholder="Masukkan kata sandi" autocomplete="current-password" required>
+                        <button type="button" class="password-toggle" id="togglePassword"
+                                aria-label="Tampilkan kata sandi" aria-pressed="false">
+                            <i class="fas fa-eye" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="form-row" style="--i:3">
+                    <label class="checkbox" for="remember">
+                        <input type="checkbox" id="remember" name="remember">
+                        <span class="checkbox__box"><i class="fas fa-check" aria-hidden="true"></i></span>
+                        <span>Ingat saya</span>
+                    </label>
+                    <a href="#" class="forgot-link">Lupa kata sandi?</a>
+                </div>
+
+                <button type="submit" class="btn-login">
+                    <i class="fas fa-sign-in-alt" aria-hidden="true"></i> Masuk
+                </button>
+            </form>
+
+            <p class="form-footer">Belum punya akun? <a href="/register">Daftar di sini</a></p>
+            <p class="form-footer">© 2026 · Sistem Informasi Arsip</p>
+
+        </div>
+    </section>
+
+</div>
+
+<script>
+    (function () {
+        // Toggle kata sandi tampil / sembunyi
+        var toggle = document.getElementById('togglePassword');
+        var password = document.getElementById('password');
+        if (toggle && password) {
+            toggle.addEventListener('click', function () {
+                var show = password.type === 'password';
+                password.type = show ? 'text' : 'password';
+                toggle.innerHTML = show
+                    ? '<i class="fas fa-eye-slash" aria-hidden="true"></i>'
+                    : '<i class="fas fa-eye" aria-hidden="true"></i>';
+                toggle.setAttribute('aria-label', show ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
+                toggle.setAttribute('aria-pressed', show ? 'true' : 'false');
+                if (show) password.focus();
+            });
+        }
+
+        // Tutup alert error
+        var closeBtn = document.querySelector('.alert-login__close');
+        if (closeBtn) {
+            closeBtn.addEventListener('click', function () {
+                var alertEl = closeBtn.closest('.alert-login');
+                if (alertEl && alertEl.parentNode) {
+                    alertEl.parentNode.removeChild(alertEl);
+                }
+            });
+        }
+    })();
+</script>
+
+<script>
+    (function () {
+        // Particle network for the brand panel canvas
+        var canvas = document.getElementById('particleCanvas');
+        if (!canvas) return;
+
+        var ctx = canvas.getContext('2d');
+        var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        var W = 0, H = 0;
+        var particles = [];
+        var LINK_DIST = 130;
+        var rafId = null;
+
+        function seed() {
+            var count = Math.max(30, Math.min(85, Math.round((W * H) / 14000)));
+            particles = [];
+            for (var i = 0; i < count; i++) {
+                particles.push({
+                    x: Math.random() * W,
+                    y: Math.random() * H,
+                    vx: (Math.random() - 0.5) * 0.5,
+                    vy: (Math.random() - 0.5) * 0.5,
+                    r: 1 + Math.random() * 1.6
+                });
+            }
+        }
+
+        function paint() {
+            ctx.clearRect(0, 0, W, H);
+            var i, j, dx, dy, d, a, p;
+
+            // connecting lines between nearby particles
+            ctx.lineWidth = 1;
+            for (i = 0; i < particles.length; i++) {
+                for (j = i + 1; j < particles.length; j++) {
+                    dx = particles[i].x - particles[j].x;
+                    dy = particles[i].y - particles[j].y;
+                    d = Math.sqrt(dx * dx + dy * dy);
+                    if (d < LINK_DIST) {
+                        a = (1 - d / LINK_DIST) * 0.32;
+                        ctx.strokeStyle = 'rgba(150, 255, 228, ' + a.toFixed(3) + ')';
+                        ctx.beginPath();
+                        ctx.moveTo(particles[i].x, particles[i].y);
+                        ctx.lineTo(particles[j].x, particles[j].y);
+                        ctx.stroke();
+                    }
+                }
+            }
+
+            // particles
+            for (i = 0; i < particles.length; i++) {
+                p = particles[i];
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+                ctx.fill();
+            }
+        }
+
+        function step() {
+            var i, p;
+            for (i = 0; i < particles.length; i++) {
+                p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                if (p.x < -12) p.x = W + 12; else if (p.x > W + 12) p.x = -12;
+                if (p.y < -12) p.y = H + 12; else if (p.y > H + 12) p.y = -12;
+            }
+            paint();
+            rafId = requestAnimationFrame(step);
+        }
+
+        function start() {
+            if (rafId) cancelAnimationFrame(rafId);
+            rafId = null;
+            if (reduceMotion) {
+                paint(); // static frame only
+                return;
+            }
+            step();
+        }
+
+        function resize() {
+            var rect = canvas.parentElement.getBoundingClientRect();
+            W = Math.max(1, Math.round(rect.width));
+            H = Math.max(1, Math.round(rect.height));
+            canvas.width = Math.round(W * dpr);
+            canvas.height = Math.round(H * dpr);
+            canvas.style.width = W + 'px';
+            canvas.style.height = H + 'px';
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            seed();
+            start();
+        }
+
+        var resizeTimer;
+        window.addEventListener('resize', function () {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(resize, 150);
+        });
+
+        resize();
+    })();
+</script>
+
+<script>
+    (function () {
+        // Emblem kotak arsip 3D — Three.js (WebGL)
+        var emblem = document.querySelector('.emblem');
+        var canvas = document.querySelector('.emblem__three');
+        var fallback = document.querySelector('.emblem__fallback');
+        if (!emblem || !canvas || typeof THREE === 'undefined') return;
+
+        var hasWebGL = false;
+        try {
+            var probe = document.createElement('canvas');
+            hasWebGL = !!(window.WebGLRenderingContext && (probe.getContext('webgl') || probe.getContext('experimental-webgl')));
+        } catch (e) { hasWebGL = false; }
+
+        if (!hasWebGL) {
+            if (fallback) fallback.style.display = 'inline-block';
+            if (canvas) canvas.style.display = 'none';
+            return;
+        }
+
+        var renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
+        var scene = new THREE.Scene();
+        var camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+        camera.position.set(0, 0, 5.5);
+        camera.lookAt(0, 0, 0);
+
+        // Pencahayaan
+        var hemi = new THREE.HemisphereLight(0xffffff, 0x0a5c46, 0.85);
+        var key = new THREE.DirectionalLight(0xffffff, 1.0);
+        key.position.set(3, 4, 5);
+        var rim = new THREE.DirectionalLight(0x00bc8c, 0.6);
+        rim.position.set(-4, -2, -3);
+        var glow = new THREE.PointLight(0x00bc8c, 0.8, 12);
+        glow.position.set(0, 0.6, 3.2);
+        scene.add(hemi, key, rim, glow);
+
+        // Kotak arsip (kubus) + garis teal + label
+        var group = new THREE.Group();
+        var box = new THREE.Mesh(
+            new THREE.BoxGeometry(1.8, 1.8, 1.8),
+            new THREE.MeshStandardMaterial({ color: 0xf2fffa, roughness: 0.4, metalness: 0.06 })
+        );
+        var edges = new THREE.LineSegments(
+            new THREE.EdgesGeometry(box.geometry),
+            new THREE.LineBasicMaterial({ color: 0x00bc8c, transparent: true, opacity: 0.9 })
+        );
+        var label = new THREE.Mesh(
+            new THREE.BoxGeometry(0.92, 0.6, 0.06),
+            new THREE.MeshStandardMaterial({ color: 0x00a67d, emissive: 0x00bc8c, emissiveIntensity: 0.55, roughness: 0.3 })
+        );
+        label.position.z = 0.93;
+        var stripe = new THREE.Mesh(
+            new THREE.BoxGeometry(0.6, 0.1, 0.05),
+            new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 })
+        );
+        stripe.position.set(0, -0.07, 0.97);
+        group.add(box, edges, label, stripe);
+        scene.add(group);
+
+        var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        function layout() {
+            var w = Math.max(1, emblem.clientWidth);
+            var h = Math.max(1, emblem.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.setSize(w, h, false);
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+        }
+
+        var rafId = null;
+        function renderFrame() {
+            var t = (window.performance && performance.now ? performance.now() : Date.now()) / 1000;
+            group.rotation.y = t * 0.7;
+            group.rotation.x = -0.24 + Math.sin(t * 0.9) * 0.12;
+            group.position.y = Math.sin(t * 1.1) * 0.12;
+            glow.intensity = 0.7 + Math.sin(t * 1.6) * 0.25;
+            renderer.render(scene, camera);
+        }
+        function loop() {
+            if (emblem.offsetParent !== null) renderFrame();
+            rafId = requestAnimationFrame(loop);
+        }
+        function start() {
+            if (rafId) cancelAnimationFrame(rafId);
+            rafId = null;
+            if (reduceMotion) {
+                group.rotation.set(-0.24, 0.35, 0);
+                renderer.render(scene, camera);
+                return;
+            }
+            loop();
+        }
+
+        layout();
+        start();
+
+        // Sesuaikan ukuran saat emblem berubah (breakpoint / resize)
+        var ro = null;
+        if (typeof ResizeObserver !== 'undefined') {
+            ro = new ResizeObserver(function () { layout(); });
+            ro.observe(emblem);
+        } else {
+            var layoutTimer;
+            window.addEventListener('resize', function () {
+                clearTimeout(layoutTimer);
+                layoutTimer = setTimeout(layout, 150);
+            });
+        }
+
+        // Hentikan animasi saat tab tersembunyi
+        document.addEventListener('visibilitychange', function () {
+            if (reduceMotion) return;
+            if (document.hidden) { if (rafId) cancelAnimationFrame(rafId); rafId = null; }
+            else if (!rafId) loop();
+        });
+    })();
+</script>
+
+<script>
+    (function () {
+        // Smooth page transition between login <-> register
+        var links = document.querySelectorAll('a[href="/login"], a[href="/register"]');
+        var shell = document.querySelector('.login-shell, .register-shell');
+        if (!links.length || !shell) return;
+        var leaving = false;
+
+        function exit(href) {
+            if (leaving) return;
+            leaving = true;
+            shell.classList.add('page-leaving');
+            setTimeout(function () {
+                window.location.href = href;
+            }, 300);
+        }
+
+        for (var i = 0; i < links.length; i++) {
+            links[i].addEventListener('click', function (e) {
+                if (leaving) { e.preventDefault(); return; }
+                // Let ctrl/cmd/shift-click and middle-click behave normally
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                e.preventDefault();
+                exit(this.getAttribute('href'));
+            });
+        }
+    })();
+</script>
+</body>
+</html>

@@ -1,0 +1,404 @@
+<%- include('../../partials/header') %>
+<%- include('../../partials/navbar') %>
+<%- include('../../partials/sidebar') %>
+
+<link rel="stylesheet" href="/vendor/tom-select/css/tom-select.bootstrap4.min.css">
+<script src="/vendor/tom-select/js/tom-select.complete.min.js"></script>
+
+<%
+var jenisLabel = {
+    'akta_perusahaan': 'Akta Perusahaan',
+    'nib': 'NIB',
+    'sbu_konstruksi': 'SBU Konstruksi',
+    'sbu_non_konstruksi': 'SBU Non Konstruksi',
+    'legalitas_lainnya': 'Legalitas Lainnya'
+};
+var currentJenis = typeof jenis !== 'undefined' ? jenis : 'akta_perusahaan';
+%>
+
+    <div class="content-wrapper">
+        <section class="content-header">
+            <div class="container-fluid">
+                <div class="row mb-2">
+                    <div class="col-sm-6">
+                        <h1>Tambah <%= jenisLabel[currentJenis] || 'Dokumen' %></h1>
+                    </div>
+                    <div class="col-sm-6">
+                        <ol class="breadcrumb float-sm-right">
+                            <li class="breadcrumb-item"><a href="/">Home</a></li>
+                            <li class="breadcrumb-item"><a href="/perusahaan">Perusahaan</a></li>
+                            <li class="breadcrumb-item active">Tambah <%= jenisLabel[currentJenis] || 'Dokumen' %></li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="content">
+            <div class="container-fluid">
+                <% if (typeof error !== 'undefined' && error) { %>
+                <div class="alert alert-danger"><%= error %></div>
+                <% } %>
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Form <%= jenisLabel[currentJenis] || 'Dokumen' %></h3>
+                    </div>
+                    <form action="/perusahaan/tambah-ijin" method="post" enctype="multipart/form-data">
+                        <input type="hidden" name="jenis_dokumen" value="<%= currentJenis %>">
+                        <input type="hidden" name="perusahaan_id" value="<%= typeof perusahaanId !== 'undefined' ? perusahaanId : '' %>">
+
+                        <div class="card-body">
+                            <% if (currentJenis === 'akta_perusahaan') { %>
+                            <!-- Form Akta Perusahaan -->
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <div class="form-group">
+                                        <label for="tanggal">Tanggal</label>
+                                        <input type="date" class="form-control" id="tanggal" name="tanggal">
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="form-group">
+                                        <label for="nomor">Nomor</label>
+                                        <input type="text" class="form-control" id="nomor" name="nomor"
+                                               placeholder="No. Akta">
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="form-group">
+                                        <label for="nama_notaris">Nama Notaris</label>
+                                        <input type="text" class="form-control" id="nama_notaris" name="nama_notaris"
+                                               placeholder="Nama Notaris">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label for="dokumen">Upload Dokumen <small class="text-muted">(PDF, DOC, DOCX, JPG, PNG, maks 5MB)</small></label>
+                                        <div class="custom-file">
+                                            <input type="file" class="custom-file-input" id="dokumen" name="dokumen"
+                                                   accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+                                            <label class="custom-file-label" for="dokumen">Pilih file...</label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <% } else if (currentJenis === 'nib') { %>
+                            <!-- Form NIB -->
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label for="nomor">Nomor NIB <span class="text-danger">*</span></label>
+                                        <input type="text" class="form-control" id="nomor" name="nomor"
+                                               value="<%= (typeof nibData !== 'undefined' && nibData && nibData.nomor) ? nibData.nomor : '' %>"
+                                               placeholder="No. NIB" required
+                                               <%= (typeof nibData !== 'undefined' && nibData && nibData.nomor) ? 'readonly style=\"background-color:#f8f9fa;\"' : '' %>>
+                                        <% if (typeof nibId !== 'undefined' && nibId) { %>
+                                        <input type="hidden" name="existing_nib_id" value="<%= nibId %>">
+                                        <small class="text-muted"><i class="fas fa-info-circle"></i> Nomor NIB sudah diinput sebelumnya</small>
+                                        <% } %>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label for="dokumen">Upload Dokumen <small class="text-muted">(PDF, DOC, DOCX, JPG, PNG, maks 5MB)</small></label>
+                                        <div class="custom-file">
+                                            <input type="file" class="custom-file-input" id="dokumen" name="dokumen"
+                                                   accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+                                            <label class="custom-file-label" for="dokumen">Pilih file...</label>
+                                        </div>
+                                        <% if (typeof nibData !== 'undefined' && nibData && nibData.dokumen) { %>
+                                        <small class="text-muted"><i class="fas fa-file"></i> File saat ini: <%= nibData.dokumen %></small>
+                                        <% } %>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <hr>
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h6 class="mb-0">Detail KBLI</h6>
+                                <button type="button" class="btn btn-success btn-sm" id="addNibDetail">
+                                    <i class="fas fa-plus"></i> Tambah
+                                </button>
+                            </div>
+
+                            <div id="nibDetailList">
+                                <div class="nib-detail-row mb-3 p-3 border rounded bg-light">
+                                    <div class="row">
+                                        <div class="col-md-3">
+                                            <div class="form-group mb-2">
+                                                <label class="small">Kode KBLI</label>
+                                                <select class="form-control form-control-sm nib-kode-select" name="nib_kode_kbli[]">
+                                                    <option value="">-- Pilih Kode KBLI --</option>
+                                                    <% if (typeof kbliList !== 'undefined' && kbliList) { %>
+                                                    <% kbliList.forEach(function(k) { %>
+                                                        <option value="<%= k.kode %>" data-judul="<%= k.judul %>"><%= k.kode %></option>
+                                                    <% }); %>
+                                                    <% } %>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-2">
+                                            <div class="form-group mb-2">
+                                                <label class="small">Judul KBLI</label>
+                                                <input type="text" class="form-control form-control-sm nib-judul" name="nib_judul_kbli[]"
+                                                       placeholder="Judul KBLI" readonly>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <div class="form-group mb-2">
+                                                <label class="small">Tingkat Risiko</label>
+                                                <select class="form-control form-control-sm" name="nib_tingkat_resiko[]">
+                                                    <option value="">-- Pilih --</option>
+                                                    <option value="Rendah">Rendah</option>
+                                                    <option value="Menengah">Menengah</option>
+                                                    <option value="Tinggi">Tinggi</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-2">
+                                            <div class="form-group mb-2">
+                                                <label class="small">Status</label>
+                                                <select class="form-control form-control-sm" name="nib_status[]">
+                                                    <option value="">-- Pilih --</option>
+                                                    <option value="Aktif">Aktif</option>
+                                                    <option value="Non Aktif">Non Aktif</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-2">
+                                            <div class="form-group mb-2">
+                                                <label class="small">Aksi</label>
+                                                <button type="button" class="btn btn-danger btn-sm btn-block" onclick="removeNibDetail(this)">
+                                                    <i class="fas fa-trash"></i> Hapus
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="row">
+                                        <div class="col-12">
+                                            <div class="form-group mb-0">
+                                                <label class="small">Keterangan</label>
+                                                <input type="text" class="form-control form-control-sm" name="nib_keterangan[]"
+                                                       placeholder="Keterangan (opsional)">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <% } else if (currentJenis === 'sbu_konstruksi' || currentJenis === 'sbu_non_konstruksi') { %>
+                            <!-- Form SBU Konstruksi / Non Konstruksi -->
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label for="nomor">Nomor</label>
+                                        <input type="text" class="form-control" id="nomor" name="nomor"
+                                               placeholder="No. SBU">
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label for="sub_klasifikasi">Sub Klasifikasi</label>
+                                        <select class="form-control" id="sub_klasifikasi" name="id_sub_klasifikasi">
+                                            <option value="">-- Pilih Sub Klasifikasi --</option>
+                                            <% if (typeof subKlasifikasi !== 'undefined' && subKlasifikasi) { %>
+                                            <% var currentKlas = ''; %>
+                                            <% subKlasifikasi.forEach(function(sk) { %>
+                                                <% if (sk.nama_klasifikasi !== currentKlas) { %>
+                                                    <% if (currentKlas !== '') { %></optgroup><% } %>
+                                                    <% currentKlas = sk.nama_klasifikasi; %>
+                                                    <optgroup label="<%= sk.nama_klasifikasi || 'Klasifikasi' %>">
+                                                <% } %>
+                                                <option value="<%= sk.id %>"><%= sk.nama %> (<%= sk.kode || '' %>)</option>
+                                            <% }); %>
+                                            </optgroup>
+                                            <% } %>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label for="tgl_berlaku">Tanggal Berlaku <small class="text-muted">(Kosongkan jika seumur hidup)</small></label>
+                                        <input type="date" class="form-control" id="tgl_berlaku" name="tgl_berlaku">
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label for="dokumen">Upload Dokumen <small class="text-muted">(PDF, DOC, DOCX, JPG, PNG, maks 5MB)</small></label>
+                                        <div class="custom-file">
+                                            <input type="file" class="custom-file-input" id="dokumen" name="dokumen"
+                                                   accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+                                            <label class="custom-file-label" for="dokumen">Pilih file...</label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <% } else { %>
+                            <!-- Form Ijin Usaha Lainnya -->
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label for="id_ijin_usaha">Ijin Usaha</label>
+                                        <select class="form-control" id="id_ijin_usaha" name="id_ijin_usaha">
+                                            <option value="">-- Pilih Ijin Usaha --</option>
+                                            <% if (typeof ijinUsahaList !== 'undefined' && ijinUsahaList) { %>
+                                            <% ijinUsahaList.forEach(function(iu) { %>
+                                                <option value="<%= iu.id %>"><%= iu.jenis %></option>
+                                            <% }); %>
+                                            <% } %>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label for="id_sub_klasifikasi">Sub Klasifikasi</label>
+                                        <select class="form-control" id="id_sub_klasifikasi" name="id_sub_klasifikasi">
+                                            <option value="">-- Pilih Sub Klasifikasi --</option>
+                                            <% if (typeof subKlasifikasi !== 'undefined' && subKlasifikasi) { %>
+                                            <% var currentKlas = ''; %>
+                                            <% subKlasifikasi.forEach(function(sk) { %>
+                                                <% if (sk.nama_klasifikasi !== currentKlas) { %>
+                                                    <% if (currentKlas !== '') { %></optgroup><% } %>
+                                                    <% currentKlas = sk.nama_klasifikasi; %>
+                                                    <optgroup label="<%= sk.nama_klasifikasi || 'Klasifikasi' %>">
+                                                <% } %>
+                                                <option value="<%= sk.id %>"><%= sk.nama %> (<%= sk.kode || '' %>)</option>
+                                            <% }); %>
+                                            </optgroup>
+                                            <% } %>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label for="nomor">Nomor</label>
+                                        <input type="text" class="form-control" id="nomor" name="nomor"
+                                               placeholder="No. Sertifikat">
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label for="tgl_berlaku">Tanggal Berlaku <small class="text-muted">(Kosongkan jika seumur hidup)</small></label>
+                                        <input type="date" class="form-control" id="tgl_berlaku" name="tgl_berlaku">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label for="dokumen">Upload Dokumen <small class="text-muted">(PDF, DOC, DOCX, JPG, PNG, maks 5MB)</small></label>
+                                        <div class="custom-file">
+                                            <input type="file" class="custom-file-input" id="dokumen" name="dokumen"
+                                                   accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+                                            <label class="custom-file-label" for="dokumen">Pilih file...</label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <% } %>
+                        </div>
+
+                        <div class="card-footer">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save"></i> Simpan
+                            </button>
+                            <a href="<%= (typeof perusahaanId !== 'undefined' && perusahaanId) ? '/perusahaan/edit/' + perusahaanId + '?tab=' + currentJenis : '/perusahaan/tambah?tab=' + currentJenis %>" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left"></i> Kembali
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Init Tom Select for Sub Klasifikasi (if exists)
+    var subklasEl = document.getElementById('id_sub_klasifikasi');
+    if (subklasEl && typeof TomSelect !== 'undefined') {
+        new TomSelect(subklasEl, {
+            placeholder: '-- Pilih Sub Klasifikasi --',
+            allowEmptyOption: false
+        });
+    }
+    // Init Tom Select for SBU form (different ID)
+    var subklasSbu = document.getElementById('sub_klasifikasi');
+    if (subklasSbu && typeof TomSelect !== 'undefined') {
+        new TomSelect(subklasSbu, {
+            placeholder: '-- Pilih Sub Klasifikasi --',
+            allowEmptyOption: false
+        });
+    }
+
+    // Add NIB detail row
+    var addNibBtn = document.getElementById('addNibDetail');
+    if (addNibBtn) {
+        addNibBtn.addEventListener('click', function() {
+            var list = document.getElementById('nibDetailList');
+            var newRow = document.querySelector('.nib-detail-row').cloneNode(true);
+            // Clear values
+            newRow.querySelectorAll('input, select').forEach(function(el) {
+                el.value = '';
+            });
+            // Add event listener for KBLI select
+            var kbliSelect = newRow.querySelector('.nib-kode-select');
+            if (kbliSelect) {
+                kbliSelect.addEventListener('change', function() {
+                    var judulInput = this.closest('.nib-detail-row').querySelector('.nib-judul');
+                    var selectedOption = this.options[this.selectedIndex];
+                    if (selectedOption && selectedOption.getAttribute('data-judul')) {
+                        judulInput.value = selectedOption.getAttribute('data-judul');
+                    } else {
+                        judulInput.value = '';
+                    }
+                });
+            }
+            list.appendChild(newRow);
+        });
+    }
+
+    // Add event listener for existing KBLI selects
+    document.querySelectorAll('.nib-kode-select').forEach(function(select) {
+        select.addEventListener('change', function() {
+            var judulInput = this.closest('.nib-detail-row').querySelector('.nib-judul');
+            var selectedOption = this.options[this.selectedIndex];
+            if (selectedOption && selectedOption.getAttribute('data-judul')) {
+                judulInput.value = selectedOption.getAttribute('data-judul');
+            } else {
+                judulInput.value = '';
+            }
+        });
+    });
+
+    // Remove NIB detail row
+    window.removeNibDetail = function(btn) {
+        var row = btn.closest('.nib-detail-row');
+        var list = document.getElementById('nibDetailList');
+        if (list.querySelectorAll('.nib-detail-row').length > 1) {
+            row.remove();
+        } else {
+            showError('Minimal harus ada 1 detail KBLI');
+        }
+    };
+
+    // File input label update
+    var dokumenInput = document.getElementById('dokumen');
+    if (dokumenInput) {
+        dokumenInput.addEventListener('change', function(e) {
+            var fileName = e.target.files[0] ? e.target.files[0].name : 'Pilih file...';
+            e.target.nextElementSibling.textContent = fileName;
+        });
+    }
+});
+</script>
+
+<%- include('../../partials/footer') %>

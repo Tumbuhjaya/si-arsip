@@ -1,0 +1,99 @@
+<%- include('../../partials/header') %>
+<%- include('../../partials/navbar') %>
+<%- include('../../partials/sidebar') %>
+
+<style>
+    .form-group label {
+        font-weight: 600;
+    }
+</style>
+
+<div class="content-wrapper">
+    <section class="content-header">
+        <div class="container-fluid">
+            <div class="row mb-2">
+                <div class="col-sm-6">
+                    <h1><%= title %></h1>
+                </div>
+                <div class="col-sm-6">
+                    <ol class="breadcrumb float-sm-right">
+                        <li class="breadcrumb-item"><a href="/">Home</a></li>
+                        <li class="breadcrumb-item"><a href="/users">User</a></li>
+                        <li class="breadcrumb-item active"><%= title %></li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="content">
+        <div class="container-fluid">
+            <% if (error) { %>
+            <div class="alert alert-danger alert-dismissible">
+                <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
+                <%= error %>
+            </div>
+            <% } %>
+
+            <div class="card card-primary">
+                <div class="card-header">
+                    <h3 class="card-title">Form User</h3>
+                </div>
+                <form role="form" method="POST" action="/users/<%= user ? 'edit/' + user.id : 'tambah' %>">
+                    <div class="card-body">
+                        <div class="form-group">
+                            <label for="username">Username <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="username" name="username" 
+                                   value="<%= user ? user.username : '' %>" 
+                                   placeholder="Masukkan username" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="password">Password <span class="text-danger"><%= user ? '' : '*' %></span>
+                                <% if (user) { %>
+                                <small class="text-muted">(kosongkan jika tidak ingin mengubah)</small>
+                                <% } %>
+                            </label>
+                            <input type="password" class="form-control" id="password" name="password" 
+                                   placeholder="Masukkan password" <%= user ? '' : 'required' %>>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="password2">Konfirmasi Password <span class="text-danger"><%= user ? '' : '*' %></span></label>
+                            <input type="password" class="form-control" id="password2" name="password2" 
+                                   placeholder="Ulangi password" <%= user ? '' : 'required' %>>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="nama_lengkap">Nama Lengkap <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="nama_lengkap" name="nama_lengkap"
+                                   value="<%= user ? user.nama_lengkap : '' %>"
+                                   placeholder="Masukkan nama lengkap" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="posisi">Posisi <span class="text-danger">*</span></label>
+                            <select class="form-control" id="posisi" name="posisi" required>
+                                <option value="user" <%= (user && user.posisi === 'user') ? 'selected' : '' %>>User</option>
+                                <option value="editor" <%= (user && user.posisi === 'editor') ? 'selected' : '' %>>Editor</option>
+                                <option value="administrator" <%= (user && user.posisi === 'administrator') ? 'selected' : '' %>>Administrator</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="card-footer">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> Simpan
+                        </button>
+                        <a href="/users" class="btn btn-default">
+                            <i class="fas fa-times"></i> Batal
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </section>
+</div>
+
+<%- include('../../partials/footer') %>
+</body>
+</html>

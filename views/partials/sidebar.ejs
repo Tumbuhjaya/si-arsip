@@ -1,0 +1,159 @@
+    <!-- Main Sidebar Container -->
+    <aside class="main-sidebar sidebar-dark-primary elevation-4" style="background: linear-gradient(180deg, #052e25 0%, #0a5c46 100%);">
+        <a href="/" class="brand-link" style="display:flex;align-items:center;padding:8px 12px;height:57px;box-sizing:border-box;border-bottom:1px solid rgba(255,255,255,0.1);text-decoration:none;">
+            <div style="width:40px;height:40px;border-radius:12px;background:linear-gradient(140deg,rgba(255,255,255,0.28),rgba(255,255,255,0.06));border:1px solid rgba(255,255,255,0.35);display:flex;align-items:center;justify-content:center;margin-right:10px;">
+                <i class="fas fa-archive" style="font-size:1.1rem;color:#fff;"></i>
+            </div>
+            <div class="sidebar-brand-text" style="display:flex;flex-direction:row;gap:4px;">
+                <span style="font-family:'Plus Jakarta Sans',sans-serif;font-weight:800!important;font-size:1.1rem;letter-spacing:0.02em;color:#d9fff2;line-height:1;">SI</span>
+                <span style="font-family:'Plus Jakarta Sans',sans-serif;font-weight:800!important;font-size:1.1rem;letter-spacing:0.02em;color:#e74c3c;line-height:1;">Arsip</span>
+            </div>
+        </a>
+
+        <!-- Sidebar -->
+        <div class="sidebar" style="padding-top:8px;">
+            <!-- Sidebar Menu -->
+            <nav class="mt-2">
+                <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu" data-accordion="false">
+                    <li class="nav-item">
+                        <a href="/" class="nav-link <%= currentPath === '/' ? 'active' : '' %>" style="border-radius:8px;margin:2px 8px;">
+                            <i class="nav-icon fas fa-tachometer-alt"></i>
+                            <p>Dashboard</p>
+                        </a>
+                    </li>
+
+                    <li class="nav-item has-treeview <%= currentPath.match(/^\/(klasifikasi|sub-klasifikasi|jurusan|universitas|kualifikasi-ska|ijin-usaha|klbi|sbu-non-konstruksi|master-cv)/) ? 'menu-open' : '' %>">
+                        <a href="#" class="nav-link <%= currentPath.match(/^\/(klasifikasi|sub-klasifikasi|jurusan|universitas|kualifikasi-ska|ijin-usaha|klbi|sbu-non-konstruksi|master-cv)/) ? 'active' : '' %>" style="border-radius:8px;margin:2px 8px;">
+                            <i class="nav-icon fas fa-database"></i>
+                            <p>
+                                Master
+                                <i class="right fas fa-angle-left"></i>
+                            </p>
+                        </a>
+                        <ul class="nav nav-treeview">
+                            <li class="nav-item">
+                                <a href="/klasifikasi" class="nav-link <%= currentPath.startsWith('/klasifikasi') ? 'active' : '' %>" style="border-radius:6px;margin:1px 8px;">
+                                    <i class="fas fa-tags nav-icon"></i>
+                                    <p>Klasifikasi</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="/sub-klasifikasi" class="nav-link <%= currentPath.startsWith('/sub-klasifikasi') ? 'active' : '' %>" style="border-radius:6px;margin:1px 8px;">
+                                    <i class="fas fa-tag nav-icon"></i>
+                                    <p>Sub Klasifikasi</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="/jurusan" class="nav-link <%= currentPath.startsWith('/jurusan') ? 'active' : '' %>" style="border-radius:6px;margin:1px 8px;">
+                                    <i class="fas fa-graduation-cap nav-icon"></i>
+                                    <p>Jurusan</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="/universitas" class="nav-link <%= currentPath.startsWith('/universitas') ? 'active' : '' %>" style="border-radius:6px;margin:1px 8px;">
+                                    <i class="fas fa-university nav-icon"></i>
+                                    <p>Universitas/Sekolah</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="/kualifikasi-ska" class="nav-link <%= currentPath.startsWith('/kualifikasi-ska') ? 'active' : '' %>" style="border-radius:6px;margin:1px 8px;">
+                                    <i class="fas fa-certificate nav-icon"></i>
+                                    <p>Kualifikasi SKA</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="/ijin-usaha" class="nav-link <%= currentPath.startsWith('/ijin-usaha') ? 'active' : '' %>" style="border-radius:6px;margin:1px 8px;">
+                                    <i class="fas fa-id-card nav-icon"></i>
+                                    <p>Ijin Usaha</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="/klbi" class="nav-link <%= currentPath.startsWith('/klbi') ? 'active' : '' %>" style="border-radius:6px;margin:1px 8px;">
+                                    <i class="fas fa-list-alt nav-icon"></i>
+                                    <p>KBLI</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="/sbu-non-konstruksi" class="nav-link <%= currentPath.startsWith('/sbu-non-konstruksi') ? 'active' : '' %>" style="border-radius:6px;margin:1px 8px;">
+                                    <i class="fas fa-th-list nav-icon"></i>
+                                    <p>SBU Non Konstruksi</p>
+                                </a>
+                            </li>
+                            <% if (role === 'administrator') { %>
+                            <li class="nav-item">
+                                <a href="/master-cv" class="nav-link <%= currentPath.startsWith('/master-cv') ? 'active' : '' %>" style="border-radius:6px;margin:1px 8px;">
+                                    <i class="fas fa-file-contract nav-icon"></i>
+                                    <p>Master CV</p>
+                                </a>
+                            </li>
+                            <% } %>
+                        </ul>
+                    </li>
+
+                    <li class="nav-item has-treeview <%= currentPath.match(/^\/(dinas|pejabat)/) ? 'menu-open' : '' %>">
+                        <a href="#" class="nav-link <%= currentPath.match(/^\/(dinas|pejabat)/) ? 'active' : '' %>" style="border-radius:8px;margin:2px 8px;">
+                            <i class="nav-icon fas fa-building"></i>
+                            <p>
+                                Dinas
+                                <i class="right fas fa-angle-left"></i>
+                            </p>
+                        </a>
+                        <ul class="nav nav-treeview">
+                            <li class="nav-item">
+                                <a href="/dinas" class="nav-link <%= currentPath.startsWith('/dinas') && !currentPath.startsWith('/dinas/pejabat') ? 'active' : '' %>" style="border-radius:6px;margin:1px 8px;">
+                                    <i class="fas fa-landmark nav-icon"></i>
+                                    <p>Data Dinas</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="/dinas/pejabat" class="nav-link <%= currentPath.startsWith('/dinas/pejabat') ? 'active' : '' %>" style="border-radius:6px;margin:1px 8px;">
+                                    <i class="fas fa-user-tie nav-icon"></i>
+                                    <p>Data Pejabat</p>
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
+
+                    <li class="nav-item">
+                        <a href="/perusahaan" class="nav-link <%= currentPath.startsWith('/perusahaan') ? 'active' : '' %>" style="border-radius:8px;margin:2px 8px;">
+                            <i class="nav-icon fas fa-industry"></i>
+                            <p>Perusahaan</p>
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a href="/personil" class="nav-link <%= currentPath.startsWith('/personil') ? 'active' : '' %>" style="border-radius:8px;margin:2px 8px;">
+                            <i class="nav-icon fas fa-users"></i>
+                            <p>Data Personil</p>
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a href="/pekerjaan" class="nav-link <%= currentPath.startsWith('/pekerjaan') ? 'active' : '' %>" style="border-radius:8px;margin:2px 8px;">
+                            <i class="nav-icon fas fa-briefcase"></i>
+                            <p>Data Pekerjaan</p>
+                        </a>
+                    </li>
+
+                    <% if (role === 'administrator') { %>
+                    <li class="nav-item">
+                        <a href="/cv" class="nav-link <%= currentPath.startsWith('/cv') ? 'active' : '' %>" style="border-radius:8px;margin:2px 8px;">
+                            <i class="nav-icon fas fa-file-alt"></i>
+                            <p>CV</p>
+                        </a>
+                    </li>
+                    <% } %>
+
+                    <% if (role === 'administrator') { %>
+                    <li class="nav-item">
+                        <a href="/users" class="nav-link <%= currentPath.startsWith('/users') ? 'active' : '' %>" style="border-radius:8px;margin:2px 8px;">
+                            <i class="nav-icon fas fa-user"></i>
+                            <p>Manajemen User</p>
+                        </a>
+                    </li>
+                    <% } %>
+
+                </ul>
+            </nav>
+        </div>
+    </aside>
