@@ -926,18 +926,18 @@
         function escapeRegex(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
         function buildSearchRegexes(q) {
             // Pecah per spasi: "ukl salatiga" -> ["ukl", "salatiga"]
-            // Setiap kata harus cocok di minimal satu field (OR antar kata)
+            // Setiap kata wajib cocok (AND antar kata): makin banyak kata, hasil makin sedikit
             return q.trim().split(/\s+/)
                 .map(function(t) { return t.toLowerCase(); })
-                .filter(function(t) { return t !== ''; });
+                .filter(function(t, i, arr) { return t !== '' && arr.indexOf(t) === i; });
         }
 
         $.fn.dataTable.ext.search.push(function(settings, data, dataIndex) {
             if (settings.nTable !== tableNode) return true;
             if (!searchRegexes.length) return true;
             var text = data.join('\n').toLowerCase();
-            // Minimal satu kata harus cocok (OR antar kata)
-            return searchRegexes.some(function(term) { return text.indexOf(term) !== -1; });
+            // Semua kata harus ditemukan (di kolom mana saja)
+            return searchRegexes.every(function(term) { return text.indexOf(term) !== -1; });
         });
 
         $('#tablePekerjaan_filter input')

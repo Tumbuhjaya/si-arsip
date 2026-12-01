@@ -407,23 +407,6 @@ function fmtDateInput(val) {
                                             </div>
                                         </div>
                                     </div>
-                                    <div class="row">
-                                        <div class="col-md-6">
-                                            <div class="form-group">
-                                                <label for="ijin_usaha">Ijin Usaha</label>
-                                                <div class="custom-file">
-                                                        <input type="file" class="custom-file-input" id="ijin_usaha" name="ijin_usaha" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
-                                                        <label class="custom-file-label" for="ijin_usaha">Pilih file</label>
-                                                </div>
-                                                <% if (pekerjaan && pekerjaan.ijin_usaha) { %>
-                                                        <div class="mt-2 btn-group">
-                                                            <a href="/pekerjaan/download/<%= pekerjaan.id %>/ijin_usaha" class="btn btn-info btn-sm"><i class="fas fa-download"></i> Unduh</a>
-                                                            <button type="button" class="btn btn-danger btn-sm btn-delete-file" data-id="<%= pekerjaan.id %>" data-field="ijin_usaha"><i class="fas fa-trash"></i> Hapus</button>
-                                                        </div>
-                                                <% } %>
-                                            </div>
-                                        </div>
-                                    </div>
                                 </div>
                             </div>
                             </div><!-- /tab-data -->
@@ -1806,5 +1789,70 @@ function fmtDateInput(val) {
     };
     $('#modalViewReferensi').on('hidden.bs.modal', function() {
         $('#iframeViewReferensi').attr('src', '');
+    });
+</script>
+<style>
+    /* Status isian: hijau = sudah diisi (success), merah = belum diisi (error) */
+    .ts-wrapper.is-valid .ts-control { border-color: #28a745 !important; }
+    .ts-wrapper.is-invalid .ts-control { border-color: #dc3545 !important; }
+    .ts-wrapper.is-valid.focus .ts-control { box-shadow: 0 0 0 .2rem rgba(40,167,69,.25) !important; }
+    .ts-wrapper.is-invalid.focus .ts-control { box-shadow: 0 0 0 .2rem rgba(220,53,69,.25) !important; }
+    .note-editor.is-valid { border-color: #28a745 !important; }
+    .note-editor.is-invalid { border-color: #dc3545 !important; }
+</style>
+<script>
+    // Tambah & Edit Pekerjaan: tandai setiap isian di tab "Data Pekerjaan"
+    // - sudah diisi  -> is-valid   (input with success)
+    // - belum diisi  -> is-invalid (input with error)
+    $(function() {
+        var $scope = $('#tab-data');
+        if (!$scope.length) return;
+
+        function terisi(el) {
+            var $el = $(el);
+            if (el.type === 'file') {
+                // File baru dipilih, atau sudah ada file tersimpan (tombol Unduh/Hapus masih tampil)
+                return (el.files && el.files.length > 0) ||
+                       $el.closest('.form-group').find('.btn-delete-file').length > 0;
+            }
+            if (el.id === 'uraian' && $el.next('.note-editor').length) {
+                return !$el.summernote('isEmpty');
+            }
+            var v = $el.val();
+            if (Array.isArray(v)) return v.length > 0;
+            return v != null && String(v).trim() !== '';
+        }
+
+        function target(el) {
+            if (el.tomselect && el.tomselect.wrapper) return $(el.tomselect.wrapper);
+            if (el.id === 'uraian') { var $ne = $(el).next('.note-editor'); if ($ne.length) return $ne; }
+            return $(el);
+        }
+
+        function tandai(el) {
+            var ok = terisi(el);
+            var $t = target(el);
+            $t.toggleClass('is-valid', ok).toggleClass('is-invalid', !ok);
+            if ($t[0] !== el) $(el).removeClass('is-valid is-invalid');
+        }
+
+        function fields() {
+            return $scope.find('input[name], select[name], textarea[name]')
+                .not('[type=hidden],[type=checkbox],[type=radio],[type=submit],[type=button]');
+        }
+
+        var jadwal = null;
+        function refresh() {
+            if (jadwal) return;
+            jadwal = setTimeout(function() { jadwal = null; fields().each(function() { tandai(this); }); }, 30);
+        }
+
+        $scope.on('input change', 'input, select, textarea', function() { tandai(this); });
+        $('#uraian').on('summernote.change', refresh);
+        // Perubahan DOM (Tom Select selesai dibuat, file dihapus lewat AJAX, dll)
+        new MutationObserver(refresh).observe($scope[0], { childList: true, subtree: true });
+
+        refresh();
+        $(window).on('load', refresh);
     });
 </script>

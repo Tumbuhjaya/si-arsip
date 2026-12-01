@@ -581,7 +581,39 @@ function sanitizeUraian(value) {
 
 // Urutkan tenaga ahli untuk cover: Team Leader / Ketua Tim selalu di urutan pertama (nomor 1);
 // sisanya tetap mengikuti urutan input. Nomor/huruf di depan teks posisi diabaikan saat pengecekan.
+// Gabungkan tenaga ahli dengan posisi yang sama (berlaku untuk Tumbuh Jaya maupun HRV):
+// cukup satu baris, jumlah orang bulannya dijumlahkan. Pembanding posisi mengabaikan
+// nomor/huruf di depan, spasi berlebih, dan huruf besar/kecil.
+function gabungPosisiSama(list) {
+    const kunci = p => String((p && p.posisi) || '')
+        .replace(/^\s*(\d+|[a-z])\s*[.)]\s*/i, '')
+        .replace(/\s+/g, ' ').trim().toLowerCase();
+    const map = new Map();
+    const hasil = [];
+    for (const p of list) {
+        const k = kunci(p);
+        if (!k || k === '-' || !map.has(k)) {
+            const salinan = { ...p };
+            hasil.push(salinan);
+            if (k && k !== '-') map.set(k, salinan);
+            continue;
+        }
+        const g = map.get(k);
+        const a = parseFloat(g.orangBulan), b = parseFloat(p.orangBulan);
+        if (!isNaN(a) || !isNaN(b)) g.orangBulan = (isNaN(a) ? 0 : a) + (isNaN(b) ? 0 : b);
+        // Keahlian berbeda digabung (tanpa duplikat)
+        const kh = String(p.keahlian || '').trim();
+        if (kh && kh !== '-') {
+            const ada = String(g.keahlian || '').split(',').map(s => s.trim().toLowerCase());
+            if (!g.keahlian || g.keahlian === '-') g.keahlian = kh;
+            else if (!ada.includes(kh.toLowerCase())) g.keahlian += ', ' + kh;
+        }
+    }
+    return hasil;
+}
+
 function urutkanTeamLeader(list) {
+    list = gabungPosisiSama(list);
     const isLeader = p => {
         const posisi = String((p && p.posisi) || '').replace(/^\s*(\d+|[a-z])\s*[.)]\s*/i, '').trim();
         return /^(team[\s_-]*leader|ketua\s*tim)\b/i.test(posisi);
@@ -639,9 +671,9 @@ router.get('/', isAuthenticated, async (req, res) => {
         let skorMap = null;
 
         if (search) {
-            // Pencarian sederhana: pisah spasi, cari setiap kata (OR).
-            // Urutkan berdasarkan jumlah kata yang cocok (skor relevans).
-            const searchTerms = Array.from(new Set(search.split(/\s+/).filter(t => t)));
+            // Pencarian per kata (AND): setiap kata wajib cocok di salah satu field,
+            // jadi makin banyak kata, hasil makin sedikit.
+            const searchTerms = Array.from(new Set(search.toLowerCase().split(/\s+/).filter(t => t)));
             if (searchTerms.length > 0) {
                 const fieldCond = `(p.nama LIKE ? OR p.no_buku LIKE ? OR d.nama LIKE ? OR pr.nama LIKE ? OR lok.provinsi LIKE ? OR lok.kabupaten_kota LIKE ? OR np.nama LIKE ?)`;
                 const termParams = [];
@@ -667,6 +699,7 @@ router.get('/', isAuthenticated, async (req, res) => {
                     ${filterByCompany ? `AND pr.nama IN (${placeholders})` : ''}
                     AND (${anyCond})
                     GROUP BY p.id
+                    HAVING skor >= ${searchTerms.length}
                 `, filterByCompany ? [...allowedCompanies, ...termParams] : [...termParams]);
 
                 skorMap = new Map(skorRows.map(r => [r.id, Number(r.skor)]));
