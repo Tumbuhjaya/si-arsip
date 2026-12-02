@@ -413,7 +413,15 @@ function fmtDateInput(val) {
 
                                 <!-- Tab: Personil -->
                                 <div class="tab-pane fade" id="tab-personil" role="tabpanel" aria-labelledby="tab-personil-tab">
-                                    <div class="text-right mb-2">
+                                    <div class="d-flex justify-content-between align-items-center flex-wrap mb-2">
+                                        <% if (role === 'administrator' || role === 'editor') { %>
+                                        <div class="custom-control custom-switch mb-0" title="Hanya personil yang referensinya tercatat di database tetapi file-nya tidak ada di server">
+                                            <input type="checkbox" class="custom-control-input" id="filterReferensiHilang">
+                                            <label class="custom-control-label" for="filterReferensiHilang">
+                                                Berkas hilang di server <span class="badge badge-danger" id="jumlahReferensiHilang" hidden></span>
+                                            </label>
+                                        </div>
+                                        <% } else { %><span></span><% } %>
                                         <button type="button" class="btn btn-success btn-sm" id="btnTambahPersonil"><i class="fas fa-plus"></i> Tambah Personil</button>
                                     </div>
                                     <div class="table-responsive">
@@ -433,7 +441,8 @@ function fmtDateInput(val) {
                                             <tbody id="tabelPersonilBody">
                                                 <% if (typeof selectedPersonil !== 'undefined' && selectedPersonil && selectedPersonil.length > 0) { %>
                                                 <% selectedPersonil.forEach(function(p) { %>
-                                                <tr>
+                                                <% var refStatus = !p.referensi ? 'kosong' : (p.referensi_hilang ? 'hilang' : 'ada'); %>
+                                                <tr data-ref-status="<%= refStatus %>">
                                                     <td class="text-center" style="width:30px;white-space:nowrap;">
                                                         <i class="fas fa-ellipsis-v text-muted" style="cursor: move;"></i>
                                                     </td>
@@ -441,6 +450,9 @@ function fmtDateInput(val) {
                                                         <input type="hidden" name="personil_existing_id[]" value="<%= p.id %>">
                                                         <input type="hidden" name="personil_id[]" value="<%= p.id_personil %>">
                                                         <span class="personil-nama-text"><%= p.nama_personil %></span>
+                                                        <% if (refStatus === 'hilang' && (role === 'administrator' || role === 'editor')) { %>
+                                                        <i class="fas fa-exclamation-triangle text-danger" title="Berkas referensi hilang di server"></i>
+                                                        <% } %>
                                                     </td>
                                                     <td>
                                                         <input type="hidden" name="personil_posisi[]" value="<%= p.posisi || '' %>">
@@ -1854,5 +1866,26 @@ function fmtDateInput(val) {
 
         refresh();
         $(window).on('load', refresh);
+    });
+</script>
+<script>
+    // Tab Personil: filter "Berkas hilang di server" (administrator & editor)
+    $(function() {
+        var $sw = $('#filterReferensiHilang');
+        if (!$sw.length) return;
+        var $body = $('#tabelPersonilBody');
+        var $badge = $('#jumlahReferensiHilang');
+
+        function terapkan() {
+            var aktif = $sw.is(':checked');
+            // Baris tersimpan yang referensinya ada/kosong disembunyikan; baris baru (tanpa status) tetap tampil
+            $body.children('tr[data-ref-status]').each(function() {
+                $(this).toggle(!aktif || $(this).attr('data-ref-status') === 'hilang');
+            });
+        }
+        var jml = $body.children('tr[data-ref-status="hilang"]').length;
+        $badge.text(jml).prop('hidden', jml === 0);
+
+        $sw.on('change', terapkan);
     });
 </script>

@@ -246,7 +246,7 @@
                         <%
                         // Opsi filter: nilai unik dari data pekerjaan yang tampil
                         function ijinLabel(sk) { return sk.label || ((sk.kode ? sk.kode + ' - ' : '') + sk.nama); }
-                        var opsiDinas = [], opsiIjin = [], opsiPerusahaan = [], opsiPersonil = [], opsiTahun = [], opsiLokasi = [];
+                        var opsiDinas = [], opsiIjin = [], opsiPerusahaan = [], opsiPersonil = [], opsiTahun = [], opsiLokasi = [], opsiBerkas = [];
                         function tambahUnik(arr, v) { if (v && arr.indexOf(v) === -1) arr.push(v); }
                         var filterRows = (pekerjaan || []).map(function(item) {
                             var dinas = item.nama_dinas ? String(item.nama_dinas).trim() : '';
@@ -267,7 +267,9 @@
                             ijin.forEach(function(v) { tambahUnik(opsiIjin, v); });
                             personil.forEach(function(v) { tambahUnik(opsiPersonil, v); });
                             lokasi.forEach(function(v) { tambahUnik(opsiLokasi, v); });
-                            return { dinas: dinas, perusahaan: perusahaan, tahun: tahun, ijin: ijin, personil: personil, lokasi: lokasi };
+                            var berkas = item.berkas_hilang || [];
+                            berkas.forEach(function(v) { tambahUnik(opsiBerkas, v); });
+                            return { dinas: dinas, perusahaan: perusahaan, tahun: tahun, ijin: ijin, personil: personil, lokasi: lokasi, berkas: berkas };
                         });
                         opsiDinas.sort(function(a, b) { return a.localeCompare(b, 'id'); });
                         opsiIjin.sort(function(a, b) { return a.localeCompare(b, 'id'); });
@@ -354,6 +356,16 @@
                                         <% }); %>
                                     </select>
                                 </div>
+                                <% if (role === 'administrator' || role === 'editor') { %>
+                                <div class="col-12 col-md-6 col-lg-4 mb-2 mb-lg-0">
+                                    <label class="personil-filter-label" for="filterBerkas">Berkas Hilang di Server</label>
+                                    <select class="form-control filter-multi" id="filterBerkas" placeholder="Semua (tidak difilter)" multiple>
+                                        <% opsiBerkas.forEach(function(v) { %>
+                                        <option value="<%= v %>"><%= v %></option>
+                                        <% }); %>
+                                    </select>
+                                </div>
+                                <% } %>
                             </div>
                             <div class="personil-filter-actions">
                                 <span class="personil-filter-info" id="pekerjaanFilterInfo" aria-live="polite"></span>
@@ -405,7 +417,7 @@
                                             <%= item.no_buku || '-' %>
                                         <% } %>
                                     </td>
-                                    <td data-label="Nama Pekerjaan"><%= item.nama %></td>
+                                    <td data-label="Nama Pekerjaan"><%= item.nama %><% if ((role === 'administrator' || role === 'editor') && item.berkas_hilang && item.berkas_hilang.length) { %> <i class="fas fa-exclamation-triangle text-danger" title="Berkas hilang di server: <%= item.berkas_hilang.join(', ') %>"></i><% } %></td>
                                     <td data-label="Dinas"><%= item.nama_dinas || '-' %></td>
                                     <td data-label="Lokasi">
                                         <% if (item.lokasi && item.lokasi.length > 0) { %>
@@ -805,14 +817,15 @@
         var $info = $('#pekerjaanFilterInfo');
         var $reset = $('#btnResetPekerjaanFilter');
         var $count = $('#pekerjaanFilterCount');
-        var filterKeys = ['dinas', 'ijin', 'perusahaan', 'personil', 'tahun', 'lokasi'];
+        var filterKeys = ['dinas', 'ijin', 'perusahaan', 'personil', 'tahun', 'lokasi', 'berkas'];
         var filterEls = {
             dinas: document.getElementById('filterDinas'),
             ijin: document.getElementById('filterIjin'),
             perusahaan: document.getElementById('filterPerusahaan'),
             personil: document.getElementById('filterPersonil'),
             tahun: document.getElementById('filterTahun'),
-            lokasi: document.getElementById('filterLokasi')
+            lokasi: document.getElementById('filterLokasi'),
+            berkas: document.getElementById('filterBerkas')
         };
 
         // Dropdown filter: multiple select (TomSelect). Instance bawaan footer (mode single) dibuang lebih dulu.
@@ -859,7 +872,7 @@
             $(bodyEl).on('hidden.bs.collapse', function() { setToggleState(true); saveCollapsed(true); });
         }
 
-        var fState = { dinas: [], ijin: [], perusahaan: [], personil: [], tahun: [], lokasi: [] };   // tiap filter = daftar nilai terpilih (OR dalam satu filter, AND antar filter)
+        var fState = { dinas: [], ijin: [], perusahaan: [], personil: [], tahun: [], lokasi: [], berkas: [] };   // tiap filter = daftar nilai terpilih (OR dalam satu filter, AND antar filter)
 
         function hasActiveFilter() {
             return filterKeys.some(function(k) { return fState[k].length > 0; });
@@ -880,6 +893,7 @@
             if (fState.ijin.length && !adaSalah(fState.ijin, row.ijin)) return false;
             if (fState.personil.length && !adaSalah(fState.personil, row.personil)) return false;
             if (fState.lokasi.length && !adaSalah(fState.lokasi, row.lokasi)) return false;
+            if (fState.berkas.length && !adaSalah(fState.berkas, row.berkas)) return false;
             return true;
         });
 

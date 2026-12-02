@@ -41,6 +41,12 @@ const upload = multer({
 // Field upload yang ada di tabel pekerjaan
 const UPLOAD_FIELDS = ['kontrak', 'referensi_perusahaan', 'bast', 'setor_pajak', 'bukti_potong', 'ijin_usaha'];
 const uploadFieldsConfig = UPLOAD_FIELDS.map(f => ({ name: f, maxCount: 1 }));
+// Nama tampilan tiap berkas (dipakai filter "Berkas hilang di server")
+const BERKAS_LABEL = {
+    kontrak: 'Kontrak', referensi_perusahaan: 'Referensi Perusahaan', bast: 'BAST',
+    setor_pajak: 'Setor Pajak', bukti_potong: 'Bukti Potong', ijin_usaha: 'Ijin Usaha',
+    personil: 'Referensi Personil'
+};
 uploadFieldsConfig.push({ name: 'personil_referensi', maxCount: 20 });
 const uploadFiles = upload.fields(uploadFieldsConfig);
 
@@ -401,6 +407,11 @@ async function loadSelectedPersonil(idPekerjaan) {
         WHERE pp.id_pekerjaan = ? AND pp.deleted_at IS NULL
         ORDER BY pp.urutan ASC, pp.id ASC
     `, [idPekerjaan]);
+    // Tandai referensi yang tercatat di database tetapi file fisiknya tidak ada di public/uploads
+    const uploadDir = path.join(__dirname, '..', 'public', 'uploads');
+    rows.forEach(r => {
+        r.referensi_hilang = !!(r.referensi && !fs.existsSync(path.join(uploadDir, String(r.referensi))));
+    });
     return rows;
 }
 
@@ -742,6 +753,10 @@ router.get('/', isAuthenticated, async (req, res) => {
             loadSelectedPersonilBatch(ids)
         ]);
 
+        // Berkas yang tercatat di database tetapi file fisiknya tidak ada di public/uploads
+        const uploadDir = path.join(__dirname, '..', 'public', 'uploads');
+        const ada = (nama) => fs.existsSync(path.join(uploadDir, String(nama)));
+
         for (const r of rows) {
             r.tgl_kontrak_fmt = formatTanggalIndo(r.tgl_kontrak_raw, BULAN);
             r.tgl_selesai_fmt = formatTanggalIndo(r.tgl_selesai_raw, BULAN);
@@ -749,6 +764,15 @@ router.get('/', isAuthenticated, async (req, res) => {
             r.lokasi = lokasiMap.get(r.id) || [];
             r.personil = personilMap.get(r.id) || [];
             r.is_checked_admin = r.is_checked_admin || 0;
+
+            // Hanya administrator & editor yang melihat info berkas hilang
+            r.berkas_hilang = [];
+            if (userRole === 'administrator' || userRole === 'editor') {
+                r.berkas_hilang = UPLOAD_FIELDS
+                    .filter(f => r[f] && !ada(r[f]))
+                    .map(f => BERKAS_LABEL[f] || f);
+                if (r.personil.some(p => p.referensi && !ada(p.referensi))) r.berkas_hilang.push(BERKAS_LABEL.personil);
+            }
         }
 
         res.render('pages/pekerjaan/index', { title: 'Data Pekerjaan', pekerjaan: rows, query: req.query, role: userRole });
