@@ -19,8 +19,12 @@ const {
     Document, Packer, Paragraph, TextRun, AlignmentType,
     Table, TableRow, TableCell, WidthType, BorderStyle,
     Header, Footer, PageNumber, ImageRun, VerticalMergeType,
-    HeadingLevel
+    HeadingLevel, LevelFormat, UnderlineType, ShadingType,
+    TableAnchorType, OverlapType, HeightRule, TextDirection, VerticalAlign
 } = require('docx');
+
+// Referensi numbering untuk bullet kotak (Wingdings) pada format Tumbuh Jaya
+const SQUARE_BULLET_REF = 'cv-square-bullet';
 
 const LOGO_DIR = path.join(__dirname, '..', 'templates', 'master-cv');
 
@@ -63,6 +67,8 @@ const BODY_SIZE = 20;   // 10pt (half-points)
 // Ukuran body aktif (half-points) yang dipakai helper runs/cell/textCell.
 // Di-set ulang di awal buildMasterCvDocx sesuai design.bodySize.
 let _activeBodySize = BODY_SIZE;
+// Bila diisi, bullet dirender dengan numbering kustom (bullet kotak) alih-alih bullet bawaan.
+let _activeBulletRef = null;
 
 /**
  * Format Word CV SERAGAM untuk semua perusahaan.
@@ -91,7 +97,74 @@ const DEFAULT_DESIGN = {
     logos: []
 };
 
-const DESIGNS = { uniform: DEFAULT_DESIGN };
+// ---------------------------------------------------------------------------
+// Format khusus per perusahaan, meniru file contoh di folder "Contoh CV":
+//   - HRV.doc  -> CV. HRV Planner Consultant   (Tahoma 10 pt)
+//   - TJD.doc  -> CV./PT. Tumbuh Jaya Desain   (Arial Narrow 12 pt)
+// Perusahaan lain tetap memakai DEFAULT_DESIGN. Pada format khusus ini font &
+// ukuran dikunci mengikuti contoh (tidak ditimpa Master CV); logo & uraian
+// tetap boleh diatur lewat Master CV.
+// ---------------------------------------------------------------------------
+const HRV_DESIGN = Object.assign({}, DEFAULT_DESIGN, {
+    key: 'hrv',
+    lockFont: true,
+    justify: true,
+    font: 'Tahoma',
+    bodySize: 20,                                              // 10 pt
+    title: { align: AlignmentType.RIGHT, size: 40, bold: true, padAround: true },   // 20 pt, rata kanan
+    identity: {
+        numbered: true,
+        bahasaLabel: 'Penguasaan Bahasa',
+        bahasaSub: ['1. Bahasa Indonesia', '2. Bahasa Inggris'],
+        bahasaValue: 'Baik',
+        list: 'numbered'                                       // pendidikan: 1. 2. 3.
+    },
+    tahun: { align: AlignmentType.CENTER, bold: true, boxed: true },   // "TAHUN xxxx" tengah, berbingkai
+    closing: { prefix: 'Status kepegawaian pada perusahaan ini', numbered: false, value: 'Pegawai Tetap' },
+    statement: null,
+    signature: {
+        leftHeader: 'Mengetahui,',
+        leftRole: 'Direktur',
+        rightHeader: 'Yang Membuat Pernyataan',
+        showDirektur: true,
+        positionUnderline: true
+    },
+    colPrj: [706, 425, 2551, 283, 4819],
+    footer: { kind: 'company-right' }                          // "NAMA PERUSAHAAN | halaman", rata kanan
+});
+
+const TJD_DESIGN = Object.assign({}, DEFAULT_DESIGN, {
+    key: 'tjd',
+    lockFont: true,
+    justify: true,
+    squareBullet: true,
+    font: 'Arial Narrow',
+    bodySize: 24,                                              // 12 pt
+    title: { align: AlignmentType.CENTER, size: 24, bold: true, padAround: true },
+    identity: {
+        numbered: true,
+        bahasaLabel: 'Penguasaan Bahasa Inggris',
+        bahasaSub: [],
+        bahasaValue: 'Baik',
+        list: 'bullet'                                         // pendidikan: bullet kotak
+    },
+    tahun: { align: AlignmentType.LEFT, bold: true },
+    closing: { prefix: 'Status kepegawaian pada perusahaan ini', numbered: true, value: 'Tetap' },
+    statement: 'Daftar riwayat hidup ini saya buat dengan sebenar-benarnya dan penuh rasa tanggung jawab. ' +
+        'Jika terdapat pengungkapan keterangan yang tidak benar secara sengaja atau sepatutnya diduga maka saya ' +
+        'siap untuk digugurkan dari proses seleksi atau dikeluarkan jika sudah dipekerjakan.',
+    signature: {
+        leftHeader: 'Mengetahui,',
+        leftRole: 'Direktur Utama',
+        rightHeader: 'Yang Membuat Pernyataan',
+        showDirektur: true,
+        positionUnderline: false
+    },
+    colPrj: [709, 425, 2551, 255, 4819],
+    footer: { kind: 'tjd' }                                    // hlm 1: nomor tengah; hlm 2+: nomor di header + nama vertikal
+});
+
+const DESIGNS = { uniform: DEFAULT_DESIGN, hrv: HRV_DESIGN, tjd: TJD_DESIGN };
 
 // Logo bawaan (kop) untuk perusahaan yang punya file statis di templates/master-cv.
 // Logo unggahan Master CV (master_cv.logo) selalu menimpa ini.
@@ -121,8 +194,13 @@ function normalizeName(name) {
  * (dan tetap dapat ditimpa oleh logo unggahan Master CV).
  */
 function resolveDesign(companyName) {
-    const logos = STATIC_LOGOS[normalizeName(companyName)] || [];
-    return Object.assign({}, DEFAULT_DESIGN, { label: companyName || '', logos: logos });
+    const norm = normalizeName(companyName);
+    const logos = STATIC_LOGOS[norm] || [];
+    // Pilih format contoh berdasarkan nama perusahaan (HRV / Tumbuh Jaya); lainnya = format seragam
+    let base = DEFAULT_DESIGN;
+    if (norm.indexOf('hrv') !== -1) base = HRV_DESIGN;
+    else if (norm.indexOf('tumbuhjaya') !== -1) base = TJD_DESIGN;
+    return Object.assign({}, base, { label: companyName || '', logos: logos });
 }
 
 /**
@@ -242,13 +320,16 @@ function runs(value, font, opts) {
         return value.map(item => {
             const isObj = item && typeof item === 'object';
             const text = isObj ? String(item.text || '') : String(item);
-            const bullet = isObj && item.bullet ? { level: Math.max(0, Math.min(8, item.level || 0)) } : undefined;
+            const lvl = Math.max(0, Math.min(8, (isObj && item.level) || 0));
+            const isBullet = isObj && item.bullet;
             return new Paragraph({
                 alignment: opts.align,
                 spacing: opts.spacing,
-                bullet: bullet,
+                bullet: (isBullet && !_activeBulletRef) ? { level: lvl } : undefined,
+                numbering: (isBullet && _activeBulletRef) ? { reference: _activeBulletRef, level: lvl } : undefined,
+                indent: isObj && item.indent ? item.indent : undefined,
                 heading: opts.heading,
-                children: [new TextRun({ text: text, font, size: S, bold: !!opts.bold })]
+                children: [new TextRun({ text: text, font, size: S, bold: !!opts.bold, color: opts.heading ? '000000' : undefined })]
             });
         });
     }
@@ -261,7 +342,7 @@ function runs(value, font, opts) {
             alignment: opts.align,
             spacing: opts.spacing,
             heading: opts.heading,
-            children: [new TextRun({ text: line, font, size: S, bold: !!opts.bold })]
+            children: [new TextRun({ text: line, font, size: S, bold: !!opts.bold, color: opts.heading ? '000000' : undefined })]
         })
     );
 }
@@ -305,14 +386,51 @@ async function buildMasterCvDocx(data) {
     // Ukuran body: gunakan design.bodySize (half-points) jika ada, selain itu default 20 (=10pt)
     const BODY = design.bodySize || BODY_SIZE;
     _activeBodySize = BODY;
+    _activeBulletRef = design.squareBullet ? SQUARE_BULLET_REF : null;
     const children = [];
 
+    // Format khusus (HRV / TJD): teks rata kiri-kanan di sel, lebar kolom proyek mengikuti contoh
+    const J = design.justify ? AlignmentType.BOTH : undefined;
+    const PRJ = design.colPrj || COL_PRJ;
+    const PRJ_W = PRJ.reduce((a, b) => a + b, 0);
+    // Paragraf kosong (tinggi baris mengikuti ukuran font dokumen)
+    const blank = () => new Paragraph({ spacing: { before: 0, after: 0 }, run: { font: F, size: BODY }, children: [] });
+
+    // Daftar di sel identitas: HRV bernomor "1. 2. 3.", TJD bullet kotak
+    const listLines = (value, mode) => {
+        const lines = String(value == null ? '' : value).split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        if (!mode || lines.length === 0) return value;
+        if (mode === 'bullet') {
+            return lines.map(t => ({ text: t.replace(/^(\d+[.)]|[-•▪*])\s*/, ''), bullet: true, level: 0 }));
+        }
+        return lines.map((t, i) => ({
+            text: (i + 1) + '. ' + t.replace(/^\d+[.)]\s*/, ''),
+            indent: { left: 284, hanging: 284 }
+        }));
+    };
+    const idList = design.identity.list;
+
+    // Uraian Tugas mengikuti gaya format contoh: TJD = bullet kotak, HRV = nomor "1. 2. 3."
+    // (baris yang sudah bernomor / ber-bullet dibiarkan; baris polos disesuaikan)
+    const normalizeUraian = (val) => {
+        if (!Array.isArray(val) || val.length === 0 || !(design.squareBullet || idList === 'numbered')) return val;
+        const isNum = (t) => /^\s*\d+[.)]\s+/.test(String((t && t.text) || ''));
+        if (design.squareBullet) {
+            return val.map(l => (l && (l.bullet || isNum(l))) ? l : { text: String((l && l.text) || l || ''), bullet: true, level: 0 });
+        }
+        if (val.some(isNum)) return val;                  // sudah bernomor (mis. Master CV HRV)
+        let n = 0;
+        return val.map(l => ({ text: (++n) + '. ' + String((l && l.text) || l || ''), indent: { left: 284, hanging: 284 } }));
+    };
+
     // Judul
+    if (design.title.padAround) children.push(blank());
     children.push(new Paragraph({
         alignment: design.title.align,
-        spacing: { after: 120 },
+        spacing: { after: design.title.padAround ? 0 : 120 },
         children: [new TextRun({ text: 'DAFTAR RIWAYAT HIDUP', font: F, size: design.title.size, bold: design.title.bold })]
     }));
+    if (design.title.padAround) children.push(blank());
 
     // ---- Tabel identitas (1..8) ----
     const idRows = [];
@@ -321,7 +439,7 @@ async function buildMasterCvDocx(data) {
             cell(num, COL_ID[0], F),
             cell(label, COL_ID[1], F),
             cell(':', COL_ID[2], F),
-            cell(value, COL_ID[3], F)
+            cell(value, COL_ID[3], F, { align: J })
         ]
     });
 
@@ -329,8 +447,8 @@ async function buildMasterCvDocx(data) {
     idRows.push(idRow('2.', 'Nama Perusahaan', data.namaPerusahaan));
     idRows.push(idRow('3.', 'Nama Personil', data.namaPersonil));
     idRows.push(idRow('4.', 'Tempat / Tanggal Lahir', data.tempatTanggalLahir));
-    idRows.push(idRow('5.', 'Pendidikan', data.pendidikan));
-    idRows.push(idRow('6.', 'Pendidikan Non Formal', data.pendidikanNonformal));
+    idRows.push(idRow('5.', 'Pendidikan', listLines(data.pendidikan, idList)));
+    idRows.push(idRow('6.', 'Pendidikan Non Formal', listLines(data.pendidikanNonformal, idList)));
 
     // Baris penguasaan bahasa
     if (design.identity.bahasaSub && design.identity.bahasaSub.length > 0) {
@@ -410,14 +528,24 @@ async function buildMasterCvDocx(data) {
             i++;
         }
 
-        children.push(new Paragraph({ spacing: { before: 0, after: 0 }, children: [] }));
-        children.push(new Paragraph({
+        children.push(blank());
+        // Format HRV: judul tahun di tengah dengan bingkai (garis tipis atas/bawah, batang tebal kiri/kanan)
+        const tahunBox = design.tahun.boxed ? {
+            border: {
+                top: { style: BorderStyle.SINGLE, size: 4, space: 1, color: 'auto' },
+                bottom: { style: BorderStyle.SINGLE, size: 4, space: 1, color: 'auto' },
+                left: { style: BorderStyle.SINGLE, size: 48, space: 4, color: 'auto' },
+                right: { style: BorderStyle.SINGLE, size: 48, space: 4, color: 'auto' }
+            },
+            indent: { left: -84, right: -73 }
+        } : {};
+        children.push(new Paragraph(Object.assign({
             heading: HeadingLevel.HEADING_1,
             alignment: design.tahun.align,
             spacing: { before: 0, after: 0 },
-            children: [new TextRun({ text: 'TAHUN ' + tahun, font: F, size: BODY, bold: design.tahun.bold })]
-        }));
-        children.push(new Paragraph({ spacing: { before: 0, after: 0 }, children: [] }));
+            children: [new TextRun({ text: 'TAHUN ' + tahun, font: F, size: BODY, bold: design.tahun.bold, color: '000000' })]
+        }, tahunBox)));
+        children.push(blank());
 
         const rows = [];
         group.forEach((it, gi) => {
@@ -425,19 +553,16 @@ async function buildMasterCvDocx(data) {
             // Nomor urut proyek (8.1, 8.2, 8.3, ...) berlanjut lintas tahun, tidak reset dari 1
             const projectNum = ++globalProjectIndex;
             LETTERS.forEach((letter, li) => {
-                // Hanya baris pertama (li === 0) yang memuat nomor proyek di kolom 1,
-                // dan sel nomor di-merge vertikal ke seluruh baris a..i proyek ini.
+                // Hanya baris pertama (li === 0) yang memuat nomor proyek di kolom 1;
+                // sel kolom 1 TIDAK di-merge (baris lain dibiarkan kosong).
                 const firstColValue = li === 0 ? '8.' + projectNum : '';
                 rows.push(new TableRow({
                     children: [
-                        cell(firstColValue, COL_PRJ[0], F, {
-                            empty: '',
-                            verticalMerge: li === 0 ? VerticalMergeType.RESTART : VerticalMergeType.CONTINUE
-                        }),
-                        cell(letter, COL_PRJ[1], F),
-                        cell(FIELD_LABELS[li], COL_PRJ[2], F),
-                        cell(':', COL_PRJ[3], F),
-                        cell(vals[li], COL_PRJ[4], F, FIELD_LABELS[li] === 'Uraian Tugas' ? { heading: HeadingLevel.HEADING_3 } : undefined)
+                        cell(firstColValue, PRJ[0], F, { empty: '' }),
+                        cell(letter, PRJ[1], F),
+                        cell(FIELD_LABELS[li], PRJ[2], F),
+                        cell(':', PRJ[3], F),
+                        cell(FIELD_LABELS[li] === 'Uraian Tugas' ? normalizeUraian(vals[li]) : vals[li], PRJ[4], F, FIELD_LABELS[li] === 'Uraian Tugas' ? { heading: HeadingLevel.HEADING_3, align: J } : { align: J })
                     ]
                 }));
             });
@@ -445,19 +570,19 @@ async function buildMasterCvDocx(data) {
             if (gi < group.length - 1) {
                 rows.push(new TableRow({
                     children: [
-                        cell('', COL_PRJ[0], F, { empty: '' }),
-                        cell('', COL_PRJ[1], F, { empty: '' }),
-                        cell('', COL_PRJ[2], F, { empty: '' }),
-                        cell('', COL_PRJ[3], F, { empty: '' }),
-                        cell('', COL_PRJ[4], F, { empty: '' })
+                        cell('', PRJ[0], F, { empty: '' }),
+                        cell('', PRJ[1], F, { empty: '' }),
+                        cell('', PRJ[2], F, { empty: '' }),
+                        cell('', PRJ[3], F, { empty: '' }),
+                        cell('', PRJ[4], F, { empty: '' })
                     ]
                 }));
             }
         });
 
         children.push(new Table({
-            width: { size: TBL_PRJ_W, type: WidthType.DXA },
-            columnWidths: COL_PRJ,
+            width: { size: PRJ_W, type: WidthType.DXA },
+            columnWidths: PRJ,
             borders: TABLE_NO_BORDERS,
             rows
         }));
@@ -470,44 +595,66 @@ async function buildMasterCvDocx(data) {
     }
 
     // ---- Penutup: status kepegawaian ----
+    // Nilai: dari data bila dikirim, selain itu bawaan format (HRV "Pegawai Tetap", TJD "Tetap")
+    const statusValue = data.statusKepegawaian || (design.closing && design.closing.value) || '-';
     const closingText = (design.closing.numbered ? '9. ' : '') +
-        design.closing.prefix + ' : ' + (data.statusKepegawaian || '-');
+        design.closing.prefix + ' : ' + statusValue;
+    if (design.lockFont) children.push(blank());
     children.push(new Paragraph({
         alignment: AlignmentType.BOTH,
-        spacing: { before: 160 },
+        spacing: design.lockFont ? { before: 0, after: 0 } : { before: 160 },
         children: [new TextRun({ text: closingText, font: F, size: BODY })]
     }));
 
     // Pernyataan (khusus sebagian template)
     if (design.statement) {
+        if (design.lockFont) children.push(blank());
         children.push(new Paragraph({
             alignment: AlignmentType.BOTH,
-            spacing: { before: 80 },
+            spacing: design.lockFont ? { before: 0, after: 0 } : { before: 80 },
             children: [new TextRun({ text: design.statement, font: F, size: BODY })]
         }));
     }
 
     // ---- Blok tanda tangan ----
-    const sigLeft = [design.signature.leftHeader, data.namaPerusahaan || '', '', design.signature.leftRole];
-    const sigRight = [design.signature.rightHeader, data.namaPersonil || '', data.posisi || ''];
+    const sg = design.signature;
+    const sigPara = (text, o) => {
+        o = o || {};
+        return new Paragraph({
+            alignment: AlignmentType.CENTER,
+            spacing: { after: o.after === undefined ? 60 : o.after },
+            children: [new TextRun({
+                text: text, font: F, size: BODY,
+                bold: !!o.bold,
+                underline: o.underline ? { type: UnderlineType.SINGLE } : undefined
+            })]
+        });
+    };
+    let sigLeftChildren;
+    if (sg.showDirektur) {
+        // Format contoh HRV/TJD: Mengetahui, NAMA PERUSAHAAN (tebal), ruang cap/TTD, nama direktur (tebal+garis bawah), jabatan
+        sigLeftChildren = [
+            sigPara(sg.leftHeader),
+            sigPara(String(data.namaPerusahaan || '').toUpperCase(), { bold: true }),
+            sigPara(''), sigPara(''), sigPara(''),
+            sigPara(String(data.namaDirektur || '').toUpperCase(), { bold: true, underline: true }),
+            sigPara(sg.leftRole, { after: 0 })
+        ];
+    } else {
+        const sigLeft = [sg.leftHeader, data.namaPerusahaan || '', '', sg.leftRole];
+        sigLeftChildren = sigLeft.map((ln, idx) => sigPara(ln, { after: idx === sigLeft.length - 1 ? 0 : 60 }));
+    }
+    const sigRight = [sg.rightHeader, data.namaPersonil || '', data.posisi || ''];
 
     const sigLeftCell = new TableCell({
         borders: NO_BORDERS,
         width: { size: COL_SIG[0], type: WidthType.DXA },
-        children: sigLeft.map((ln, idx) => new Paragraph({
-            alignment: AlignmentType.CENTER,
-            spacing: { after: idx === sigLeft.length - 1 ? 0 : 60 },
-            children: [new TextRun({ text: ln, font: F, size: BODY })]
-        }))
+        children: sigLeftChildren
     });
 
     // Kolom kanan: header, gambar TTD personil (bila ada), lalu nama & posisi.
     const sigRightChildren = [];
-    sigRightChildren.push(new Paragraph({
-        alignment: AlignmentType.CENTER,
-        spacing: { after: 60 },
-        children: [new TextRun({ text: sigRight[0], font: F, size: BODY })]
-    }));
+    sigRightChildren.push(sigPara(sigRight[0]));
     const ttd = data.tandaTangan;
     if (ttd && ttd.data) {
         sigRightChildren.push(new Paragraph({
@@ -526,17 +673,15 @@ async function buildMasterCvDocx(data) {
             spacing: { before: 80, after: 80 },
             children: [new TextRun({ text: '', font: F, size: BODY })]
         }));
+        if (sg.showDirektur) { sigRightChildren.push(sigPara('')); sigRightChildren.push(sigPara('')); sigRightChildren.push(sigPara('')); }
     }
-    sigRightChildren.push(new Paragraph({
-        alignment: AlignmentType.CENTER,
-        spacing: { after: 60 },
-        children: [new TextRun({ text: sigRight[1], font: F, size: BODY })]
-    }));
-    sigRightChildren.push(new Paragraph({
-        alignment: AlignmentType.CENTER,
-        spacing: { after: 0 },
-        children: [new TextRun({ text: sigRight[2], font: F, size: BODY })]
-    }));
+    // Format HRV/TJD: nama personil KAPITAL (gelar depan "Ir." dkk tetap), tebal & bergaris bawah
+    const namaTtd = sg.showDirektur
+        ? String(sigRight[1] || '').replace(/^((?:Ir|Dr|Drs|Dra|Prof|H|Hj)\.\s*)?(.*)$/i,
+            (m, g, rest) => (g || '') + rest.toUpperCase())
+        : sigRight[1];
+    sigRightChildren.push(sigPara(namaTtd, { bold: !!sg.showDirektur, underline: !!sg.showDirektur }));
+    sigRightChildren.push(sigPara(sigRight[2], { after: 0, underline: !!sg.positionUnderline }));
 
     const sigRightCell = new TableCell({
         borders: NO_BORDERS,
@@ -544,7 +689,7 @@ async function buildMasterCvDocx(data) {
         children: sigRightChildren
     });
 
-    children.push(new Paragraph({ spacing: { before: 240 }, children: [] }));
+    children.push(design.lockFont ? blank() : new Paragraph({ spacing: { before: 240 }, children: [] }));
     children.push(new Table({
         width: { size: TBL_SIG_W, type: WidthType.DXA },
         columnWidths: COL_SIG,
@@ -578,33 +723,152 @@ async function buildMasterCvDocx(data) {
     }
     const firstHeader = headerChildren.length > 0 ? new Header({ children: headerChildren }) : undefined;
 
-    const footerRuns = [];
-    if (design.footer && design.footer.text) {
-        footerRuns.push(new TextRun({ text: design.footer.text + '\t', font: F, size: 18 }));
+    const fkind = design.footer && design.footer.kind;
+    let defaultFooter, firstFooter, defaultHeader;
+    let needTitlePage = logoBufs.length > 0;
+    if (fkind === 'company-right') {
+        // HRV: "NAMA PERUSAHAAN | nomor halaman", rata kanan, di semua halaman
+        const mk = () => new Footer({
+            children: [new Paragraph({
+                alignment: AlignmentType.RIGHT,
+                children: [
+                    new TextRun({ text: String(data.namaPerusahaan || '').toUpperCase(), font: F, size: BODY, bold: true, color: '808080' }),
+                    new TextRun({ text: ' | ', font: F, size: BODY }),
+                    new TextRun({ children: [PageNumber.CURRENT], font: F, size: BODY })
+                ]
+            })]
+        });
+        defaultFooter = mk();
+        firstFooter = mk();
+    } else if (fkind === 'tjd') {
+        // TJD: hlm 1 -> nomor di tengah footer; hlm 2+ -> nomor di kanan header, label "Daftar Riwayat Hidup / posisi"
+        // di footer, dan nama personil vertikal di tepi kanan halaman.
+        needTitlePage = true;
+        firstFooter = new Footer({
+            children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ children: [PageNumber.CURRENT], font: F, size: 22 })] })]
+        });
+        defaultHeader = new Header({
+            children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ children: [PageNumber.CURRENT], font: F, size: 22 })] })]
+        });
+        const footerKids = [];
+        // Nama personil vertikal di tepi kanan halaman (seperti WordArt pada contoh): tabel mengambang
+        // satu sel dengan arah teks atas->bawah. Ukuran huruf menyesuaikan panjang nama.
+        const namaVertikal = String(data.namaPersonil || '').trim();
+        if (namaVertikal) {
+            const BOX_H = 3640;                                             // ~182 pt
+            const sizePt = Math.max(12, Math.min(28, Math.floor(181 / (0.58 * namaVertikal.length))));
+            footerKids.push(new Table({
+                width: { size: 670, type: WidthType.DXA },
+                columnWidths: [670],
+                borders: TABLE_NO_BORDERS,
+                float: {
+                    horizontalAnchor: TableAnchorType.PAGE,
+                    verticalAnchor: TableAnchorType.PAGE,
+                    absoluteHorizontalPosition: 11050,
+                    absoluteVerticalPosition: 11300,
+                    overlap: OverlapType.OVERLAP
+                },
+                rows: [new TableRow({
+                    height: { value: BOX_H, rule: HeightRule.EXACT },
+                    children: [new TableCell({
+                        borders: NO_BORDERS,
+                        width: { size: 670, type: WidthType.DXA },
+                        textDirection: TextDirection.TOP_TO_BOTTOM_RIGHT_TO_LEFT,
+                        verticalAlign: VerticalAlign.CENTER,
+                        children: [new Paragraph({
+                            alignment: AlignmentType.CENTER,
+                            children: [new TextRun({ text: namaVertikal, font: 'Times New Roman', size: sizePt * 2, bold: true })]
+                        })]
+                    })]
+                })]
+            }));
+        }
+        footerKids.push(new Paragraph({
+            alignment: AlignmentType.CENTER,
+            children: [new TextRun({
+                text: 'Daftar Riwayat Hidup', font: 'Verdana', size: 16, bold: true, color: 'FFFFFF',
+                shading: { type: ShadingType.CLEAR, color: 'auto', fill: '595959' }
+            })]
+        }));
+        footerKids.push(new Paragraph({
+            alignment: AlignmentType.CENTER,
+            children: [new TextRun({ text: data.posisi || '', font: 'Verdana', size: 16 })]
+        }));
+        defaultFooter = new Footer({ children: footerKids });
+    } else {
+        const footerRuns = [];
+        if (design.footer && design.footer.text) {
+            footerRuns.push(new TextRun({ text: design.footer.text + '\t', font: F, size: 18 }));
+        }
+        footerRuns.push(new TextRun({ text: 'Halaman ', font: F, size: 18 }));
+        footerRuns.push(new TextRun({ children: [PageNumber.CURRENT], font: F, size: 18 }));
+        const f = new Footer({
+            children: [new Paragraph({ alignment: design.footer.align, children: footerRuns })]
+        });
+        defaultFooter = f;
+        firstFooter = f;
     }
-    footerRuns.push(new TextRun({ text: 'Halaman ', font: F, size: 18 }));
-    footerRuns.push(new TextRun({ children: [PageNumber.CURRENT], font: F, size: 18 }));
-    const footer = new Footer({
-        children: [new Paragraph({ alignment: design.footer.align, children: footerRuns })]
-    });
 
     const section = {
         properties: {
             page: PAGE,
-            titlePage: logoBufs.length > 0
+            titlePage: needTitlePage
         },
-        headers: firstHeader ? { first: firstHeader } : {},
-        footers: { default: footer, first: footer },
+        headers: Object.assign({}, firstHeader ? { first: firstHeader } : {}, defaultHeader ? { default: defaultHeader } : {}),
+        footers: { default: defaultFooter, first: firstFooter },
         children
     };
 
-    const doc = new Document({
+    const docOptions = {
         creator: 'SI Arsip',
         title: 'Daftar Riwayat Hidup - ' + (data.namaPersonil || ''),
         sections: [section]
-    });
+    };
+    // Format khusus: font & ukuran dokumen dikunci (paragraf kosong ikut ukuran yang sama)
+    if (design.lockFont) {
+        docOptions.styles = { default: { document: { run: { font: F, size: BODY } } } };
+    }
+    // Bullet kotak (Wingdings) untuk format Tumbuh Jaya
+    if (design.squareBullet) {
+        docOptions.numbering = {
+            config: [{
+                reference: SQUARE_BULLET_REF,
+                levels: [0, 1, 2, 3, 4].map(l => ({
+                    level: l,
+                    format: LevelFormat.BULLET,
+                    text: '',
+                    alignment: AlignmentType.LEFT,
+                    style: {
+                        run: { font: 'Wingdings' },
+                        paragraph: { indent: { left: 201 + l * 360, hanging: 207 } }
+                    }
+                }))
+            }]
+        };
+    }
+    const doc = new Document(docOptions);
 
-    return Packer.toBuffer(doc);
+    const buf = await Packer.toBuffer(doc);
+    if (!design.lockFont) return buf;
+
+    // Contoh HRV/TJD: judul memakai efek bayangan (w14:shadow) yang tidak didukung
+    // langsung oleh library docx -> disisipkan lewat post-process XML.
+    try {
+        const JSZip = require('jszip');
+        const zip = await JSZip.loadAsync(buf);
+        const xml = await zip.file('word/document.xml').async('string');
+        const shadow = '<w14:shadow w14:blurRad="50800" w14:dist="38100" w14:dir="2700000" w14:sx="100000" ' +
+            'w14:sy="100000" w14:kx="0" w14:ky="0" w14:algn="tl"><w14:srgbClr w14:val="000000">' +
+            '<w14:alpha w14:val="60000"/></w14:srgbClr></w14:shadow>';
+        const re = /<\/w:rPr>(<w:t[^>]*>DAFTAR RIWAYAT HIDUP<\/w:t>)/;
+        if (re.test(xml)) {
+            zip.file('word/document.xml', xml.replace(re, shadow + '</w:rPr>$1'));
+            return await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
+        }
+    } catch (e) {
+        console.error('Shadow judul CV dilewati:', e.message);
+    }
+    return buf;
 }
 
 module.exports = { buildMasterCvDocx, resolveDesign, DESIGNS, DEFAULT_DESIGN, loadTandaTanganImage };

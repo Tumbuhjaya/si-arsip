@@ -1105,7 +1105,17 @@ function servePersonilFile(field, label) {
                 if (!fs.existsSync(filePath)) {
                     return res.status(404).send(label + ' tidak ditemukan di server');
                 }
-                if (isDownload) return res.download(filePath, fname);
+                if (isDownload) {
+                    // Nama unduhan: "Posisi - Nama Personil" (file_word = Word CV)
+                    let dlName = fname;
+                    if (field === 'file_word') {
+                        const base = [cvPersonil.posisi, cvPersonil.nama_personil]
+                            .map(s => String(s || '').trim()).filter(Boolean).join(' - ')
+                            .replace(/[\\/:*?"<>|\r\n]+/g, ' ').trim();
+                        if (base) dlName = base + (path.extname(fname) || '.docx');
+                    }
+                    return res.download(filePath, dlName);
+                }
                 res.sendFile(filePath);
             } catch (err) {
                 res.redirect('/cv?error=' + encodeURIComponent(err.message));
@@ -1347,13 +1357,15 @@ router.post('/:cvId/personil/generate-word-cv/:personilId', isAdministrator, asy
 
         // Identitas CV (dipakai juga untuk menilai Status Kepegawaian per proyek)
         const [cvRows] = await db.query(`
-            SELECT c.nama_pekerjaan, c.id_perusahaan, d.nama AS nama_dinas, p.nama AS nama_perusahaan
+            SELECT c.nama_pekerjaan, c.id_perusahaan, d.nama AS nama_dinas, p.nama AS nama_perusahaan,
+                   p.nama_directur AS nama_direktur
             FROM cv c
             LEFT JOIN dinas d ON c.id_dinas = d.id
             LEFT JOIN perusahaan p ON c.id_perusahaan = p.id
             WHERE c.id = ? AND c.deleted_at IS NULL
         `, [cvId]);
         const companyName = cvRows.length ? (cvRows[0].nama_perusahaan || '') : '';
+        const namaDirektur = cvRows.length ? (cvRows[0].nama_direktur || '') : '';
         const cvCompanyId = cvRows.length ? cvRows[0].id_perusahaan : null;
 
         // Field b "Lokasi Proyek" mengikuti aturan tampilan lokasi (kab/kota / Provinsi X / Republik Indonesia)
@@ -1437,14 +1449,16 @@ router.post('/:cvId/personil/generate-word-cv/:personilId', isAdministrator, asy
             design.logos = [masterLogo];
         }
         if (masterLogoPosition) design.logoPosition = masterLogoPosition;
-        if (masterFont) design.font = masterFont;
-        if (masterFontSize) design.bodySize = masterFontSize * 2; // pt -> half-points
+        // Format HRV/TJD (meniru file contoh) mengunci font & ukuran; selain itu ikut Master CV
+        if (masterFont && !design.lockFont) design.font = masterFont;
+        if (masterFontSize && !design.lockFont) design.bodySize = masterFontSize * 2; // pt -> half-points
 
         const buffer = await buildMasterCvDocx({
             design: design,
             namaPersonil: cvPersonil.nama_personil || '',
             posisi: cvPersonil.posisi || '',
             namaPerusahaan: companyName,
+            namaDirektur: namaDirektur,
             tempatTanggalLahir: identity.tempatTanggalLahir,
             pendidikan: identity.pendidikan,
             pendidikanNonformal: identity.pendidikanNonformal,
@@ -1452,14 +1466,20 @@ router.post('/:cvId/personil/generate-word-cv/:personilId', isAdministrator, asy
             tandaTangan: tandaTangan
         });
 
+        // Simpan ke server & database (kolom file_word), hapus hasil generate lama
         const uniqueName = Date.now() + '-' + Math.round(Math.random() * 1E9) + '.docx';
         fs.writeFileSync(path.join(__dirname, '..', 'public', 'uploads', uniqueName), buffer);
-
-        // Hapus file generate lama, perbarui kolom file_word
         removeFileIfExists(cvPersonil.file_word);
         await db.query('UPDATE cv_personil SET file_word = ? WHERE id = ?', [uniqueName, personilId]);
 
-        res.json({ success: true, file_word: uniqueName, count: items.length });
+        // Sekaligus dikirim sebagai unduhan. Format nama file: "Posisi - Nama Personil"
+        const safeName = [cvPersonil.posisi, cvPersonil.nama_personil]
+            .map(s => String(s || '').trim()).filter(Boolean).join(' - ')
+            .replace(/[\\/:*?"<>|\r\n]+/g, ' ').trim() || 'CV';
+        res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+        res.setHeader('Content-Disposition',
+            `attachment; filename="CV.docx"; filename*=UTF-8''${encodeURIComponent(safeName)}.docx`);
+        res.send(buffer);
     } catch (err) {
         console.error('Generate Word CV error:', err);
         res.status(500).json({ error: err.message });

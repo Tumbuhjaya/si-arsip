@@ -460,34 +460,35 @@
 
             var originalHtml = $btn.html();
             $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i>');
-            $.ajax({
-                url: '/cv/' + cvId + '/personil/generate-word-cv/' + personilId,
+            // Word CV tidak disimpan: langsung diunduh
+            fetch('/cv/' + cvId + '/personil/generate-word-cv/' + personilId, {
                 method: 'POST',
-                headers: { 'Accept': 'application/json' },
-                contentType: 'application/json',
-                data: JSON.stringify({})
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({})
             })
-            .done(function(resp) {
-                if (resp.success) {
-                    var url = resp.file_word ? ('/uploads/' + resp.file_word) : null;
-                    Swal.fire({
-                        title: 'Berhasil',
-                        text: 'Word CV berhasil dibuat.',
-                        icon: 'success',
-                        confirmButtonText: url ? 'Download' : 'OK',
-                        showCancelButton: !!url,
-                        cancelButtonText: 'Tutup'
-                    }).then(function(result) {
-                        if (url && result.isConfirmed) window.open(url, '_blank');
+            .then(function(r) {
+                if (!r.ok) {
+                    return r.json().catch(function() { return {}; }).then(function(j) {
+                        throw new Error(j.error || 'Gagal membuat Word CV');
                     });
-                } else {
-                    Swal.fire('Gagal', resp.error || 'Gagal membuat Word CV', 'error');
                 }
+                var cd = r.headers.get('Content-Disposition') || '';
+                var m = /filename\*=UTF-8''([^;]+)/i.exec(cd);
+                var name = m ? decodeURIComponent(m[1]) : 'CV.docx';
+                return r.blob().then(function(b) { return { blob: b, name: name }; });
             })
-            .fail(function(xhr) {
-                Swal.fire('Error', (xhr.responseJSON && xhr.responseJSON.error) || 'Gagal membuat Word CV', 'error');
+            .then(function(res) {
+                var a = document.createElement('a');
+                a.href = URL.createObjectURL(res.blob);
+                a.download = res.name;
+                document.body.appendChild(a);
+                a.click();
+                setTimeout(function() { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
             })
-            .always(function() {
+            .catch(function(err) {
+                Swal.fire('Error', err.message || 'Gagal membuat Word CV', 'error');
+            })
+            .finally(function() {
                 $btn.prop('disabled', false).html(originalHtml);
             });
         });
