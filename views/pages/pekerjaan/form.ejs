@@ -1619,9 +1619,10 @@ function fmtDateInput(val) {
                 $badge.replaceWith(
                     '<a href="' + url + '" target="_blank" class="badge ' + ktBadgeCls + ' personil-keterangan-badge" style="text-decoration:none;cursor:pointer;" title="Lihat file referensi"><i class="fas fa-eye"></i> ' + ktLabel + '</a>'
                 );
+                $ref.find('input[type="file"]').removeAttr('id');
                 $cell.append($ref.hide());
                 $row.find('input[name="personil_referensi_marker[]"]').val('1');
-                $existingRef.val(fileName);
+                $row.find('input[name="personil_referensi_remove[]"]').val('0');
             } else if (referensiRemove) {
                 // User klik hapus referensi: kembali ke badge biasa
                 var $cell2 = $row.find('input[name="personil_keterangan[]"]').closest('td');
@@ -1658,9 +1659,9 @@ function fmtDateInput(val) {
                 $badge.replaceWith(
                     '<a href="' + url + '" target="_blank" class="badge ' + ktBadgeCls + ' personil-keterangan-badge" style="text-decoration:none;cursor:pointer;" title="Lihat file referensi"><i class="fas fa-eye"></i> ' + ktLabel + '</a>'
                 );
+                $ref.find('input[type="file"]').removeAttr('id');
                 $cell.append($ref.hide());
                 $row.find('input[name="personil_referensi_marker[]"]').val('1');
-                $row.find('input[name="personil_referensi_existing[]"]').val(fileName);
                 $row.find('input[name="personil_referensi_remove[]"]').val('0');
             }
         }
@@ -1783,8 +1784,9 @@ function fmtDateInput(val) {
         $('#personilBaruReferensiExisting').addClass('d-none');
         $('#personilBaruReferensiRemove').val('1');
         // Kosongkan input file
-        $('#personilBaruReferensi').val('');
-        $('#personilBaruReferensi').next('.custom-file-label').removeClass('selected').text('Pilih file');
+        var $modalFile = $('#personilBaruReferensiWrap input[type="file"]');
+        $modalFile.val('');
+        $modalFile.next('.custom-file-label').removeClass('selected').text('Pilih file');
     });
 
     // Hapus baris personil

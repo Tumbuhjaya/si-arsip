@@ -436,6 +436,15 @@ async function loadSelectedPersonilBatch(ids) {
     return result;
 }
 
+// Helper: pastikan setiap baris bertanda "ada file baru" benar-benar mengirim file
+function cekReferensiTerkirim(req) {
+    const ditandai = asArray(req.body.personil_referensi_marker).filter(m => m === '1').length;
+    const diterima = ((req.files && req.files.personil_referensi) || []).length;
+    if (ditandai !== diterima) {
+        throw new Error(`File referensi personil tidak terkirim lengkap (${diterima} dari ${ditandai}). Silakan pilih ulang file lalu simpan.`);
+    }
+}
+
 // Helper: simpan relasi pekerjaan <-> personil
 async function savePersonil(idPekerjaan, personilData, uploadedReferensi) {
     const ids = asArray(personilData.personil_id);
@@ -912,6 +921,7 @@ router.post('/tambah', isAuthenticated, uploadFiles, async (req, res) => {
         });
     }
     try {
+        cekReferensiTerkirim(req);
         const up = uploadedFiles(req);
         const idPerusahaanFinal = await resolvePerusahaanId(id_perusahaan);
         // No. buku hanya diisi bila pengguna menekan tombol "Isi Otomatis".
@@ -1077,6 +1087,7 @@ router.post('/edit/:id', isAuthenticated, uploadFiles, async (req, res) => {
     const subKlasifikasi = asArray(req.body.sub_klasifikasi);
     const lokasi = asArray(req.body.lokasi);
     try {
+        cekReferensiTerkirim(req);
         const [existing] = await db.query('SELECT * FROM pekerjaan WHERE id = ? AND deleted_at IS NULL', [req.params.id]);
         if (existing.length === 0) return res.redirect('/pekerjaan');
         const old = existing[0];
